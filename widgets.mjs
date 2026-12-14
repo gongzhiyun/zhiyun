@@ -428,7 +428,7 @@ export function installMeter() {
         const body = add(line,'div','','detail-body')
         const modelRow = add(body,'div','','meta')
         const name = record.model || txt(record.checkpoint ? '上下文压缩' : '模型调用', record.checkpoint ? 'Checkpoint' : 'Model call')
-        add(modelRow,'span',zh ? window.guanlanChinese.model(name) : name,'model-tag')
+        add(modelRow,'span',zh && window.guanlanChinese ? window.guanlanChinese.model(name) : name,'model-tag')
         const durKv = add(modelRow,'span','','kv')
         add(durKv,'em',txt('耗时','Duration')); add(durKv,'b',seconds(record.duration))
         const spdKv = add(modelRow,'span','','kv')

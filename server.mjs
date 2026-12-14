@@ -1,9 +1,11 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { fmtTok, usageAsync } from './usage.mjs'
+import { conversationUsage, fmtTok, pageLiveUsage, usageAsync } from './usage.mjs'
 import { desktopAppearance } from './desktop.mjs'
 
 const gemini = join(homedir(), '.gemini')
@@ -17,6 +19,12 @@ const defaultPaths = {
 const manifest = JSON.parse(readFileSync(new URL('plugin.json', import.meta.url)))
 const name = manifest.displayName
 let desktop
+let bridgeServer
+const DEFAULT_BRIDGE_PORT = 19372
+const isBridgePort = n => Number.isInteger(n) && n >= 1024 && n <= 65535
+const isBridgeToken = s => typeof s === 'string' && /^[a-f0-9]{32,128}$/i.test(s)
+const normalizeEndpoint = entry => entry && typeof entry === 'object' && isBridgePort(entry.port) && isBridgeToken(entry.token)
+  ? { port: entry.port, token: entry.token } : null
 const resource = { uri: 'ui://guanlan/usage.html', name, mimeType: 'text/html;profile=mcp-app' }
 const themes = {
   jade:  { background: '#f0f4f2', foregroundOverride: '#162725', primary: '#1c6459', primaryForegroundOverride: '#f5fcfb', codeForegroundOverride: '#19584f' },
@@ -154,6 +162,22 @@ function normalizePrefs(raw) {
   if (!['preset', 'custom', 'none'].includes(prefs.background)) delete prefs.background
   if (!Number.isInteger(prefs.opacity) || prefs.opacity < 0 || prefs.opacity > 100) delete prefs.opacity
   if (prefs.previous && typeof prefs.previous !== 'object') delete prefs.previous
+  const bridge = normalizeEndpoint(prefs.bridge)
+  if (bridge) prefs.bridge = bridge
+  else delete prefs.bridge
+  if (Array.isArray(prefs.remotes)) {
+    const seen = new Set()
+    const valid = []
+    for (const item of prefs.remotes) {
+      const clean = normalizeEndpoint(item)
+      if (!clean || seen.has(clean.port)) continue
+      seen.add(clean.port)
+      valid.push(clean)
+      if (valid.length >= 16) break
+    }
+    if (valid.length) prefs.remotes = valid
+    else delete prefs.remotes
+  } else delete prefs.remotes
   return prefs
 }
 
@@ -260,6 +284,7 @@ function configure({ action, value, background, opacity, image }, paths = defaul
   } else throw new Error('Invalid preference')
   writeJson(paths.prefsPath, prefs)
   if (paths === defaultPaths) {
+    lastPrefsStamp = prefsStamp()
     desktop?.set(action === 'language' ? { lang: prefs.lang } : { css: windowTheme(prefs) })
   }
   return viewSettings(prefs)
@@ -350,11 +375,135 @@ function html() {
     .replace(/assets\/(jade|amber|ink)\.webp/g, (_, theme) => wallpaper({ theme }))
 }
 
+function secretEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false
+  const left = Buffer.from(a, 'utf8')
+  const right = Buffer.from(b, 'utf8')
+  return left.length === right.length && timingSafeEqual(left, right)
+}
+
+// Optional loopback-only read-only telemetry bridge for Antigravity Remote SSH.
+// Disabled unless explicitly configured in preferences.json (0o600).
+function startBridge(config, lookup = conversationUsage, onError) {
+  const endpoint = normalizeEndpoint(config)
+  if (!endpoint && !(config && config.port === 0 && isBridgeToken(config.token))) return null
+  const port = config.port
+  const token = config.token
+  const server = createServer(async (req, res) => {
+    const send = (code, body) => {
+      res.writeHead(code, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      })
+      res.end(body == null ? '' : JSON.stringify(body))
+    }
+    try {
+      const host = req.headers.host || ''
+      if (req.headers.origin || !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(host)) return send(403)
+      if (req.method !== 'GET') return send(405)
+      const auth = req.headers.authorization || ''
+      if (!auth.startsWith('Bearer ') || !secretEqual(auth.slice(7), token)) return send(401)
+      const url = URL.parse(req.url || '/', 'http://127.0.0.1')
+      if (!url) return send(400)
+      if (url.pathname === '/health') return send(200, { ok: true })
+      const match = url.pathname.match(/^\/conversation\/([^/]+)$/)
+      if (!match) return send(404)
+      const session = match[1]
+      if (!/^[a-f0-9-]{36}$/i.test(session)) return send(400)
+      const rawPage = Number(url.searchParams.get('page') ?? 0)
+      const page = Number.isSafeInteger(rawPage) && rawPage >= 0 ? rawPage : 0
+      const live = await lookup(session)
+      if (!live) return send(404)
+      return send(200, pageLiveUsage(live, page))
+    } catch {
+      return send(500)
+    }
+  })
+  server.on('error', () => {
+    try { server.close() } catch {}
+    onError?.()
+  })
+  server.listen(port, '127.0.0.1').unref()
+  return server
+}
+
+function initBridge(port = DEFAULT_BRIDGE_PORT, paths = defaultPaths) {
+  if (!isBridgePort(port)) throw new Error('Invalid port (1024-65535)')
+  const prefs = preferences(paths)
+  const token = prefs.bridge?.token || randomBytes(32).toString('hex')
+  prefs.bridge = { port, token }
+  mkdirSync(paths.dataDir, { recursive: true })
+  writeJson(paths.prefsPath, prefs)
+  return prefs.bridge
+}
+
+function addRemote(port, token, paths = defaultPaths) {
+  if (!isBridgePort(port) || !isBridgeToken(token)) throw new Error('Invalid remote bridge port or token')
+  const prefs = preferences(paths)
+  const rest = (prefs.remotes || []).filter(entry => entry.port !== port)
+  prefs.remotes = [...rest, { port, token }].slice(-16)
+  mkdirSync(paths.dataDir, { recursive: true })
+  writeJson(paths.prefsPath, prefs)
+  return prefs.remotes
+}
+
+function disableBridge(paths = defaultPaths) {
+  const prefs = preferences(paths)
+  delete prefs.bridge
+  delete prefs.remotes
+  mkdirSync(paths.dataDir, { recursive: true })
+  writeJson(paths.prefsPath, prefs)
+  return prefs
+}
+
+let bridgeConfigured = false
+function syncBridge(prefs) {
+  const next = prefs.bridge
+  bridgeConfigured = !!next
+  if (bridgeServer && (!next || bridgeServer.zhiyunPort !== next.port || bridgeServer.zhiyunToken !== next.token)) {
+    bridgeServer.close()
+    bridgeServer = null
+  }
+  if (next && !bridgeServer) {
+    const srv = startBridge(next, conversationUsage, () => {
+      if (bridgeServer === srv) bridgeServer = null
+    })
+    if (srv) {
+      srv.zhiyunPort = next.port
+      srv.zhiyunToken = next.token
+      bridgeServer = srv
+    }
+  }
+}
+
+let lastPrefsStamp = ''
+const prefsStamp = () => {
+  const st = statSync(defaultPaths.prefsPath, { throwIfNoEntry: false })
+  return st ? st.mtimeMs + ':' + st.size : ''
+}
+function watchPrefsTick() {
+  const stamp = prefsStamp()
+  if (stamp === lastPrefsStamp) {
+    if (bridgeConfigured && !bridgeServer) syncBridge(preferences())
+    return
+  }
+  lastPrefsStamp = stamp
+  const prefs = preferences()
+  syncBridge(prefs)
+  desktop?.set({ lang: prefs.lang, css: windowTheme(prefs), remotes: prefs.remotes || [] })
+}
+
 async function dispatch(method, params) {
   switch (method) {
     case 'initialize': {
       const prefs = preferences()
-      desktop ??= desktopAppearance({ lang: prefs.lang, css: windowTheme(prefs) })
+      lastPrefsStamp = prefsStamp()
+      syncBridge(prefs)
+      desktop ??= desktopAppearance(
+        { lang: prefs.lang, css: windowTheme(prefs), remotes: prefs.remotes || [] },
+        { onTick: watchPrefsTick }
+      )
       return {
         protocolVersion: params.protocolVersion,
         capabilities: { tools: {}, resources: {} },
@@ -378,9 +527,40 @@ async function dispatch(method, params) {
   }
 }
 
-export { themes, accents, windowTheme, preferences, configure, html }
+export { themes, accents, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge }
+
+function runCli(args) {
+  const cmd = args[0]
+  if (cmd === '--bridge-init') {
+    const port = args[1] ? Number(args[1]) : DEFAULT_BRIDGE_PORT
+    const { port: p, token } = initBridge(port)
+    console.log(JSON.stringify({
+      status: 'remote_bridge_enabled',
+      port: p,
+      token,
+      localCommand: `node ~/.gemini/config/plugins/agy-tools/server.mjs --bridge-add ${p} ${token}`,
+      sshForward: `LocalForward 127.0.0.1:${p} 127.0.0.1:${p}`,
+      sshTunnelCommand: `ssh -fNT -L 127.0.0.1:${p}:127.0.0.1:${p} <your-ssh-host>`
+    }, null, 2))
+    return true
+  }
+  if (cmd === '--bridge-add') {
+    const port = Number(args[1])
+    const token = args[2]
+    const remotes = addRemote(port, token)
+    console.log(JSON.stringify({ status: 'local_remote_added', remotes: remotes.map(r => r.port) }, null, 2))
+    return true
+  }
+  if (cmd === '--bridge-off') {
+    disableBridge()
+    console.log(JSON.stringify({ status: 'bridge_disabled' }, null, 2))
+    return true
+  }
+  return false
+}
 
 async function main() {
+  if (runCli(process.argv.slice(2))) return
   const inflight = new Set()
   const input = createInterface({ input: process.stdin, crlfDelay: Infinity })
   for await (const line of input) {
@@ -400,6 +580,7 @@ async function main() {
     task.finally(() => inflight.delete(task))
   }
   await Promise.allSettled(inflight)
+  bridgeServer?.close()
   desktop?.close()
 }
 

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { conversationUsage } from './usage.mjs'
+import { conversationUsage, pageLiveUsage } from './usage.mjs'
 import { installMeter } from './widgets.mjs'
 import { localizeDesktop } from './zh-cn.mjs'
 
@@ -51,46 +51,90 @@ export function installTheme(css) {
   return true
 }
 
+const remoteSessionMap = new Map()
+
+async function queryRemoteBridge(remote, session, page) {
+  try {
+    const res = await fetch(`http://127.0.0.1:${remote.port}/conversation/${session}?page=${page}`, {
+      signal: AbortSignal.timeout(1200),
+      redirect: 'error',
+      headers: { Authorization: 'Bearer ' + remote.token }
+    })
+    if (!res.ok) return null
+    const data = await res.json()
+    return data && Array.isArray(data.entries) ? data : null
+  } catch {
+    return null
+  }
+}
+
+export async function fetchRemoteUsage(session, page, remotes = []) {
+  if (!Array.isArray(remotes) || !remotes.length || !/^[a-f0-9-]{36}$/i.test(session)) return null
+  const preferredPort = remoteSessionMap.get(session)
+  if (preferredPort != null) {
+    const preferred = remotes.find(r => r.port === preferredPort)
+    if (preferred) {
+      const hit = await queryRemoteBridge(preferred, session, page)
+      if (hit) return hit
+      remoteSessionMap.delete(session)
+    }
+  }
+  const candidates = remotes.filter(r => r.port !== preferredPort)
+  const results = await Promise.all(candidates.map(async remote => ({
+    remote,
+    data: await queryRemoteBridge(remote, session, page)
+  })))
+  const matched = results.find(item => item.data)
+  if (!matched) return null
+  if (remoteSessionMap.size >= 64) remoteSessionMap.delete(remoteSessionMap.keys().next().value)
+  remoteSessionMap.set(session, matched.remote.port)
+  return matched.data
+}
+
 function attachWindow(port, id, origin, hub, localHub, appearance, { onClosed, onVerified, onRejected }) {
   const socket = new WebSocket('ws://127.0.0.1:' + port + '/devtools/page/' + id)
   const pending = new Map()
   let sequence = 0
   let contextId
   let verified = localHub
+  let meterReady = false
   let active = false
   let polling = false
   let current
+  let interval = null
+  const wantsMeter = app => localHub || (Array.isArray(app.remotes) && app.remotes.length > 0)
+  function ensurePolling() {
+    if (!interval) interval = setInterval(poll, 1000).unref()
+  }
+  function stopPolling() {
+    if (interval) { clearInterval(interval); interval = null }
+  }
   function poll() {
-    if (!localHub || !active || polling || socket.readyState !== WebSocket.OPEN) return
+    if (!meterReady || !active || polling || socket.readyState !== WebSocket.OPEN) return
     polling = true
     const context = contextId
     send('Runtime.evaluate', {
-      contextId, expression: 'window.zhiyunMeter.state()', returnByValue: true
+      contextId, expression: 'window.zhiyunMeter?.state()', returnByValue: true
     }, async result => {
       try {
         if (contextId !== context || result?.exceptionDetails || !Array.isArray(result?.result?.value)) return
         const [session, page] = result.result.value
         if (current && current !== session) {
-          send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter.clear()' })
+          send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.clear()' })
         }
         current = session
         if (!session) return
-        const live = await conversationUsage(session, hub)
+        const data = localHub
+          ? pageLiveUsage(await conversationUsage(session, hub), page)
+          : await fetchRemoteUsage(session, page, appearance.remotes)
         if (current !== session || contextId !== context) return
-        const size = 8
-        const data = live && {
-          title: live.title, busy: live.busy, started: live.started, capacity: live.capacity,
-          latest: live.entries[0], page, pages: Math.max(1, Math.ceil(live.entries.length / size)),
-          count: live.entries.length, entries: live.entries.slice(page * size, (page + 1) * size)
-        }
         const args = JSON.stringify([session, data, appearance.lang])
-        send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter.update(...' + args + ')' })
+        send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.update(...' + args + ')' })
       } finally {
         polling = false
       }
     })
   }
-  const interval = localHub ? setInterval(poll, 1000).unref() : null
   function send(method, params, receive) {
     if (socket.readyState !== WebSocket.OPEN) return
     const id = ++sequence
@@ -101,27 +145,40 @@ function attachWindow(port, id, origin, hub, localHub, appearance, { onClosed, o
     const previous = appearance
     appearance = next
     if (!contextId || !verified) return
+    const needMeter = wantsMeter(next)
     const scripts = []
-    if (fresh && localHub) scripts.push('(' + installMeter.toString() + ')()')
+    if (needMeter && (fresh || !meterReady)) scripts.push('(' + installMeter.toString() + ')()')
+    else if (!needMeter && meterReady) scripts.push('window.zhiyunMeter?.dispose(); true')
     if (fresh || previous.lang !== next.lang) scripts.push(next.lang === 'zh' ? chinese : english)
     if (fresh || previous.css !== next.css) {
       scripts.push('(' + installTheme.toString() + ')(' + JSON.stringify(next.css) + ')')
     }
-    if (!scripts.length) return
+    if (!scripts.length) {
+      if (meterReady && active) poll()
+      return
+    }
     const context = contextId
     send('Runtime.evaluate', {
       contextId, expression: scripts.join(';\n'), returnByValue: true
     }, result => {
       if (contextId !== context || appearance !== next) return
       active = result?.result?.value === true
-      if (!active) socket.close()
-      else if (localHub) poll()
+      if (!active) return socket.close()
+      meterReady = needMeter
+      if (meterReady) {
+        ensurePolling()
+        poll()
+      } else {
+        stopPolling()
+      }
     })
   }
   function navigate(frame) {
     if (frame.parentId) return
     active = false
+    meterReady = false
     polling = false
+    stopPolling()
     current = undefined
     contextId = undefined
     verified = localHub
@@ -153,7 +210,7 @@ function attachWindow(port, id, origin, hub, localHub, appearance, { onClosed, o
   socket.onmessage = event => {
     const msg = JSON.parse(event.data)
     if (msg.method === 'Page.frameNavigated') navigate(msg.params.frame)
-    if (localHub && msg.method === 'Page.navigatedWithinDocument') poll()
+    if (meterReady && msg.method === 'Page.navigatedWithinDocument') poll()
     const callback = pending.get(msg.id)
     if (callback) {
       pending.delete(msg.id)
@@ -161,25 +218,27 @@ function attachWindow(port, id, origin, hub, localHub, appearance, { onClosed, o
     }
   }
   socket.onerror = () => socket.close()
-  socket.onclose = () => { if (interval) clearInterval(interval); polling = false; onClosed() }
+  socket.onclose = () => { stopPolling(); polling = false; onClosed() }
   return {
     apply,
     get ready() { return active },
     close() {
-      if (contextId && localHub) send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.dispose()' })
-      if (verified) apply({ lang: 'en', css: '' })
+      stopPolling()
+      if (contextId && meterReady) send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.dispose()' })
+      if (verified) apply({ lang: 'en', css: '', remotes: [] })
       socket.close()
     }
   }
 }
 
-export function desktopAppearance(appearance) {
+export function desktopAppearance(appearance, { onTick } = {}) {
   const windows = new Map()
   const probes = new Map()
   let timer
   let stopped = false
   async function discover() {
     try {
+      onTick?.()
       const file = join(appData, 'DevToolsActivePort')
       const port = readFileSync(file, 'utf8').split(/\r?\n/)[0].trim()
       if (!/^\d{1,5}$/.test(port)) return

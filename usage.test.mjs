@@ -15,10 +15,10 @@ import {
   splitOutput,
   usage
 } from './usage.mjs'
-import { accents, configure, preferences, themes, windowTheme } from './server.mjs'
+import { accents, addRemote, configure, disableBridge, initBridge, preferences, startBridge, themes, windowTheme } from './server.mjs'
 import { localizeDesktop } from './zh-cn.mjs'
 import { installMeter } from './widgets.mjs'
-import { appDataDir, desktopAppearance, installTheme, parseLoopbackOrigin, verifyHub } from './desktop.mjs'
+import { appDataDir, desktopAppearance, fetchRemoteUsage, installTheme, parseLoopbackOrigin, verifyHub } from './desktop.mjs'
 
 test('normalizes -tiered models and prices them with standard rates', () => {
   assert.equal(modelKeyOf('gemini-4-hydrogen-tiered-high'), 'gemini-4-hydrogen')
@@ -539,6 +539,80 @@ test('configure initializes missing config.json on fresh remote hosts and restor
     const afterRestore = JSON.parse(readFileSync(paths.configPath, 'utf8'))
     assert.deepEqual(afterRestore, { userSettings: {} })
   } finally {
+    cleanup()
+  }
+})
+
+test('remote SSH loopback bridge enforces auth, origin/host guards, pagination, and CLI preference helpers', async () => {
+  const { paths, cleanup } = tempPaths()
+  const token = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f60001'
+  const session = '12345678-1234-1234-1234-1234567890ab'
+  const otherSession = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
+  const entries = Array.from({ length: 10 }, (_, i) => ({
+    at: 1700000000000 + i * 1000, step: 10 - i, turn: 1, model: 'Gemini 4 Neon (XHigh)',
+    input: 1000, cache: 9000, output: 300, thinking: 100, response: 200,
+    ttft: 0.8, duration: 2.1, speed: 95.2, cost: 0.012, source: 'estimate', session: session.slice(0, 8), events: []
+  }))
+  const server = startBridge({ port: 0, token }, async id => id === session ? {
+    title: 'Remote SSH Build',
+    busy: false,
+    started: 1700000000000,
+    capacity: { used: 42000, limit: 1000000, groups: [{ label: ['消息', 'Messages'], tokens: 42000 }] },
+    entries
+  } : null)
+  assert.ok(server)
+  await new Promise(resolve => server.once('listening', resolve))
+  const port = server.address().port
+
+  try {
+    // Missing or wrong Bearer token -> 401
+    assert.equal((await fetch(`http://127.0.0.1:${port}/conversation/${session}`)).status, 401)
+    assert.equal((await fetch(`http://127.0.0.1:${port}/conversation/${session}`, {
+      headers: { Authorization: 'Bearer ' + '0'.repeat(64) }
+    })).status, 401)
+
+    // Cross-origin browser request rejected -> 403
+    assert.equal((await fetch(`http://127.0.0.1:${port}/conversation/${session}`, {
+      headers: { Authorization: 'Bearer ' + token, Origin: 'https://evil.example' }
+    })).status, 403)
+
+    // Non-GET rejected -> 405, invalid UUID -> 400, unknown session -> 404
+    assert.equal((await fetch(`http://127.0.0.1:${port}/conversation/${session}`, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token }
+    })).status, 405)
+    assert.equal((await fetch(`http://127.0.0.1:${port}/conversation/not-a-uuid`, {
+      headers: { Authorization: 'Bearer ' + token }
+    })).status, 400)
+    assert.equal((await fetch(`http://127.0.0.1:${port}/conversation/${otherSession}`, {
+      headers: { Authorization: 'Bearer ' + token }
+    })).status, 404)
+
+    // Valid fetchRemoteUsage returns paged telemetry + capacity ring data
+    const page0 = await fetchRemoteUsage(session, 0, [{ port, token }])
+    assert.equal(page0.title, 'Remote SSH Build')
+    assert.equal(page0.count, 10)
+    assert.equal(page0.pages, 2)
+    assert.equal(page0.entries.length, 8)
+    assert.equal(page0.capacity.used, 42000)
+
+    const page1 = await fetchRemoteUsage(session, 1, [{ port, token }])
+    assert.equal(page1.page, 1)
+    assert.equal(page1.entries.length, 2)
+
+    // Preference helpers persist & normalize cleanly without breaking theme prefs
+    const cfg = initBridge(19372, paths)
+    assert.equal(cfg.port, 19372)
+    assert.match(cfg.token, /^[a-f0-9]{64}$/)
+    const remotes = addRemote(19372, cfg.token, paths)
+    assert.deepEqual(remotes, [{ port: 19372, token: cfg.token }])
+    assert.deepEqual(preferences(paths).bridge, cfg)
+    assert.deepEqual(preferences(paths).remotes, [{ port: 19372, token: cfg.token }])
+
+    disableBridge(paths)
+    assert.equal(preferences(paths).bridge, undefined)
+    assert.equal(preferences(paths).remotes, undefined)
+  } finally {
+    await new Promise(resolve => server.close(resolve))
     cleanup()
   }
 })

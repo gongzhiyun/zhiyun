@@ -175,8 +175,11 @@ Built-in rates sourced from [Google Gemini](https://aistudio.google.com/docs/pri
 
 - **Titlebar, ring, wallpapers, or Chinese UI disappeared after an Antigravity auto-update?**  
   An in-place app restart may drop the `--remote-debugging-port=0` launch flag. Quit completely (`⌘Q`) and relaunch using the command in Quick Start.
-- **What works in Antigravity Remote SSH windows?**  
-  When Zhiyun is installed locally and Antigravity is launched with `--remote-debugging-port=0`, your local Zhiyun automatically detects SSH-forwarded Antigravity windows and injects **Chinese UI, wallpapers, and Song-style CSS**. Installing Zhiyun on the remote host as well lets the sidebar dashboard display remote session usage and write matching native theme seeds to remote `~/.gemini/config/config.json`. Due to local/remote isolation and privacy boundaries, the **titlebar live strip and composer capacity ring remain local-window only**.
+- **How do I enable all features (including titlebar telemetry & capacity ring) in Antigravity Remote SSH windows?**  
+  1. With Zhiyun installed locally and Antigravity launched with `--remote-debugging-port=0`, **Chinese UI, wallpapers, and Song-style CSS** sync automatically to SSH windows.
+  2. To also display the **titlebar live telemetry strip and composer capacity ring** in SSH windows (with Zhiyun installed on both local and remote hosts), enable the opt-in loopback telemetry bridge (off by default, `127.0.0.1`-only, protected by a 256-bit Bearer token):
+     - On the **remote host**: `node ~/.gemini/config/plugins/agy-tools/server.mjs --bridge-init`
+     - On your **local machine**: run the printed `--bridge-add <port> <token>` command and add `LocalForward 127.0.0.1:19372 127.0.0.1:19372` under that host in `~/.ssh/config` (or run `ssh -fNT -L 127.0.0.1:19372:127.0.0.1:19372 <host>`). Live reload applies within seconds without restarting; run `--bridge-off` to disable anytime.
 - **A newly released model shows as `Unpriced`?**  
   Add its rate to `rates` in [usage.mjs](usage.mjs), or open a [Model Pricing issue](https://github.com/gongzhiyun/zhiyun/issues/new?template=model_pricing.yml).
 - **Main-window styles look off after a major Antigravity UI overhaul?**  

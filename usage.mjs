@@ -89,9 +89,25 @@ async function fetchMetadata(call, cascadeId, previous) {
   return recordMetadata(cascadeId, generatorMetadata) ?? previous?.capacity
 }
 
-function hubClient(port, timeoutMs = 1800) {
-  const { httpPort, csrfToken } = JSON.parse(readFileSync(join(daemon, 'hub_' + port + '.json'), 'utf8'))
-  if (String(httpPort) !== String(port) || !csrfToken) return null
+function daemonClients() {
+  const list = []
+  const seen = new Set()
+  try {
+    for (const file of readdirSync(daemon)) {
+      if (!file.endsWith('.json')) continue
+      try {
+        const { httpPort, csrfToken } = JSON.parse(readFileSync(join(daemon, file), 'utf8'))
+        const port = String(httpPort ?? '')
+        if (!/^\d{1,5}$/.test(port) || typeof csrfToken !== 'string' || !csrfToken || seen.has(port)) continue
+        seen.add(port)
+        list.push({ port, csrfToken })
+      } catch {}
+    }
+  } catch {}
+  return list
+}
+
+function makeHubCall(port, csrfToken, timeoutMs = 1800) {
   const base = 'http://127.0.0.1:' + port + '/exa.language_server_pb.LanguageServerService/'
   const signal = AbortSignal.timeout(timeoutMs)
   return async function call(method, body) {
@@ -104,48 +120,80 @@ function hubClient(port, timeoutMs = 1800) {
   }
 }
 
+function hubClient(port, timeoutMs = 1800) {
+  try {
+    const { httpPort, csrfToken } = JSON.parse(readFileSync(join(daemon, 'hub_' + port + '.json'), 'utf8'))
+    if (String(httpPort) === String(port) && csrfToken) return makeHubCall(port, csrfToken, timeoutMs)
+  } catch {}
+  const match = daemonClients().find(entry => entry.port === String(port))
+  return match ? makeHubCall(match.port, match.csrfToken, timeoutMs) : null
+}
+
 // Only the active chat's numeric metrics and scrubbed call rows go to the UI.
-export async function conversationUsage(session, port) {
+export function pageLiveUsage(live, page = 0, size = 8) {
+  if (!live) return null
+  const pages = Math.max(1, Math.ceil(live.entries.length / size))
+  const current = Number.isSafeInteger(page) && page >= 0 ? Math.min(page, pages - 1) : 0
+  return {
+    title: live.title, busy: live.busy, started: live.started, capacity: live.capacity,
+    latest: live.entries[0], page: current, pages,
+    count: live.entries.length, entries: live.entries.slice(current * size, (current + 1) * size)
+  }
+}
+
+export async function conversationUsage(session, port = '') {
   try {
     if (!/^[a-f0-9-]{36}$/i.test(session)) return null
-    const call = hubClient(port)
-    if (!call) return null
-    const { trajectorySummaries } = await call('GetAllCascadeTrajectories', {})
-    const summary = trajectorySummaries?.[session]
-    if (!summary?.stepCount) return null
-    const { stepCount, lastModifiedTime, status, lastUserInputTime } = summary
-    const title = summary.annotations?.title || ''
-    const key = port + '/' + session
-    const stamp = [stepCount, lastModifiedTime, status, lastUserInputTime, title].join('/')
-    const cached = windows.get(key)
-    if (cached?.stamp === stamp && Date.now() < cached.until) return cached.data
-    const busy = status === 'CASCADE_RUN_STATUS_RUNNING'
-    const capacity = await fetchMetadata(call, session, cached?.data)
-    hydratedStamp.set(session, stepCount + '/' + lastModifiedTime)
+    if (!port) {
+      port = (await hubIndex()).get(session)?.port
+      if (!port && Date.now() - hubIndexCache.at > 800) {
+        port = (await hubIndex(true)).get(session)?.port
+      }
+    }
+    const call = port ? hubClient(port) : null
+    if (call) {
+      const { trajectorySummaries } = await call('GetAllCascadeTrajectories', {})
+      const summary = trajectorySummaries?.[session]
+      if (summary?.stepCount) {
+        const { stepCount, lastModifiedTime, status, lastUserInputTime } = summary
+        const title = summary.annotations?.title || ''
+        const key = port + '/' + session
+        const stamp = [stepCount, lastModifiedTime, status, lastUserInputTime, title].join('/')
+        const cached = windows.get(key)
+        if (cached?.stamp === stamp && Date.now() < cached.until) return cached.data
+        const busy = status === 'CASCADE_RUN_STATUS_RUNNING'
+        const capacity = await fetchMetadata(call, session, cached?.data)
+        hydratedStamp.set(session, stepCount + '/' + lastModifiedTime)
+        const rows = scan(0, session).rows.reverse()
+        const { targets } = summarize(rows)
+        const entries = rows.map(row => detail(row, targets))
+        const data = { title, capacity, busy, started: Date.parse(lastUserInputTime), entries }
+        const now = Date.now()
+        for (const [k, entry] of windows) if (now >= entry.until) windows.delete(k)
+        windows.set(key, { stamp, until: now + (busy ? 2500 : 30000), data })
+        return data
+      }
+    }
     const rows = scan(0, session).rows.reverse()
+    if (!rows.length) return null
     const { targets } = summarize(rows)
-    const entries = rows.map(row => detail(row, targets))
-    const data = { title, capacity, busy, started: Date.parse(lastUserInputTime), entries }
-    const now = Date.now()
-    for (const [k, entry] of windows) if (now >= entry.until) windows.delete(k)
-    windows.set(key, { stamp, until: now + (busy ? 2500 : 30000), data })
-    return data
+    const title = sessionNames().get(session)?.title || ''
+    return { title, capacity: null, busy: false, started: rows[0].at, entries: rows.map(row => detail(row, targets)) }
   } catch {
     // Older or restarting hubs may still have readable token logs.
     return null
   }
 }
 
-let hubIndexCache = { until: 0, sessions: new Map() }
-async function hubIndex() {
-  if (Date.now() < hubIndexCache.until) return hubIndexCache.sessions
+let hubIndexCache = { at: 0, until: 0, sessions: new Map() }
+async function hubIndex(force = false) {
+  if (!force && Date.now() < hubIndexCache.until) return hubIndexCache.sessions
   const map = new Map()
   try {
-    const ports = readdirSync(daemon).map(f => f.match(/^hub_(\d+)\.json$/)?.[1]).filter(Boolean)
-    await Promise.all(ports.map(async port => {
+    const clients = daemonClients()
+    await Promise.all(clients.map(async ({ port, csrfToken }) => {
       try {
-        const call = hubClient(port, 900)
-        if (!call) return
+        const call = makeHubCall(port, csrfToken, 900)
         const { trajectorySummaries } = await call('GetAllCascadeTrajectories', {})
         for (const [id, summary] of Object.entries(trajectorySummaries || {})) {
           if (summary?.stepCount) map.set(id, { port, stamp: summary.stepCount + '/' + summary.lastModifiedTime })
@@ -153,7 +201,8 @@ async function hubIndex() {
       } catch {}
     }))
   } catch {}
-  hubIndexCache = { until: Date.now() + 2000, sessions: map }
+  const now = Date.now()
+  hubIndexCache = { at: now, until: now + 2000, sessions: map }
   return map
 }
 
