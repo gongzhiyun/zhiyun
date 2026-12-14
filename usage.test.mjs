@@ -247,3 +247,213 @@ test('single-session scan matches full scan and desktop modules export cleanly',
   assert.equal(typeof installMeter, 'function')
   assert.equal(typeof desktopAppearance, 'function')
 })
+
+test('zh-cn.mjs dictionary has zero duplicate keys', () => {
+  const src = readFileSync(new URL('zh-cn.mjs', import.meta.url), 'utf8')
+  const normalize = t => t.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[‑‐–]/g, '-').replace(/[\u200b\u2060]/g, '').replace(/\s+/g, ' ').trim()
+  const stripTail = t => t.replace(/(?:…|\.{3}|:|\.)$/, '').trim()
+  const seen = new Map()
+  const dupes = []
+  for (const m of src.matchAll(/add\(`([\s\S]*?)`\)/g)) {
+    for (const line of m[1].split('\n')) {
+      const idx = line.indexOf('|')
+      if (idx < 0) continue
+      const k = stripTail(normalize(line.slice(0, idx).trim()).toLowerCase())
+      const v = line.slice(idx + 1).trim()
+      if (seen.has(k)) dupes.push(`${k}: ${seen.get(k)} vs ${v}`)
+      seen.set(k, v)
+    }
+  }
+  assert.deepEqual(dupes, [])
+  assert.ok(seen.size >= 3000)
+})
+
+test('localizeDesktop translates phrases, templates, shortcuts, compound labels, and split text runs with full restore', () => {
+  class FakeNode {
+    constructor(type) { this.nodeType = type; this.parentElement = null; this.childNodes = []; this.isConnected = true }
+    get previousSibling() {
+      const list = this.parentElement?.childNodes
+      if (!list) return null
+      const i = list.indexOf(this)
+      return i > 0 ? list[i - 1] : null
+    }
+    get nextSibling() {
+      const list = this.parentElement?.childNodes
+      if (!list) return null
+      const i = list.indexOf(this)
+      return i >= 0 && i < list.length - 1 ? list[i + 1] : null
+    }
+  }
+  class FakeText extends FakeNode {
+    constructor(data) { super(3); this.data = data }
+  }
+  class FakeElement extends FakeNode {
+    constructor(tag, attrs = {}) {
+      super(1)
+      this.tagName = tag.toUpperCase()
+      this.attrs = new Map(Object.entries(attrs))
+    }
+    append(...nodes) {
+      for (const n of nodes) {
+        n.parentElement = this
+        this.childNodes.push(n)
+      }
+      return this
+    }
+    hasAttribute(k) { return this.attrs.has(k) }
+    getAttribute(k) { return this.attrs.get(k) ?? null }
+    setAttribute(k, v) { this.attrs.set(k, String(v)) }
+    matches(sel) {
+      return sel.split(',').some(raw => {
+        const s = raw.trim()
+        if (!s) return false
+        if (s === 'a[href^="/c/"]') return this.tagName === 'A' && (this.getAttribute('href') || '').startsWith('/c/')
+        if (s === '[data-sidebar-row-id] .truncate') return false
+        if (s === '[data-testid="plugin-sidebar-sortable-item"] a') return false
+        if (s === 'svg[aria-label]') return this.tagName === 'SVG' && this.hasAttribute('aria-label')
+        if (s.startsWith('[contenteditable]')) return this.hasAttribute('contenteditable') && this.getAttribute('contenteditable') !== 'false'
+        const eq = s.match(/^\[([a-z-]+)="([^"]+)"\]$/)
+        if (eq) return this.getAttribute(eq[1]) === eq[2]
+        const has = s.match(/^\[([a-z-]+)\]$/)
+        if (has) return this.hasAttribute(has[1])
+        if (s.startsWith('.')) return (this.getAttribute('class') || '').split(/\s+/).includes(s.slice(1))
+        return this.tagName === s.toUpperCase()
+      })
+    }
+    closest(sel) {
+      for (let cur = this; cur; cur = cur.parentElement) if (cur.nodeType === 1 && cur.matches(sel)) return cur
+      return null
+    }
+    querySelectorAll(sel) {
+      const out = []
+      const visit = el => {
+        for (const c of el.childNodes) {
+          if (c.nodeType !== 1) continue
+          if (c.matches(sel)) out.push(c)
+          visit(c)
+        }
+      }
+      visit(this)
+      return out
+    }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null }
+  }
+
+  let observerCb
+  class FakeMutationObserver {
+    constructor(cb) { observerCb = cb }
+    observe() {}
+    disconnect() {}
+  }
+
+  const body = new FakeElement('body')
+  // 1. Adjacent split text nodes (React JSX interpolation: <span>{n} minutes ago</span>)
+  const splitSpan = new FakeElement('span')
+  const tNum = new FakeText('5')
+  const tUnit = new FakeText(' minutes ago')
+  splitSpan.append(tNum, tUnit)
+
+  // 2. Sidebar conversation row: title must stay intact, relative time translates
+  const rowLink = new FakeElement('a', { href: '/c/12345678-1234-1234-1234-1234567890ab' })
+  const rowTitle = new FakeElement('span').append(new FakeText('Settings'))
+  const rowTime = new FakeElement('time').append(new FakeText('3m ago'))
+  rowLink.append(rowTitle, rowTime)
+
+  // 3. Agent message bubble: markdown prose untouched, action button text translates
+  const bubble = new FakeElement('div', { 'data-testid': 'agent-message-bubble' })
+  const md = new FakeElement('div', { 'data-markdown-root': '' }).append(new FakeText('Settings'))
+  const proceedBtn = new FakeElement('button', { 'aria-label': 'Approve all' }).append(new FakeText('Proceed'))
+  bubble.append(md, proceedBtn)
+
+  body.append(splitSpan, rowLink, bubble)
+
+  const doc = {
+    documentElement: { lang: 'en' },
+    body,
+    addEventListener() {},
+    removeEventListener() {},
+    createTreeWalker(root) {
+      const all = []
+      const push = n => { for (const c of n.childNodes || []) { all.push(c); push(c) } }
+      push(root === doc ? body : root)
+      let i = -1
+      return {
+        get currentNode() { return all[i] },
+        nextNode() { return ++i < all.length }
+      }
+    }
+  }
+
+  const saved = {
+    window: globalThis.window,
+    document: globalThis.document,
+    Node: globalThis.Node,
+    NodeFilter: globalThis.NodeFilter,
+    MutationObserver: globalThis.MutationObserver
+  }
+  const win = { get top() { return win } }
+  Object.assign(globalThis, {
+    window: win,
+    document: doc,
+    Node: { ELEMENT_NODE: 1, TEXT_NODE: 3 },
+    NodeFilter: { SHOW_ELEMENT: 1, SHOW_TEXT: 4 },
+    MutationObserver: FakeMutationObserver
+  })
+
+  try {
+    assert.equal(localizeDesktop(true), true)
+    const { translate, model } = win.guanlanChinese
+
+    // Core phrases, trailing period handling, shortcuts, badges, compound labels, templates
+    assert.equal(translate('Choose where terminal sessions appear', ''), '选择终端的显示位置')
+    assert.equal(translate('Choose where terminal sessions appear.', ''), '选择终端的显示位置。')
+    assert.equal(translate('New conversation (⌘N)', ''), '新建对话 (⌘N)')
+    assert.equal(translate('Plan mode (Shift+Tab)', ''), '计划模式 (Shift+Tab)')
+    assert.equal(translate('Worktrees (Beta)', ''), '工作树（测试版）')
+    assert.equal(translate('Gemini 4 Pro (Recommended)', ''), 'Gemini 4 Pro（推荐）')
+    assert.equal(translate('Modified · 2m ago', ''), '已修改 · 2分钟前')
+    assert.equal(translate('Connected · 12 tools', ''), '已连接 · 12 个工具')
+    assert.equal(translate('Swarm · 3 workers · Working', ''), '智能体蜂群 · 3 个执行成员 · 处理中')
+    assert.equal(translate('Updated 5m ago', ''), '5分钟前更新')
+    assert.equal(translate('Last run 3 hours ago', ''), '上次运行于 3 小时前')
+    assert.equal(translate('Read 3 files', ''), '已读取 3 个文件')
+    assert.equal(translate('12 matches in 4 files', ''), '在 4 个文件中找到 12 处匹配')
+    assert.equal(translate('No items available', ''), '暂无可用项目')
+    assert.equal(translate('Switch to Plan mode', ''), '切换到计划模式')
+    assert.equal(translate('Open in VS Code', ''), '在 VS Code 中打开')
+    assert.equal(translate('Reading server.mjs', ''), '正在读取 server.mjs')
+    assert.equal(translate('Read our privacy policy', ''), undefined)
+    assert.equal(translate('1M', ''), undefined)
+    assert.equal(model('Claude Sonnet 4.6 · High'), 'Claude Sonnet 4.6 · 高')
+    assert.equal(model('Gemini 4 Neon (XHigh)'), 'Gemini 4 Neon · 极高')
+
+    // DOM walk results
+    assert.equal(tNum.data, '5 分钟前')
+    assert.equal(tUnit.data, '')
+    assert.equal(rowTitle.childNodes[0].data, 'Settings') // conversation title protected!
+    assert.equal(rowTime.childNodes[0].data, '3分钟前')
+    assert.equal(md.childNodes[0].data, 'Settings') // markdown body protected!
+    assert.equal(proceedBtn.childNodes[0].data, '继续执行')
+    assert.equal(proceedBtn.getAttribute('aria-label'), '全部批准')
+
+    // React updates split text node from "5" to "6"
+    tNum.data = '6'
+    observerCb([{ type: 'characterData', target: tNum }])
+    assert.equal(tNum.data, '6 分钟前')
+    assert.equal(tUnit.data, '')
+
+    // Stop restores all original English text cleanly
+    win.guanlanChinese.stop()
+    assert.equal(doc.documentElement.lang, 'en')
+    assert.equal(tNum.data, '6')
+    assert.equal(tUnit.data, ' minutes ago')
+    assert.equal(rowTime.childNodes[0].data, '3m ago')
+    assert.equal(proceedBtn.childNodes[0].data, 'Proceed')
+    assert.equal(proceedBtn.getAttribute('aria-label'), 'Approve all')
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete globalThis[k]
+      else globalThis[k] = v
+    }
+  }
+})

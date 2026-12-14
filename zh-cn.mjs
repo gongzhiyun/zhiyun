@@ -5,12 +5,22 @@ export function localizeDesktop(enabled) {
   window.guanlanChinese?.stop()
   if (!enabled) return true
 
-  const normalize = text => text.replace(/[‘’]/g, "'").replace(/[‑‐]/g, '-').replace(/[\u200b\u2060]/g, '').replace(/\s+/g, ' ').trim()
+  const normalize = text => text
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[‑‐–]/g, '-')
+    .replace(/[\u200b\u2060]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const stripTail = text => text.replace(/(?:…|\.{3}|:|\.)$/, '').trim()
   const phrases = new Map()
   function add(lines) {
     for (const pair of lines.split('\n')) {
-      const [key, value] = pair.trim().split('|')
-      if (value) phrases.set(normalize(key).toLowerCase().replace(/(?:…|\.{3}|:)$/, ''), value)
+      const idx = pair.indexOf('|')
+      if (idx < 0) continue
+      const key = pair.slice(0, idx).trim()
+      const value = pair.slice(idx + 1).trim()
+      if (value) phrases.set(stripTail(normalize(key).toLowerCase()), value)
     }
   }
   add(`
@@ -2546,27 +2556,819 @@ export function localizeDesktop(enabled) {
     Cog Workspace|Cog 工作区
     ABFS Workspace (Beta)|ABFS 工作区（测试版）
   `)
+  add(`
+    Chats|对话
+    All chats|全部对话
+    Recent chats|最近的对话
+    Archived chats|已归档的对话
+    Starred|已收藏
+    Favorites|收藏夹
+    This week|本周
+    Last week|上周
+    This month|本月
+    Older|更早
+    Recent folders|最近的文件夹
+    No recent folders|暂无最近文件夹
+    Group|分组
+    Groups|分组
+    Ungrouped|未分组
+    Tag|标签
+    Tags|标签
+    Add tag|添加标签
+    Remove tag|移除标签
+    Filter by|筛选方式
+    Newest|最新
+    Oldest|最早
+    Recently updated|最近更新
+    Alphabetical|按字母排序
+    Name (A-Z)|名称 (A-Z)
+    Name (Z-A)|名称 (Z-A)
+    Search everything|全局搜索
+    Jump to|跳转到
+    Quick open|快速打开
+    Recent activity|近期活动
+    Active now|当前活跃
+    Needs review|待审阅
+    No starred conversations|暂无收藏对话
+    All items|全部项目
+    Show archived|显示已归档
+    Hide archived|隐藏已归档
+    Collapse all groups|折叠全部分组
+    Expand all groups|展开全部分组
+    Plan mode|计划模式
+    Fast mode|快速模式
+    Agent mode|智能体模式
+    Chat mode|对话模式
+    Ask mode|问答模式
+    Edit mode|编辑模式
+    Auto mode|自动模式
+    Think|思考
+    Effort|强度
+    Auto-accept|自动接受
+    Auto accept|自动接受
+    Auto-approve|自动批准
+    Auto approve|自动批准
+    Compact conversation|压缩对话
+    Compacting|正在压缩
+    Summarize|总结
+    Summary|摘要
+    Attach|附加
+    Attach image|附加图片
+    Attach file|附加文件
+    Paste image|粘贴图片
+    Drop files here|将文件拖放到此处
+    Drop files to attach|拖放文件以附加
+    Slash commands|斜杠命令
+    Use / for commands|输入 / 查看命令
+    Type / for commands|输入 / 选择命令
+    Type @ to mention|输入 @ 引用内容
+    Follow-up|追问
+    Send follow-up|发送追问
+    Stop all|全部停止
+    Cancel all|全部取消
+    Regenerate|重新生成
+    Retry message|重试消息
+    Edit message|编辑消息
+    Delete message|删除消息
+    Branch from here|从此处分支
+    Fork from here|从此处派生
+    Copy link to message|复制消息链接
+    Scroll to bottom|滚动到底部
+    Jump to bottom|跳到底部
+    New messages|新消息
+    Unread messages|未读消息
+    Live|实时
+    Streaming|流式输出中
+    Tool call|工具调用
+    Tool calls|工具调用
+    Tool result|工具结果
+    Tool results|工具结果
+    Arguments|参数
+    Parameters|参数
+    Exit code|退出码
+    Stdout|标准输出
+    Stderr|标准错误
+    Duration|耗时
+    Latency|延迟
+    Elapsed|已用时
+    Cost|费用
+    Token|Token
+    Input tokens|输入 Token
+    Output tokens|输出 Token
+    Thinking tokens|思考 Token
+    Cached tokens|缓存 Token
+    Cache read|缓存读取
+    Cache hit|缓存命中
+    Cache hit rate|缓存命中率
+    Time to first token|首字延迟
+    Response|回复
+    Responses|回复
+    Prompt tokens|提示词 Token
+    Completion tokens|生成 Token
+    Queued message|排队消息
+    Edit draft|编辑草稿
+    Discard draft|放弃草稿
+    Sending|正在发送
+    Retrying|正在重试
+    Interrupted by user|已被用户中断
+    Searched for|已搜索
+    Searching for|正在搜索
+    Searching the web|正在搜索网页
+    Searched the web|已搜索网页
+    Web search|网页搜索
+    Read file|读取文件
+    Reading file|正在读取文件
+    Edit file|编辑文件
+    Editing file|正在编辑文件
+    Edited file|已编辑文件
+    Write file|写入文件
+    Writing file|正在写入文件
+    Wrote file|已写入文件
+    Create file|创建文件
+    Creating file|正在创建文件
+    Created file|已创建文件
+    Delete file|删除文件
+    Deleting file|正在删除文件
+    Deleted file|已删除文件
+    List directory|列出目录
+    Listing directory|正在列出目录
+    Listed directory|已列出目录
+    Find files|查找文件
+    Finding files|正在查找文件
+    Found files|已找到文件
+    Run terminal command|运行终端命令
+    Terminal output|终端输出
+    Command failed|命令执行失败
+    Command succeeded|命令执行成功
+    Command timed out|命令执行超时
+    Running in background|在后台运行中
+    Background command|后台命令
+    Background task|后台任务
+    Send input|发送输入
+    Kill process|终止进程
+    Stop process|停止进程
+    Launch subagent|启动子智能体
+    Launched subagent|已启动子智能体
+    Invoked subagent|已调用子智能体
+    Subagent finished|子智能体已完成
+    Subagent failed|子智能体运行失败
+    View output|查看输出
+    Hide output|隐藏输出
+    Show output|显示输出
+    Full output|完整输出
+    Truncated|已截断
+    Output truncated|输出已截断
+    Show diff|显示差异
+    Hide diff|隐藏差异
+    Accept edit|接受修改
+    Reject edit|拒绝修改
+    Revert edit|还原修改
+    Keep changes|保留更改
+    Undo changes|撤销更改
+    Allow this time|本次允许
+    Allow for this session|本次会话内允许
+    Allow for this workspace|此工作区内允许
+    Waiting for command|等待命令执行
+    Waiting for tool|等待工具执行
+    Waiting for response|等待回复
+    Waiting for agent|等待智能体
+    Permission required|需要权限
+    Permission denied|权限被拒绝
+    Permission granted|已授予权限
+    Check status|检查状态
+    Checking status|正在检查状态
+    Test|测试
+    Tests|测试
+    Inspecting|正在检查
+    Inspected|已检查
+    Verified|已验证
+    Verifying|正在验证
+    Testing|正在测试
+    Tested|已测试
+    Building|正在构建
+    Built|已构建
+    Compiling|正在编译
+    Compiled|已编译
+    Installing|正在安装
+    Fetching|正在获取
+    Fetched|已获取
+    Downloaded|已下载
+    Uploaded|已上传
+    Syncing|正在同步
+    Synced|已同步
+    Cloning|正在克隆
+    Cloned|已克隆
+    Tool failed|工具调用失败
+    Tool succeeded|工具调用成功
+    No output|无输出
+    Show raw|显示原始内容
+    Hide raw|隐藏原始内容
+    Raw output|原始输出
+    Formatted|已格式化
+    Copy result|复制结果
+    Copy JSON|复制 JSON
+    Swarm|智能体蜂群
+    Swarms|智能体蜂群
+    Swarm overview|蜂群概览
+    Swarm settings|蜂群设置
+    Swarm title|蜂群标题
+    Swarm status|蜂群状态
+    Active swarm|活动中的蜂群
+    No active swarm|暂无活动中的蜂群
+    Teamwork|团队协作
+    Coordinator|协调者
+    Worker|执行成员
+    Workers|执行成员
+    Active workers|活跃执行成员
+    No workers|暂无执行成员
+    Add worker|添加执行成员
+    Spawn worker|创建执行成员
+    Fork worker|派生执行成员
+    Kill worker|结束执行成员
+    Worker status|执行成员状态
+    Message board|协作消息板
+    Board|消息板
+    Send to board|发送到消息板
+    Post to board|发布到消息板
+    Roster|成员列表
+    Timeline|时间线
+    Screenshot timeline|截图时间线
+    Work groups|工作分组
+    Groups of work|工作分组
+    Switch model|切换模型
+    Model switch|模型切换
+    Brief|任务简报
+    Assignment|任务分配
+    Killed|已终止
+    Monitor|监控器
+    All members|全部成员
+    Shared workspace|共享工作区
+    Isolated branch|独立分支
+    Inherit workspace|继承工作区
+    Waiting on board|待命中
+    Working on task|正在执行任务
+    Helper|协助者
+    Helpers|协助者
+    Direct subagents|直接子智能体
+    Subagent log|子智能体日志
+    Kill all|全部终止
+    Kill subagent|终止子智能体
+    Terminate|终止
+    Terminated|已终止
+    Revive|唤醒
+    Asleep|休眠中
+    Explore other marketplace customizations|探索更多市场自定义项
+    Connect to Google Workspace, including Docs, Sheets, Slides, Drive, Calendar, and Gmail.|连接 Google Workspace，包括文档、表格、幻灯片、云端硬盘、日历和 Gmail。
+    Build on Google's developer platforms, including Android, Chrome, Gemini, and Google Cloud.|基于 Google 开发者平台构建应用，涵盖 Android、Chrome、Gemini 与 Google Cloud。
+    Design, creative, and media tools.|设计、创意与媒体工具。
+    Agent skills, databases, and interactive viewers for scientific research.|面向科学研究的智能体技能、数据库与交互式视图。
+    Plan work, track issues, sign documents, and manage your notes and files.|规划工作、追踪议题、签署文档以及管理笔记与文件。
+    Deploy and host your apps, sites, and their backends.|部署与托管应用、网站及其后端服务。
+    APIs, services, and tools to build, test, secure, and run your apps.|用于构建、测试、加固和运行应用的 API、服务与工具。
+    Payments, CRM, accounting, data, identity, customer support, marketing, and workflow automation.|支付、CRM、财务、数据、身份认证、客服、营销与工作流自动化。
+    Plugins Manager|插件管理器
+    Browse plugins|浏览插件
+    Search plugins|搜索插件
+    Search marketplace|搜索市场
+    Discover|发现
+    Official|官方
+    Partner|合作伙伴
+    Partners|合作伙伴
+    Community|社区
+    Third-party|第三方
+    Popular|热门
+    New & noteworthy|精选推荐
+    Open panel|打开面板
+    Open full page|全屏打开
+    Pin to sidebar|固定到侧边栏
+    Unpin from sidebar|从侧边栏取消固定
+    Plugin settings|插件设置
+    Update plugin|更新插件
+    Reinstall|重新安装
+    Reload plugin|重新加载插件
+    Restart server|重启服务器
+    Restart MCP server|重启 MCP 服务器
+    View server logs|查看服务器日志
+    Connected accounts|已连接账号
+    Sign in to connect|登录以连接
+    Built-in|内置
+    User|用户
+    Catalog|目录
+    Install from folder|从文件夹安装
+    Install from URL|从网址安装
+    Install from Git|从 Git 安装
+    Local plugin|本地插件
+    Marketplace plugin|市场插件
+    Enabled plugins|已启用插件
+    Disabled plugins|已停用插件
+    All plugins|全部插件
+    No plugins installed|尚未安装插件
+    Add plugin|添加插件
+    Remove plugin|移除插件
+    Toggle plugin|切换插件状态
+    Open plugin|打开插件
+    Plugin logs|插件日志
+    Server logs|服务器日志
+    Server status|服务器状态
+    Restart all|全部重启
+    Disconnect account|断开账号
+    Reconnect account|重新连接账号
+    Default account|默认账号
+    Account label|账号标签
+    Permissions granted|已授予权限
+    No permissions required|无需额外权限
+    Built-in commands|内置命令
+    Custom commands|自定义命令
+    Slash command|斜杠命令
+    Create skill|创建技能
+    Edit skill|编辑技能
+    Import skill|导入技能
+    Export skill|导出技能
+    Install skill|安装技能
+    Uninstall skill|卸载技能
+    Enable skill|启用技能
+    Disable skill|停用技能
+    Reload skills|重新加载技能
+    Skill details|技能详情
+    Rule|规则
+    Create rule|创建规则
+    Add rule|添加规则
+    Edit rule|编辑规则
+    Delete rule|删除规则
+    Rule details|规则详情
+    No rules|暂无规则
+    User rules|用户规则
+    Project rules|项目规则
+    Global rules|全局规则
+    Workspace rules|工作区规则
+    Active rules|已生效规则
+    Always on|始终生效
+    Model decision|模型自动判断
+    File pattern|文件匹配模式
+    Hook|钩子
+    Add hook|添加钩子
+    Edit hook|编辑钩子
+    Hook details|钩子详情
+    No hooks|暂无钩子
+    Workflow|工作流
+    Add workflow|添加工作流
+    Edit workflow|编辑工作流
+    Delete workflow|删除工作流
+    No workflows|暂无工作流
+    Trigger condition|触发条件
+    Lifecycle event|生命周期事件
+    Explorer|资源管理器
+    Outline|大纲
+    Open editors|打开的编辑器
+    No open editors|暂无打开的编辑器
+    Working tree|工作树
+    Stage|暂存
+    Unstage|取消暂存
+    Stage all|全部暂存
+    Unstage all|全部取消暂存
+    Discard all|全部放弃
+    Commit message|提交说明
+    Generate commit message|生成提交说明
+    Commit & push|提交并推送
+    Pull|拉取
+    Fetch|获取
+    Sync|同步
+    Merge|合并
+    Rebase|变基
+    Checkout|检出
+    Switch branch|切换分支
+    New branch|新建分支
+    Delete branch|删除分支
+    Stash|贮藏
+    Pop stash|弹出贮藏
+    Cherry-pick|拣选提交
+    Inline diff|行内差异
+    Side-by-side|并排对比
+    Side by side|并排对比
+    Unified|统一视图
+    Original|原始内容
+    Wrap lines|自动换行
+    Word wrap|自动换行
+    Line numbers|行号
+    Minimap|缩略图
+    Format document|格式化文档
+    Save file|保存文件
+    Unsaved changes|未保存的更改
+    Read-only file|只读文件
+    Binary file|二进制文件
+    Large file|大文件
+    Open in editor|在编辑器中打开
+    Reveal in sidebar|在侧边栏中定位
+    Copy relative path|复制相对路径
+    New file|新建文件
+    New folder|新建文件夹
+    Refresh explorer|刷新资源管理器
+    Collapse folders|折叠文件夹
+    Remote branch|远程分支
+    Local branch|本地分支
+    Recent commits|近期提交
+    Commit history|提交历史
+    View commit|查看提交
+    Copy commit hash|复制提交哈希
+    Revert commit|还原提交
+    Push changes|推送更改
+    Pull changes|拉取更改
+    Fetch origin|从远端获取
+    Sync changes|同步更改
+    Clean working tree|工作树干净
+    No staged changes|暂无已暂存更改
+    No unstaged changes|暂无未暂存更改
+    Additions|新增
+    Deletions|删除
+    Line|行
+    Lines|行
+    Column|列
+    Spaces|空格
+    Tabs|制表符
+    Encoding|编码
+    End of line|行尾序列
+    Plain text|纯文本
+    Rendered|渲染视图
+    Preview mode|预览模式
+    Source mode|源码模式
+    Data|数据
+    Data controls|数据控制
+    Updates|更新
+    Release notes|发行说明
+    What's new|新功能
+    Changelog|更新日志
+    Mouse|鼠标
+    Editor|编辑器
+    Network|网络
+    Proxy|代理
+    Certificates|证书
+    Diagnostics|诊断
+    Export settings|导出设置
+    Import settings|导入设置
+    Reset settings|重置设置
+    Open settings JSON|打开设置 JSON
+    Open config file|打开配置文件
+    Default model|默认模型
+    Default mode|默认模式
+    Default effort|默认思考强度
+    Auto-compact|自动压缩
+    Auto compact|自动压缩
+    Context limit|上下文上限
+    Beta features|测试功能
+    Experimental features|实验性功能
+    Early access|抢先体验
+    Preview features|预览功能
+    Check now|立即检查
+    Up to date|已是最新版本
+    You're up to date|当前已是最新版本
+    Downloading update|正在下载更新
+    Installing update|正在安装更新
+    Update ready|更新已就绪
+    Block|阻止
+    Beta|测试版
+    Alpha|内测版
+    Experimental|实验性
+    Deprecated|已弃用
+    Legacy|旧版
+    Stable|稳定版
+    Internal|内部
+    Public|公开
+    Private|私有
+    Personal|个人
+    Team|团队
+    Organization|组织
+    Current|当前
+    Primary|主要
+    Secondary|次要
+    Reset all|全部重置
+    Clear cache|清除缓存
+    Open logs|打开日志
+    Open data folder|打开数据目录
+    Copy diagnostics|复制诊断信息
+    System info|系统信息
+    Memory|内存
+    Disk|磁盘
+    Port|端口
+    Are you sure?|确定要执行此操作吗？
+    This action cannot be undone.|此操作无法撤销。
+    Changes saved|更改已保存
+    Settings saved|设置已保存
+    Copied!|已复制！
+    Network error|网络错误
+    Connection lost|连接已断开
+    Connection restored|连接已恢复
+    Request failed|请求失败
+    Request timed out|请求超时
+    Rate limit exceeded|超出速率限制
+    Quota exceeded|额度已用尽
+    Context length exceeded|超出上下文长度上限
+    Report a bug|反馈缺陷
+    Copy error|复制错误信息
+    Show stack trace|显示调用栈
+    Hide stack trace|隐藏调用栈
+    No data|暂无数据
+    Nothing here|此处暂无内容
+    Empty|空
+    Unknown error|未知错误
+    Internal error|内部错误
+    Permission error|权限错误
+    Access denied|访问被拒绝
+    Unauthorized|未授权
+    Forbidden|禁止访问
+    Service unavailable|服务暂不可用
+    Bad request|无效请求
+    Invalid input|输入无效
+    Required field|必填项
+    Must not be empty|不能为空
+    Try again later|请稍后重试
+    Please wait|请稍候
+    Just a moment|请稍等片刻
+    Working on it|正在处理中
+    Almost done|即将完成
+    All set|全部就绪
+    No items|暂无项目
+    No matches|未找到匹配项
+    No notifications|暂无通知
+    Clear notifications|清空通知
+    Mark as read|标为已读
+    Mark as unread|标为未读
+    Select a file|选择文件
+    Drag and drop|拖放文件
+    Click to upload|点击上传
+    Or drag and drop|或拖放至此
+    Max size|大小上限
+    Supported formats|支持的格式
+    Preview only|仅支持预览
+    Read more|阅读更多
+    See details|查看详情
+    Open external link|打开外部链接
+    Leave|离开
+    Stay|留在此页
+    Overwrite|覆盖
+    Replace all|全部替换
+    Ignore all|全部忽略
+    Don't ask again|不再询问
+    Remember my choice|记住我的选择
+    Support|支持
+    Keyboard navigation|键盘导航
+    Shortcuts help|快捷键帮助
+    Press Esc to close|按 Esc 关闭
+    Press Enter to confirm|按回车确认
+    a few seconds ago|几秒前
+    less than a minute ago|不到 1 分钟前
+    a minute ago|1 分钟前
+    an hour ago|1 小时前
+    a day ago|1 天前
+    a week ago|1 周前
+    a month ago|1 个月前
+    a year ago|1 年前
+    in a few seconds|几秒后
+    in a minute|1 分钟后
+    in an hour|1 小时后
+    in a day|1 天后
+    Now|现在
+    Once|仅一次
+    Forever|永久
+    Unlimited|无限制
+    Coming soon|即将推出
+    Worktrees|工作树
+    Branches|分支
+    Commits|提交
+    Edits|修改
+    Diffs|差异
+    Matches|匹配项
+    Directory|目录
+    Directories|目录
+    Secrets|密钥
+    Variable|变量
+    Variables|变量
+    Flag|开关
+    Flags|功能开关
+    Policy|策略
+    Policies|策略
+    Grant|授权
+    Grants|授权
+    Alert|提醒
+    Alerts|提醒
+    Draft|草稿
+    Drafts|草稿
+    Replies|回复
+    Questions|问题
+    Answer|回答
+    Answers|回答
+    Note|备注
+    Notes|备注
+    Windows|窗口
+    Views|视图
+    Panel|面板
+    Panels|面板
+    Cards|卡片
+    Citation|引用
+    Citations|引用
+    Check|检查
+    Checks|检查
+    Process|进程
+    Processes|进程
+    Job|任务
+    Jobs|任务
+    Session|会话
+    Sessions|会话
+    Thread|话题
+    Threads|话题
+    Extension|扩展
+    Extensions|扩展
+    Provider|提供方
+    Providers|提供方
+    Schedules|计划
+    Warnings|警告
+    Item|项目
+    Items|项目
+    Entry|记录
+    Entries|记录
+    Record|记录
+    Records|记录
+    Row|行
+    Rows|行
+    Columns|列
+    Cookie|Cookie
+    Cookies|Cookie
+    Domain|域名
+    Domains|域名
+    Hosts|主机
+    URL|网址
+    URLs|网址
+    Images|图片
+    Table|表格
+    Tables|表格
+    Message|消息
+    Messages|消息
+    Prompts|提示词
+    Snippet|代码片段
+    Snippets|代码片段
+    Bookmark|书签
+    Bookmarks|书签
+  `)
 
   const units = { second: '秒', minute: '分钟', hour: '小时', day: '天', week: '周', month: '个月', year: '年' }
-  const counts = { conversation: '个对话', project: '个项目', file: '个文件', tool: '个工具', plugin: '个插件', agent: '个智能体', change: '项更改', step: '个步骤', result: '个结果', comment: '条评论', task: '个任务', message: '条消息', subagent: '个子智能体', skill: '项技能', line: '行', command: '条命令' }
+  const counts = {
+    conversation: '个对话', chat: '个对话', session: '个会话', thread: '个会话',
+    project: '个项目', workspace: '个工作区', worktree: '个工作树', folder: '个文件夹', directory: '个目录',
+    file: '个文件', document: '份文档', artifact: '个产物', attachment: '个附件', image: '张图片', upload: '个上传',
+    tool: '个工具', call: '次调用', server: '个服务器', resource: '项资源', connector: '个连接器', provider: '个提供方',
+    plugin: '个插件', bundle: '个插件包', extension: '个扩展', sidecar: '个辅助进程',
+    agent: '个智能体', subagent: '个子智能体', worker: '个执行成员', member: '位成员', swarm: '个蜂群',
+    skill: '项技能', rule: '条规则', hook: '个钩子', workflow: '个工作流', automation: '项自动化', schedule: '个计划',
+    change: '项更改', edit: '处修改', diff: '处差异', commit: '次提交', branch: '个分支', repo: '个仓库', repository: '个仓库',
+    step: '个步骤', turn: '轮对话', run: '次运行', task: '个任务', job: '个任务', process: '个进程', terminal: '个终端',
+    result: '个结果', match: '处匹配', item: '项', entry: '条记录', record: '条记录', row: '行', column: '列',
+    error: '个错误', warning: '条警告', issue: '个问题', notification: '条通知', alert: '条提醒', event: '条事件', log: '条日志',
+    comment: '条评论', message: '条消息', reply: '条回复', draft: '份草稿', question: '个问题', answer: '个回答', note: '条备注',
+    line: '行', word: '个词', character: '个字符', byte: '字节', token: '个 Token',
+    command: '条命令', shortcut: '个快捷键', option: '个选项', setting: '项设置', flag: '个开关', policy: '条策略',
+    permission: '项权限', grant: '项授权', secret: '个密钥', variable: '个变量',
+    model: '个模型', account: '个账号', site: '个网站', domain: '个域名', host: '台主机', link: '个链接', url: '个网址', cookie: '个 Cookie',
+    page: '页', slide: '张幻灯片', tab: '个标签页', window: '个窗口', view: '个视图', panel: '个面板', card: '张卡片', group: '个分组', tag: '个标签',
+    recording: '条录音', check: '项检查', test: '项测试', attempt: '次尝试', source: '个来源', reference: '处引用', citation: '条引用'
+  }
+  const nounOf = word => {
+    const w = word.toLowerCase()
+    if (counts[w]) return counts[w]
+    if (w.endsWith('ies') && counts[w.slice(0, -3) + 'y']) return counts[w.slice(0, -3) + 'y']
+    if (w.endsWith('es') && counts[w.slice(0, -2)]) return counts[w.slice(0, -2)]
+    if (w.endsWith('s') && counts[w.slice(0, -1)]) return counts[w.slice(0, -1)]
+    return ''
+  }
   const brief = { ms: '毫秒', s: '秒', m: '分钟', min: '分钟', h: '小时', d: '天', w: '周', mo: '个月', y: '年' }
   const duration = raw => raw.replace(/(\d+(?:\.\d+)?)\s*(ms|min|mo|[smhdwy])\b/g, (_, n, unit) => n + brief[unit])
-  const simple = text => phrases.get(text.toLowerCase()) || text
-  const model = text => text.replace(/ \(?(XHigh|Extra High|High|Medium|Low|Minimal|Max)\)?$/i, (_, effort) => ' · ' + simple(effort))
+  const simple = text => phrases.get(stripTail(normalize(text).toLowerCase())) || text
+  const effortMap = { xhigh: '极高', 'extra high': '极高', high: '高', medium: '中', low: '低', minimal: '最低', max: '最高' }
+  const model = text => text.replace(/(?:\s*[·•—-]\s*|\s+\(?)(XHigh|Extra High|High|Medium|Low|Minimal|Max)\)?$/i, (_, effort) => ' · ' + (effortMap[effort.toLowerCase()] || simple(effort)))
+  const pastVerb = {
+    updated: '更新', created: '创建', modified: '修改', edited: '编辑', saved: '保存', synced: '同步',
+    checked: '检查', ran: '运行', active: '活跃', started: '开始', completed: '完成', finished: '完成',
+    failed: '失败', deleted: '删除', archived: '归档', pinned: '置顶', sent: '发送', published: '发布'
+  }
+  const lastVerb = {
+    'last run': '上次运行于 ', 'last updated': '上次更新于 ', 'last active': '上次活跃于 ', 'last used': '上次使用于 '
+  }
+  const stepVerb = {
+    read: '已读取', reading: '正在读取', edited: '已编辑', editing: '正在编辑', wrote: '已写入', writing: '正在写入',
+    created: '已创建', creating: '正在创建', deleted: '已删除', deleting: '正在删除', removed: '已移除', removing: '正在移除',
+    updated: '已更新', updating: '正在更新', viewed: '已查看', viewing: '正在查看', analyzed: '已分析', analyzing: '正在分析',
+    checked: '已检查', checking: '正在检查', searched: '已搜索', searching: '正在搜索', listed: '已列出', listing: '正在列出',
+    ran: '已运行', running: '正在运行', executed: '已执行', executing: '正在执行', called: '已调用', calling: '正在调用',
+    used: '已使用', using: '正在使用', found: '找到', opened: '已打开', opening: '正在打开', modified: '已修改',
+    changed: '已更改', renamed: '已重命名', moved: '已移动', copied: '已复制', downloaded: '已下载', downloading: '正在下载',
+    uploaded: '已上传', uploading: '正在上传', installed: '已安装', installing: '正在安装', uninstalled: '已卸载',
+    uninstalling: '正在卸载', enabled: '已启用', disabled: '已停用', loaded: '已加载', loading: '正在加载',
+    fetched: '已获取', fetching: '正在获取', saved: '已保存', saving: '正在保存',
+    'connecting to': '正在连接', 'reconnecting to': '正在重新连接', 'waiting for': '正在等待',
+    validating: '正在验证', refreshing: '正在刷新', syncing: '正在同步', cloning: '正在克隆',
+    compiling: '正在编译', building: '正在构建', testing: '正在测试'
+  }
+  const statusWord = {
+    selected: '已选', active: '活跃', running: '运行中', pending: '待处理', failed: '失败',
+    completed: '已完成', done: '已完成', queued: '已排队', unread: '未读', hidden: '已隐藏',
+    installed: '已安装', enabled: '已启用', disabled: '已停用', connected: '已连接', disconnected: '已断开',
+    available: '可用', modified: '已修改', changed: '已更改', staged: '已暂存', unstaged: '未暂存',
+    untracked: '未跟踪', added: '已添加', removed: '已移除', deleted: '已删除', new: '新增',
+    open: '打开', closed: '已关闭', resolved: '已解决', blocked: '已阻止', waiting: '等待中',
+    working: '处理中', stopped: '已停止', stalled: '已停滞', skipped: '已跳过',
+    remaining: '剩余', left: '剩余', more: '更多', total: '合计', matching: '匹配', matched: '匹配'
+  }
+  const futureAction = {
+    expires: '过期', starts: '开始', 'next run': '下次运行', retries: '重试', retrying: '重试',
+    resumes: '恢复', available: '可用', unlocks: '解锁', refreshes: '刷新', resets: '重置', reset: '重置'
+  }
+  const unitName = {
+    page: '页', slide: '张幻灯片', match: '处匹配', result: '个结果', item: '项', step: '步',
+    turn: '轮', question: '个问题', attempt: '次尝试', run: '次运行', file: '个文件',
+    change: '项更改', tab: '个标签页', window: '个窗口'
+  }
+  const relTime = raw => {
+    const t = raw.trim()
+    const exact = phrases.get(t.toLowerCase())
+    if (exact) return exact
+    let m = t.match(/^(\d+) (second|minute|hour|day|week|month|year)s?( ago)?$/i)
+    if (m) return m[1] + ' ' + units[m[2].toLowerCase()] + (m[3] ? '前' : '')
+    m = t.match(/^((?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+)( ago)?$/)
+    if (m) return duration(m[1]) + (m[2] ? '前' : '')
+    return ''
+  }
   const templates = [
-    [/^(Worked for|Working for|Thought for|Thinking for|Ran for|Running for|Waited for|Elapsed)[: ]+((?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+)$/i,
-      (_, action, time) => ({worked:'处理用时',working:'已处理',thought:'思考用时',thinking:'已思考',ran:'运行用时',running:'已运行',waited:'已等待',elapsed:'已用时'})[action.toLowerCase().split(' ')[0]] + ' ' + duration(time)],
+    [/^(Worked|Working|Thought|Thinking|Ran|Running|Waited|Waiting|Elapsed|Completed|Finished|Took)(?: for| in|:)?\s+((?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+)$/i,
+      (_, action, time) => ({worked:'处理用时',working:'已处理',thought:'思考用时',thinking:'已思考',ran:'运行用时',running:'已运行',waited:'已等待',waiting:'已等待',elapsed:'已用时',completed:'完成用时',finished:'完成用时',took:'耗时'})[action.toLowerCase()] + ' ' + duration(time)],
+    [/^(Updated|Created|Modified|Edited|Saved|Synced|Checked|Ran|Last run|Last updated|Last active|Last used|Active|Started|Completed|Finished|Failed|Deleted|Archived|Pinned|Sent|Published) (.+?)$/i,
+      (full, verb, rest) => {
+        const t = relTime(rest)
+        if (!t) return full
+        const low = verb.toLowerCase()
+        return lastVerb[low] ? lastVerb[low] + t : t + pastVerb[low]
+      }],
     // A capacity of 1M must not be treated as a one-minute duration (1m).
     [/^((?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+)( ago)?$/, (_, time, ago) => duration(time) + (ago ? '前' : '')],
-    [/^(\d+) (second|minute|hour|day|week|month|year)s?( ago)?$/i, (_, n, unit, ago) => n + ' ' + units[unit.toLowerCase()] + (ago ? '前' : '')],
-    [/^(\d+) (conversation|project|file|tool|plugin|agent|change|step|result|comment|task|message|subagent|skill|line|command)s?$/i, (_, n, unit) => n + ' ' + counts[unit.toLowerCase()]],
+    [/^(about |over )?(\d+) (second|minute|hour|day|week|month|year)s?( ago)?$/i,
+      (_, qual, n, unit, ago) => (qual ? (qual.toLowerCase().startsWith('about') ? '约 ' : '超过 ') : '') + n + ' ' + units[unit.toLowerCase()] + (ago ? '前' : '')],
+    [/^in (\d+) (second|minute|hour|day|week|month|year)s?$/i, (_, n, unit) => n + ' ' + units[unit.toLowerCase()] + '后'],
+    [/^in ((?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+)$/, (_, time) => duration(time) + '后'],
+    [/^Every (\d+) (second|minute|hour|day|week|month|year)s?$/i, (_, n, unit) => '每 ' + n + ' ' + units[unit.toLowerCase()]],
+    [/^(Expires|Starts|Next run|Retries|Retrying|Resumes|Available|Unlocks|Refreshes|Resets?) in (.+)$/i,
+      (_, action, time) => (relTime(time) || duration(time)) + '后' + futureAction[action.toLowerCase()]],
+    [/^Resets? at (.+)$/i, '重置时间为 $1'],
     [/^(\d[\d,]*) lines? added, (\d[\d,]*) lines? removed$/i, '新增 $1 行，删除 $2 行'],
+    [/^(\d[\d,]*) (?:additions?|insertions?), (\d[\d,]*) deletions?$/i, '新增 $1 行，删除 $2 行'],
     [/^(\d[\d,]*) files? changed$/i, '已更改 $1 个文件'],
+    [/^(\d[\d,]*) matches? in (\d[\d,]*) files?$/i, '在 $2 个文件中找到 $1 处匹配'],
+    [/^Found (\d[\d,]*) (?:results?|matches?) in (\d[\d,]*) files?$/i, '在 $2 个文件中找到 $1 处匹配'],
+    [/^(Read|Reading|Edited|Editing|Wrote|Writing|Created|Creating|Deleted|Deleting|Removed|Removing|Updated|Updating|Viewed|Viewing|Analyzed|Analyzing|Checked|Checking|Searched|Searching|Listed|Listing|Ran|Running|Executed|Executing|Called|Calling|Used|Using|Found|Opened|Opening|Modified|Changed|Renamed|Moved|Copied|Downloaded|Uploaded|Installed|Uninstalled|Enabled|Disabled|Loaded|Loading|Fetched|Fetching|Saved|Saving) (\d[\d,]*) ([A-Za-z]+)$/,
+      (full, verb, n, noun) => {
+        const u = nounOf(noun)
+        return u ? stepVerb[verb.toLowerCase()] + ' ' + n + ' ' + u : full
+      }],
+    [/^(\d[\d,]*) ([A-Za-z]+)$/i, (full, n, word) => {
+      const u = nounOf(word)
+      if (u) return n + ' ' + u
+      const st = statusWord[word.toLowerCase()]
+      if (!st) return full
+      if (word.toLowerCase() === 'more') return '另有 ' + n + ' 项'
+      if (word.toLowerCase() === 'remaining' || word.toLowerCase() === 'left') return '剩余 ' + n + ' 项'
+      if (word.toLowerCase() === 'selected') return '已选 ' + n + ' 项'
+      if (word.toLowerCase() === 'total') return '共 ' + n + ' 项'
+      return n + ' 项' + st
+    }],
+    [/^No ([A-Za-z]+)(?: (found|yet|available|running|active|selected))?$/i, (full, word, state) => {
+      const u = nounOf(word)
+      if (!u) return full
+      const bare = u.length > 1 ? u.replace(/^[个条份项张处次位台轮]\s*/, '') : (u === '项' ? '项目' : u)
+      const prefix = { found: '未找到', yet: '暂无', available: '暂无可用', running: '暂无运行中的', active: '暂无活跃的', selected: '未选择' }
+      return (state ? prefix[state.toLowerCase()] : '暂无') + bare
+    }],
+    [/^(?:\+|and )(\d[\d,]*) more$/i, '另有 $1 项'],
+    [/^Showing (\d[\d,]*(?:\s*-\s*\d[\d,]*)?) of (\d[\d,]*)(?: ([A-Za-z]+))?$/i,
+      (_, range, total, word) => {
+        const u = word && nounOf(word)
+        return '显示第 ' + range + ' / ' + total + ' ' + (u || '项')
+      }],
+    [/^(Page|Slide|Match|Result|Item|Step|Turn|Question|Attempt|Run|File|Change|Tab|Window) (\d[\d,]*) of (\d[\d,]*)$/i,
+      (_, kind, i, n) => '第 ' + i + ' / ' + n + ' ' + unitName[kind.toLowerCase()]],
+    [/^(\d[\d,]*) of (\d[\d,]*)(?: ([A-Za-z ]+))?$/i, (full, a, b, tail) => {
+      if (!tail) return a + ' / ' + b
+      const low = tail.trim().toLowerCase()
+      const st = statusWord[low]
+      if (st) return st + ' ' + a + ' / ' + b
+      const m = low.match(/^([a-z]+) (done|completed|selected|remaining|failed|running)$/)
+      if (m && nounOf(m[1])) return statusWord[m[2]] + ' ' + a + ' / ' + b + ' ' + nounOf(m[1])
+      if (nounOf(low)) return a + ' / ' + b + ' ' + nounOf(low)
+      return full
+    }],
+    [/^Lines? (\d[\d,]*)\s*-\s*(\d[\d,]*)(?: of (\d[\d,]*))?$/i, (_, a, b, t) => '第 ' + a + '–' + b + ' 行' + (t ? '（共 ' + t + ' 行）' : '')],
+    [/^Line (\d[\d,]*)(?:,\s*(?:Col|Column) (\d[\d,]*))?$/i, (_, l, c) => '第 ' + l + ' 行' + (c ? '，第 ' + c + ' 列' : '')],
+    [/^Exit code:?\s*(-?\d+)$/i, '退出码：$1'],
+    [/^Exited with code (-?\d+)$/i, '已退出，退出码 $1'],
     [/^Load older messages, showing (\d+) of (\d+)$/i, '加载更早的消息，已显示 $1 条，共 $2 条'],
     [/^No more older messages, showing (\d+) of (\d+)$/i, '没有更早的消息，已显示 $1 条，共 $2 条'],
     [/^No messages in last (\d+) steps(?:, | — )load older(, showing (\d+) of (\d+))?$/i, (_, n, more, shown, all) => '最近 ' + n + ' 步没有消息，加载更早的消息' + (more ? '（' + shown + '/' + all + '）' : '')],
     [/^Go to turn (\d+) of (\d+)$/i, '跳到第 $1 轮，共 $2 轮'],
-    [/^Question (\d+) of (\d+)$/i, '第 $1 个问题，共 $2 个'],
     [/^Plan, (\d+) of (\d+) steps done$/i, '计划共 $2 步，已完成 $1 步'],
     [/^Stop (\d+) selected$/i, '停止选中的 $1 项'],
     [/^Voice Speed, ([\d.]+)x$/i, '语速 $1 倍'],
@@ -2581,7 +3383,7 @@ export function localizeDesktop(enabled) {
     [/^Make (.+) the default (.+) account$/i, '将 $1 设为 $2 默认账号'],
     [/^Authorization code for (.+)$/i, '$1 的授权码'],
     [/^Back to modes, choose model for (.+)$/i, (_, mode) => '返回模式列表，为「' + simple(mode) + '」选择模型'],
-    [/^Recording shortcut for (.+)\. Press keys to bind, Enter to save, Escape to cancel\.$/i, (_, command) => '正在为「' + simple(command) + '」录制快捷键。按下要绑定的按键，按回车保存，按 Esc 取消。'],
+    [/^Recording shortcut for (.+)\. Press keys to bind, Enter to save, Escape to cancel\.?$/i, (_, command) => '正在为「' + simple(command) + '」录制快捷键。按下要绑定的按键，按回车保存，按 Esc 取消。'],
     [/^Accept invitation to (.+)$/i, '接受「$1」的邀请'],
     [/^Decline invitation to (.+)$/i, '拒绝「$1」的邀请'],
     [/^Details for (.+)$/i, '「$1」的详细信息'],
@@ -2591,9 +3393,8 @@ export function localizeDesktop(enabled) {
     [/^Context window (\d+(?:\.\d+)?)% full$/i, '上下文已用 $1%'],
     [/^(\d+(?:\.\d+)?)% used$/i, '已用 $1%'],
     [/^Agent permissions preset: ([^,]+), (.+)$/i, (_, name, desc) => '智能体权限预设：' + simple(name) + '，' + simple(desc)],
-    [/^Turn (\d+) of (\d+)$/i, '第 $1 轮，共 $2 轮'],
     [/^Turn (\d+)$/i, '第 $1 轮'],
-    [/^Step (\d+) of (\d+)$/i, '第 $1 步，共 $2 步'],
+    [/^Step (\d+)$/i, '第 $1 步'],
     [/^New conversation in (.+)$/i, '在「$1」中新建对话'],
     [/^More actions for (.+)$/i, '「$1」的更多操作'],
     [/^More options for (.+)$/i, '「$1」的更多选项'],
@@ -2602,14 +3403,13 @@ export function localizeDesktop(enabled) {
     [/^Hey (.+), what should we build today\?$/, '你好，$1。今天想做点什么？'],
     [/^Show (\d+) more$/i, '再显示 $1 项'],
     [/^Show all \((\d+)\)$/i, '显示全部（$1）'],
-    [/^(\d+(?:\.\d+)?)% (of (the )?)?context( window)? used$/i, '已用 $1% 上下文'],
-    [/^(\d+(?:\.\d+)?)% (remaining|left|available)$/i, '剩余 $1%'],
-    [/^Resets? in (.+)$/i, (_, time) => duration(time) + ' 后重置'],
-    [/^Resets? at (.+)$/i, '重置时间为 $1'],
-    [/^(Gemini|Claude|GPT)([ -].+) \(?(XHigh|Extra High|High|Medium|Low|Minimal|Max)\)?$/i, name => model(name)],
+    [/^(\d+(?:\.\d+)?)% (?:of (?:the )?)?context(?: window)? used$/i, '已用 $1% 上下文'],
+    [/^(\d+(?:\.\d+)?)% (?:remaining|left|available)$/i, '剩余 $1%'],
+    [/^(Gemini|Claude|GPT)([ -].+?)(?:\s*[·•—-]\s*|\s+\(?)(XHigh|Extra High|High|Medium|Low|Minimal|Max)\)?$/i, name => model(name)],
     [/^Model: (.+)$/i, (_, name) => '模型：' + model(name)],
-    [/^(Project|Conversation|Workspace|File|Folder|Branch|Task|Command|Account|Agent|Status|Error): (.+)$/i, (_, label, value) => simple(label) + '：' + value],
-    [/^(Working|Thinking|Using browser|Running|Processing) \((.+)\)$/i, (_, label, time) => simple(label) + '（' + duration(time) + '）'],
+    [/^(Project|Conversation|Workspace|File|Folder|Branch|Task|Command|Account|Agent|Status|Error|Worker|Coordinator|Swarm|Plugin|Server|Skill|Rule|Hook|Workflow|Mode|Effort|Scope|Target|Source|Host|Port|Version): (.+)$/i,
+      (_, label, value) => simple(label) + '：' + (phrases.get(stripTail(value.toLowerCase())) || value)],
+    [/^(Working|Thinking|Using browser|Running|Processing|Loading|Syncing|Waiting) \((.+)\)$/i, (_, label, time) => simple(label) + '（' + (relTime(time) || duration(time)) + '）'],
     [/^(Started voice chat|Stopped voice chat|Using browser) · (.+)$/i, (_, label, detail) => simple(label) + ' · ' + simple(duration(detail))],
     [/^View diff for (.+)$/i, '查看「$1」的差异'],
     [/^Remove (?:attachment|context) (?:from )?(.+)$/i, '移除「$1」'],
@@ -2617,78 +3417,290 @@ export function localizeDesktop(enabled) {
     [/^Go to turn (\d+)$/i, '跳到第 $1 轮'],
     [/^Search results for (.+)$/i, '「$1」的搜索结果'],
     [/^No results (?:found )?for (.+)$/i, '未找到与「$1」匹配的结果'],
-    [/^([A-Za-z][A-Za-z &-]+) \((\d+)\)$/, (_, name, count) => simple(name) + ' (' + count + ')']
+    [/^(Reading|Editing|Writing|Creating|Deleting|Viewing|Analyzing|Checking|Listing|Searching|Running|Executing|Calling|Fetching|Loading|Installing|Uninstalling|Updating|Downloading|Uploading|Connecting to|Reconnecting to|Waiting for|Opening|Saving|Validating|Refreshing|Syncing|Cloning|Compiling|Building|Testing) (.{1,100})$/i,
+      (full, verb, target) => {
+        const t = target.trim()
+        const tZh = phrases.get(stripTail(t.toLowerCase()))
+        if (tZh) return stepVerb[verb.toLowerCase()] + tZh
+        if (t.split(/\s+/).length <= 3 || /^[./~@"'`]|[/\\.]\w{1,8}$/.test(t)) return stepVerb[verb.toLowerCase()] + ' ' + t
+        return full
+      }],
+    [/^(Read|Edited|Wrote|Created|Deleted|Viewed|Analyzed|Checked|Listed|Searched|Ran|Called|Opened|Saved|Installed|Uninstalled|Updated) (?:for )?(.{1,100})$/,
+      (full, verb, target) => {
+        const t = target.trim()
+        const tZh = phrases.get(stripTail(t.toLowerCase()))
+        if (tZh) return stepVerb[verb.toLowerCase()] + tZh
+        if (/^[./~@"'`]|[/\\.]\w{1,8}$|^[\w.-]+$/.test(t)) return stepVerb[verb.toLowerCase()] + ' ' + t
+        return full
+      }]
   ]
+  const shortcutRe = /^(?:(?:⌘|⌃|⌥|⇧|Ctrl|Cmd|Alt|Opt|Shift|Meta|Win)\s*[+-]?\s*)+(?:\S+|Tab|Enter|Return|Esc|Escape|Space|Backspace|Delete|Up|Down|Left|Right|Home|End|PageUp|PageDown|F\d{1,2})$|^(?:Esc|Escape|Enter|Return|Tab|Space|Delete|Backspace|[+-]|0|←|→|↑|↓|Aa|ab|\.\*)$/i
+  const qualifierSet = new Set([
+    'beta', 'alpha', 'preview', 'experimental', 'recommended', 'default', 'optional', 'required',
+    'read-only', 'readonly', 'local', 'remote', 'global', 'built-in', 'builtin', 'deprecated',
+    'dev only', 'current', 'active', 'inactive', 'disabled', 'enabled', 'installed', 'staged',
+    'unstaged', 'untracked', 'auto', 'xhigh', 'extra high', 'high', 'medium', 'low', 'minimal', 'max', 'new', 'legacy'
+  ])
+  const prefixActionMap = {
+    'switch to': '切换到', 'go to': '前往', 'back to': '返回', 'return to': '返回',
+    'filter by': '筛选方式：', 'sort by': '排序方式：', 'group by': '分组方式：',
+    'search in': '搜索范围：', 'search for': '搜索', 'sign in to': '登录到', 'sign in with': '使用',
+    'connect to': '连接到', 'disconnect from': '断开', 'move to': '移至', 'add to': '添加到',
+    'remove from': '移除自', 'open in': '打开方式：'
+  }
+  const attrActionRe = /^(Add|Install|Uninstall|Enable|Disable|Open|View|Show|Hide|Restart|Reload|Refresh|Delete|Remove|Edit|Copy|Rename|Archive|Unarchive|Pin|Unpin|Connect|Disconnect|Reconnect|Run|Stop|Pause|Resume|Cancel|Retry|Download|Upload|Export|Import|Share|Approve|Reject|Allow|Deny) (.+)$/i
+
+  function translateCore(label, key, depth = 0) {
+    if (!label || !/[A-Za-z]/.test(label)) return
+    const low = label.toLowerCase()
+    const exact = phrases.get(low)
+    if (exact) return exact
+
+    const selection = label.match(/^(.+?), current: (.+)$/i)
+    if (selection) {
+      const head = phrases.get(selection[1].toLowerCase())
+      if (head) return head + '，当前为' + model(simple(selection[2]))
+    }
+    const shortcut = label.match(/^(Add shortcut|Remove shortcut|Shortcut)(?: (.+?))? for (.+)$/i)
+    if (shortcut) {
+      const command = phrases.get(shortcut[3].toLowerCase()) || shortcut[3]
+      const action = { shortcut: '快捷键', 'add shortcut': '添加快捷键', 'remove shortcut': '移除快捷键' }
+      return command + ' · ' + action[shortcut[1].toLowerCase()] + (shortcut[2] ? ' ' + shortcut[2] : '')
+    }
+    const group = label.match(/^See (more|less) in (.+)$/i)
+    if (group) {
+      const name = phrases.get(group[2].toLowerCase()) || group[2]
+      return group[1].toLowerCase() === 'more' ? '查看更多「' + name + '」插件' : '收起「' + name + '」插件'
+    }
+
+    for (const [pattern, replacer] of templates) {
+      if (pattern.test(label)) {
+        const out = label.replace(pattern, replacer)
+        if (out !== label) return out
+      }
+    }
+
+    if (depth < 2) {
+      const parenMatch = label.match(/^(.+?)\s*\(([^()]+)\)$/)
+      if (parenMatch) {
+        const base = parenMatch[1].trim()
+        const inner = parenMatch[2].trim()
+        const baseZh = translateCore(base, key, depth + 1)
+        if (shortcutRe.test(inner) || /^[+-]?\d[\d,]*(?:\/\d[\d,]*)?%?$/.test(inner)) {
+          if (baseZh) return baseZh + ' (' + inner + ')'
+        } else {
+          const innerZh = translateCore(inner, '', depth + 1)
+          if (innerZh) {
+            if (baseZh) return baseZh + '（' + innerZh + '）'
+            if (qualifierSet.has(inner.toLowerCase()) || relTime(inner)) return base + '（' + innerZh + '）'
+          }
+        }
+      }
+    }
+
+    if (depth < 1) {
+      for (const sep of [' · ', ' • ', ' — ']) {
+        if (!label.includes(sep)) continue
+        const parts = label.split(sep)
+        if (parts.length < 2 || parts.length > (sep === ' — ' ? 3 : 5)) continue
+        if (sep === ' — ' && parts.some(p => p.length > 45)) continue
+        let changed = false
+        const mapped = parts.map(part => {
+          const out = translateCore(part.trim(), key, depth + 1)
+          if (out && out !== part.trim()) { changed = true; return out }
+          return part.trim()
+        })
+        if (changed) return mapped.join(sep)
+      }
+    }
+
+    if (depth < 1) {
+      const pref = label.match(/^(Switch to|Go to|Back to|Return to|Open in|Filter by|Sort by|Group by|Search in|Search for|Sign in to|Sign in with|Connect to|Disconnect from|Move to|Add to|Remove from) (.+)$/i)
+      if (pref) {
+        const verbLow = pref[1].toLowerCase()
+        const rest = pref[2].trim()
+        const restZh = translateCore(rest, '', depth + 1)
+        if (verbLow === 'open in') {
+          if (restZh) return '在' + restZh + '中打开'
+          if (rest.length <= 28 && !/[.?!]/.test(rest)) return '在 ' + rest + ' 中打开'
+        } else if (verbLow === 'sign in with') {
+          if (restZh) return '使用' + restZh + '登录'
+          if (rest.length <= 28 && !/[.?!]/.test(rest)) return '使用 ' + rest + ' 登录'
+        } else if (restZh) {
+          return prefixActionMap[verbLow] + restZh
+        }
+      }
+    }
+
+    if (key === 'aria-label' || key === 'title' || key === 'data-tooltip-content') {
+      const actionLabel = label.match(attrActionRe)
+      if (actionLabel) {
+        const target = actionLabel[2].trim()
+        const targetZh = depth < 1 ? translateCore(target, '', depth + 1) : ''
+        return simple(actionLabel[1]) + (targetZh ? targetZh : '「' + target + '」')
+      }
+    }
+  }
+
   function translate(value, key) {
     if (!value || value.length > 650 || !/[A-Za-z]/.test(value)) return
     const original = value.trim()
-    const label = normalize(original).replace(/(?:…|\.{3}|:)$/, '').trim()
-    let zh = phrases.get(label.toLowerCase())
-    if (!zh && label.endsWith('.')) zh = phrases.get(label.slice(0, -1).toLowerCase())
-    if (!zh) {
-      const selection = label.match(/^(.+?), current: (.+)$/i)
-      const shortcut = label.match(/^(Add shortcut|Remove shortcut|Shortcut)(?: (.+?))? for (.+)$/i)
-      const group = label.match(/^See (more|less) in (.+)$/i)
-      const actionLabel = key === 'aria-label' && label.match(/^(Add|Install|Uninstall|Enable|Disable|Open|View|Show|Hide|Restart) (.+)$/i)
-      if (selection && phrases.has(selection[1].toLowerCase())) {
-        const item = model(simple(selection[2]))
-        zh = phrases.get(selection[1].toLowerCase()) + '，当前为' + item
-      } else if (shortcut) {
-        const command = phrases.get(shortcut[3].toLowerCase()) || shortcut[3]
-        const action = { shortcut: '快捷键', 'add shortcut': '添加快捷键', 'remove shortcut': '移除快捷键' }
-        zh = command + ' · ' + action[shortcut[1].toLowerCase()] + (shortcut[2] ? ' ' + shortcut[2] : '')
-      } else if (group) {
-        const name = phrases.get(group[2].toLowerCase()) || group[2]
-        zh = group[1].toLowerCase() === 'more' ? '查看更多「' + name + '」插件' : '收起「' + name + '」插件'
-      } else {
-        const match = templates.find(([pattern]) => pattern.test(label))
-        if (match) zh = label.replace(...match)
-        else if (actionLabel) zh = simple(actionLabel[1]) + '「' + actionLabel[2] + '」'
-        else return
-      }
-    }
-    if (zh === label) return
-    if (original.endsWith(':')) zh += '：'
-    if (original.endsWith('…') || original.endsWith('...')) zh += '…'
+    const hasColon = original.endsWith(':')
+    const hasEllipsis = original.endsWith('…') || original.endsWith('...')
+    const hasDot = !hasEllipsis && original.endsWith('.')
+    const label = stripTail(normalize(original))
+    let zh = translateCore(label, key, 0)
+    if (!zh || zh === label) return
+    if (!hasDot && zh.endsWith('。')) zh = zh.slice(0, -1)
+    if (hasDot && !/[。！？…：)]$/.test(zh) && zh.length >= 8) zh += '。'
+    if (hasColon && !zh.endsWith('：')) zh += '：'
+    if (hasEllipsis && !zh.endsWith('…')) zh += '…'
     return value.replace(original, () => zh)
   }
 
   // Do not enter user-authored content, embedded apps, files or terminal output.
   const ignored = 'script,style,noscript,template,pre,code,kbd,samp,iframe,webview,canvas,.xterm,.monaco-editor,.monaco-diff-editor'
-  const excluded = [
+  const strictProtected = [
     'textarea,[contenteditable]:not([contenteditable="false"]),[data-lexical-editor],[data-markdown-root],[data-markdown-block-index]',
-    '[data-file-uri],[data-project-name],a[href^="/c/"],[data-testid="running-group-title"],[data-testid="ask-question-option-text"]',
-    '[data-sidebar-row-id] .truncate,[data-testid="plugin-sidebar-sortable-item"] a,[data-testid="file-tree-node"]',
-    ...['agent-message-bubble', 'user-message-content', 'user-message-document-chip', 'voice-transcript-summary',
-      'file-title-name', 'conversation-navigator-card', 'project-header', 'vcs-commit-message',
-      'automation-name', 'automation-command-text', 'automation-instructions-markdown',
-      'user-mcp-server-name', 'plugin-suggested-prompt-row', 'coordinator-card-title', 'webview-download-filename',
-      'project-selector-item', 'agent-embed', 'csv-file-viewer', 'artifact-view',
-      'plugin-view-title-bar-title', 'chat-composer-attachment',
-      'chat-composer-context-files', 'chat-composer-context-mentions'].map(id => '[data-testid="' + id + '"]')
+    '[data-file-uri],[data-project-name],[data-testid="ask-question-option-text"]',
+    '[data-testid="user-message-content"],[data-testid="user-message-document-chip"],[data-testid="voice-transcript-summary"]',
+    '[data-testid="file-title-name"],[data-testid="vcs-commit-message"],[data-testid="automation-name"]',
+    '[data-testid="automation-command-text"],[data-testid="automation-instructions-markdown"],[data-testid="user-mcp-server-name"]',
+    '[data-testid="plugin-suggested-prompt-row"],[data-testid="coordinator-card-title"],[data-testid="webview-download-filename"]',
+    '[data-testid="project-selector-item"],[data-testid="agent-embed"],[data-testid="csv-file-viewer"]',
+    '[data-testid="plugin-view-title-bar-title"],[data-testid="chat-composer-attachment"]',
+    '[data-testid="chat-composer-context-files"],[data-testid="chat-composer-context-mentions"]'
+  ].join(',')
+  const safeButtonContainer = '[data-testid="artifact-view"],[data-testid="agent-message-bubble"],[data-testid="conversation-navigator-card"]'
+  const excluded = [
+    strictProtected,
+    safeButtonContainer,
+    'a[href^="/c/"],[data-testid="running-group-title"],[data-testid="project-header"]',
+    '[data-sidebar-row-id] .truncate,[data-testid="plugin-sidebar-sortable-item"] a,[data-testid="file-tree-node"]'
   ].join(',')
   const attrs = ['title', 'aria-label', 'placeholder', 'aria-placeholder', 'aria-description', 'aria-valuetext', 'data-tooltip-content']
   const controls = 'button,[role="button"],[role="menuitem"],input,textarea,[data-lexical-editor],[data-testid="user-message-content"],svg[aria-label]'
+  const rowMetaOnly = /^(?:just now|yesterday|today|working|thinking|running|waiting|idle|paused|failed|done|completed|archived|pinned|unread|needs input|needs attention|waiting for approval|requires approval|untitled conversation|a few seconds ago|less than a minute ago|a minute ago|an hour ago|a day ago|a week ago|a month ago|a year ago|\d+\s*(?:second|minute|hour|day|week|month|year)s?(?: ago)?|(?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+(?: ago)?)$/i
   const originals = new WeakMap()
-  function update(node, key) {
-    const current = key ? node.getAttribute(key) : node.data
-    const translated = !key && current.trim() === 'of' && node.parentElement.closest('[data-testid="context-usage-panel"]')
-      ? ' /' : translate(current, key)
-    if (!translated || translated === current) return
+  const observedRoots = new WeakSet()
+  const shadowRefs = []
+
+  function sourceOf(textNode) {
+    const saved = originals.get(textNode)?.get('')
+    return saved && textNode.data === saved.translated ? saved.original : textNode.data
+  }
+  function saveRecord(node, key, original, translated) {
     if (!originals.has(node)) originals.set(node, new Map())
-    originals.get(node).set(key, { original: current, translated })
-    if (key) node.setAttribute(key, translated)
-    else node.data = translated
+    originals.get(node).set(key, { original, translated })
+  }
+  function updateAttr(node, key) {
+    const current = node.getAttribute(key)
+    const saved = originals.get(node)?.get(key)
+    if (saved && current === saved.translated) return
+    const translated = translate(current, key)
+    if (!translated || translated === current) return
+    saveRecord(node, key, current, translated)
+    node.setAttribute(key, translated)
+  }
+  function updateTextSingle(node, metaOnly = false) {
+    const raw = sourceOf(node)
+    if (metaOnly && !rowMetaOnly.test(raw.trim())) return
+    const translated = raw.trim() === 'of' && node.parentElement?.closest?.('[data-testid="context-usage-panel"]')
+      ? ' /' : translate(raw, '')
+    if (!translated || translated === raw) {
+      const saved = originals.get(node)?.get('')
+      if (saved && node.data === saved.translated && node.data !== raw) node.data = raw
+      return
+    }
+    saveRecord(node, '', raw, translated)
+    if (node.data !== translated) node.data = translated
+  }
+  function translateRun(run, metaOnly = false) {
+    if (!run.length) return
+    if (run.length === 1) return updateTextSingle(run[0], metaOnly)
+    const rawParts = run.map(sourceOf)
+    const combined = rawParts.join('')
+    const canCombine = !metaOnly || rowMetaOnly.test(combined.trim())
+    const translated = canCombine ? translate(combined, '') : undefined
+    if (translated && translated !== combined) {
+      saveRecord(run[0], '', rawParts[0], translated)
+      if (run[0].data !== translated) run[0].data = translated
+      for (let i = 1; i < run.length; i++) {
+        saveRecord(run[i], '', rawParts[i], '')
+        if (run[i].data !== '') run[i].data = ''
+      }
+      return
+    }
+    for (let i = 0; i < run.length; i++) {
+      const saved = originals.get(run[i])?.get('')
+      if (saved && run[i].data === saved.translated && run[i].data !== rawParts[i]) {
+        run[i].data = rawParts[i]
+      }
+      originals.get(run[i])?.delete('')
+    }
+    for (const node of run) updateTextSingle(node, metaOnly)
+  }
+  function translateChildRuns(parent, metaOnly = false) {
+    let run = []
+    for (const child of parent.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        run.push(child)
+      } else {
+        if (run.length) { translateRun(run, metaOnly); run = [] }
+      }
+    }
+    if (run.length) translateRun(run, metaOnly)
+  }
+  function runContaining(textNode) {
+    let start = textNode
+    while (start.previousSibling?.nodeType === Node.TEXT_NODE) start = start.previousSibling
+    const run = []
+    for (let cur = start; cur && cur.nodeType === Node.TEXT_NODE; cur = cur.nextSibling) run.push(cur)
+    return run
   }
 
   // Translate actions in message cards without touching their body or editable text.
   function updateAttributes(element) {
-    for (const key of attrs) if (element.hasAttribute(key)) update(element, key)
+    for (const key of attrs) if (element.hasAttribute(key)) updateAttr(element, key)
+  }
+  function walkButtonText(el) {
+    if (el.matches(ignored) || el.matches(strictProtected)) return
+    updateAttributes(el)
+    let run = []
+    for (const child of el.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        run.push(child)
+      } else {
+        if (run.length) { translateRun(run); run = [] }
+        if (child.nodeType === Node.ELEMENT_NODE) walkButtonText(child)
+      }
+    }
+    if (run.length) translateRun(run)
+  }
+  function walkRowMeta(el) {
+    if (el.matches(ignored) || el.matches(strictProtected)) return
+    let run = []
+    for (const child of el.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        run.push(child)
+      } else {
+        if (run.length) { translateRun(run, true); run = [] }
+        if (child.nodeType === Node.ELEMENT_NODE) walkRowMeta(child)
+      }
+    }
+    if (run.length) translateRun(run, true)
+  }
+
+  function observeRoot(root) {
+    if (!root || observedRoots.has(root)) return
+    observedRoots.add(root)
+    if (root !== document.body) shadowRefs.push(new WeakRef(root))
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: attrs })
   }
 
   function walk(node, protectedText = false) {
     if (node.nodeType === Node.TEXT_NODE) {
-      if (!protectedText) update(node, '')
+      if (!protectedText) updateTextSingle(node)
       return
     }
     if (node.nodeType !== Node.ELEMENT_NODE || node.matches(ignored)) return
@@ -2698,10 +3710,38 @@ export function localizeDesktop(enabled) {
       for (const control of node.querySelectorAll(controls)) {
         if (!control.closest(ignored)) updateAttributes(control)
       }
+      if (!node.closest(strictProtected)) {
+        if (node.matches('a[href^="/c/"]') || (protectedText && node.closest('a[href^="/c/"]'))) {
+          walkRowMeta(node)
+        }
+        if (node.matches(safeButtonContainer) || (protectedText && node.closest(safeButtonContainer))) {
+          const btns = node.matches('button,[role="button"],[role="menuitem"]')
+            ? [node]
+            : [...node.querySelectorAll('button,[role="button"],[role="menuitem"]')]
+          for (const btn of btns) {
+            if (btn.closest(ignored) || btn.closest(strictProtected)) continue
+            if (btn.querySelector('[data-file-uri],[data-project-name],[data-markdown-root]')) continue
+            walkButtonText(btn)
+          }
+        }
+      }
       return
     }
     updateAttributes(node)
-    for (const child of node.childNodes) walk(child)
+    let run = []
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        run.push(child)
+      } else {
+        if (run.length) { translateRun(run); run = [] }
+        walk(child, false)
+      }
+    }
+    if (run.length) translateRun(run)
+    if (node.shadowRoot) {
+      observeRoot(node.shadowRoot)
+      for (const child of node.shadowRoot.childNodes) walk(child, false)
+    }
   }
 
   const observer = new MutationObserver(records => {
@@ -2711,37 +3751,75 @@ export function localizeDesktop(enabled) {
       if (!element?.isConnected || element.closest(ignored)) continue
       const protectedText = !!element.closest(excluded)
       if (record.type === 'attributes') {
-        if (!protectedText || element.matches(controls)) update(target, record.attributeName)
+        if (!protectedText || element.matches(controls)) updateAttr(target, record.attributeName)
       } else if (record.type === 'characterData') {
-        if (!protectedText) update(target, '')
+        const saved = originals.get(target)?.get('')
+        if (saved && target.data === saved.translated) continue
+        if (!protectedText) {
+          translateRun(runContaining(target))
+        } else if (element.closest('a[href^="/c/"]') && !element.closest(strictProtected)) {
+          translateRun(runContaining(target), true)
+        } else {
+          const btn = element.closest('button,[role="button"],[role="menuitem"]')
+          if (btn && btn.closest(safeButtonContainer) && !element.closest(strictProtected) &&
+              !btn.querySelector('[data-file-uri],[data-project-name],[data-markdown-root]')) {
+            translateRun(runContaining(target))
+          }
+        }
       } else {
-        for (const node of record.addedNodes) walk(node, protectedText)
+        let sawText = false
+        for (const node of record.addedNodes) {
+          if (node.nodeType === Node.TEXT_NODE) sawText = true
+          else walk(node, protectedText)
+        }
+        for (const node of record.removedNodes) {
+          if (node.nodeType === Node.TEXT_NODE) sawText = true
+        }
+        if (sawText) {
+          if (!protectedText) translateChildRuns(element)
+          else if (element.closest('a[href^="/c/"]') && !element.closest(strictProtected)) translateChildRuns(element, true)
+          else {
+            const btn = element.closest('button,[role="button"],[role="menuitem"]')
+            if (btn && btn.closest(safeButtonContainer) && !element.closest(strictProtected) &&
+                !btn.querySelector('[data-file-uri],[data-project-name],[data-markdown-root]')) {
+              translateChildRuns(element)
+            }
+          }
+        }
       }
     }
   })
 
   const oldLang = document.documentElement.lang
+  function restoreTree(root) {
+    const nodes = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
+    while (nodes.nextNode()) {
+      const node = nodes.currentNode
+      const changes = originals.get(node)
+      if (!changes) continue
+      for (const [key, { original, translated }] of changes) {
+        if (key && node.getAttribute(key) === translated) node.setAttribute(key, original)
+        if (!key && node.data === translated) node.data = original
+      }
+    }
+  }
   function start() {
     document.documentElement.lang = 'zh-CN'
     walk(document.body)
-    observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributeFilter: attrs })
+    observeRoot(document.body)
   }
   window.guanlanChinese = {
     model,
+    translate,
     stop() {
       document.removeEventListener('DOMContentLoaded', start)
       observer.disconnect()
       if (document.documentElement.lang === 'zh-CN') document.documentElement.lang = oldLang
       // React may have replaced a label in the meantime. Restore only our changes.
-      const nodes = document.createTreeWalker(document, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
-      while (nodes.nextNode()) {
-        const node = nodes.currentNode
-        const changes = originals.get(node)
-        if (!changes) continue
-        for (const [key, { original, translated }] of changes) {
-          if (key && node.getAttribute(key) === translated) node.setAttribute(key, original)
-          if (!key && node.data === translated) node.data = original
-        }
+      restoreTree(document)
+      for (const ref of shadowRefs) {
+        const root = ref.deref()
+        if (root) restoreTree(root)
       }
       delete window.guanlanChinese
     }
