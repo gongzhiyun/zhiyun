@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="glaze" x1=".12" y1=".06" x2=".88" y2=".94">
+      <stop offset="0" stop-color="#1e685c"/>
+      <stop offset=".52" stop-color="#154d45"/>
+      <stop offset="1" stop-color="#0e3731"/>
+    </linearGradient>
+    <linearGradient id="rim" x1=".14" y1=".08" x2=".86" y2=".92">
+      <stop offset="0" stop-color="#b8dfd0" stop-opacity=".72"/>
+      <stop offset=".48" stop-color="#7aa795" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#4e7869" stop-opacity=".52"/>
+    </linearGradient>
+    <linearGradient id="wave" x1=".08" y1=".12" x2=".92" y2=".86">
+      <stop offset="0" stop-color="#fff2cb"/>
+      <stop offset=".34" stop-color="#cbf1e1"/>
+      <stop offset=".68" stop-color="#89d3c3"/>
+      <stop offset="1" stop-color="#69c0ae"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx=".28" cy=".2" r=".72">
+      <stop offset="0" stop-color="#d5f3e7" stop-opacity=".18"/>
+      <stop offset=".55" stop-color="#8bc7b7" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#081e1b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M64 3C99.5 3 125 6.5 125 64C125 121.5 99.5 125 64 125C28.5 125 3 121.5 3 64C3 6.5 28.5 3 64 3Z" fill="url(#glaze)"/>
+  <path d="M64 3C99.5 3 125 6.5 125 64C125 121.5 99.5 125 64 125C28.5 125 3 121.5 3 64C3 6.5 28.5 3 64 3Z" fill="url(#sheen)"/>
+  <path d="M64 4C98.8 4 124 7.4 124 64C124 120.6 98.8 124 64 124C29.2 124 4 120.6 4 64C4 7.4 29.2 4 64 4Z" fill="none" stroke="url(#rim)" stroke-width="1.8"/>
+  <g transform="translate(-0.7 0.5)">
+    <path fill="#0a2824" fill-opacity=".32" transform="translate(0 2.5)" d="M14 70C35 68 39 28 69 25C92 22 106.5 38 112.5 55.5C94.5 33.5 77.5 37.5 59.5 62.5C41.5 86.5 29.5 82 14 70ZM16.5 83.5C34.5 99 53.5 89.5 68.5 69C86.5 45.5 100 48.5 114.5 67C96.5 56 84 85.5 69 95.5C49 109.5 28.5 102.5 16.5 83.5Z"/>
+    <path fill="url(#wave)" d="M14 70C35 68 39 28 69 25C92 22 106.5 38 112.5 55.5C94.5 33.5 77.5 37.5 59.5 62.5C41.5 86.5 29.5 82 14 70ZM16.5 83.5C34.5 99 53.5 89.5 68.5 69C86.5 45.5 100 48.5 114.5 67C96.5 56 84 85.5 69 95.5C49 109.5 28.5 102.5 16.5 83.5Z"/>
+  </g>
+</svg>

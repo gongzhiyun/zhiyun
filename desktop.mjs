@@ -1,0 +1,185 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { conversationUsage } from './usage.mjs'
+import { installMeter } from './widgets.mjs'
+import { localizeDesktop } from './zh-cn.mjs'
+
+// An MCP app runs in its own frame. Only style top-level windows hosted
+// by the local Antigravity hub, never embedded browsers or plugin frames.
+const appData = join(homedir(), 'Library/Application Support/Antigravity')
+const daemon = join(homedir(), '.gemini/antigravity/daemon')
+const worldName = 'guanlan.zh-cn'
+const chinese = '(' + localizeDesktop.toString() + ')(true)'
+const english = 'window.guanlanChinese?.stop(); true'
+
+function installTheme(css) {
+  const id = 'guanlan-window-theme'
+  const current = document.getElementById(id)
+  if (!css) current?.remove()
+  else {
+    const style = current || document.createElement('style')
+    style.id = id
+    style.textContent = css
+    if (!current) document.head.append(style)
+    if (!style.sheet) return false
+  }
+  return true
+}
+
+function attachWindow(port, id, origin, appearance, onClosed) {
+  const socket = new WebSocket('ws://127.0.0.1:' + port + '/devtools/page/' + id)
+  const pending = new Map()
+  let sequence = 0
+  let contextId
+  let active = false
+  let polling = false
+  let current
+  const hub = new URL(origin).port
+  function poll() {
+    if (!active || polling || socket.readyState !== WebSocket.OPEN) return
+    polling = true
+    const context = contextId
+    send('Runtime.evaluate', {
+      contextId, expression: 'window.zhiyunMeter.state()', returnByValue: true
+    }, async result => {
+      try {
+        if (contextId !== context || result?.exceptionDetails || !Array.isArray(result?.result?.value)) return
+        const [session, page] = result.result.value
+        if (current && current !== session) {
+          send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter.clear()' })
+        }
+        current = session
+        if (!session) return
+        const live = await conversationUsage(session, hub)
+        if (current !== session || contextId !== context) return
+        const size = 8
+        const data = live && {
+          title: live.title, busy: live.busy, started: live.started, capacity: live.capacity,
+          latest: live.entries[0], page, pages: Math.max(1, Math.ceil(live.entries.length / size)),
+          count: live.entries.length, entries: live.entries.slice(page * size, (page + 1) * size)
+        }
+        const args = JSON.stringify([session, data, appearance.lang])
+        send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter.update(...' + args + ')' })
+      } finally {
+        polling = false
+      }
+    })
+  }
+  const interval = setInterval(poll, 1000).unref()
+  function send(method, params, receive) {
+    if (socket.readyState !== WebSocket.OPEN) return
+    const id = ++sequence
+    if (receive) pending.set(id, receive)
+    socket.send(JSON.stringify({ id, method, params }))
+  }
+  function apply(next, fresh = false) {
+    const previous = appearance
+    appearance = next
+    if (!contextId) return
+    const scripts = []
+    if (fresh) scripts.push('(' + installMeter.toString() + ')()')
+    if (fresh || previous.lang !== next.lang) scripts.push(next.lang === 'zh' ? chinese : english)
+    if (fresh || previous.css !== next.css) {
+      scripts.push('(' + installTheme.toString() + ')(' + JSON.stringify(next.css) + ')')
+    }
+    if (!scripts.length) return
+    const context = contextId
+    send('Runtime.evaluate', {
+      contextId, expression: scripts.join(';\n'), returnByValue: true
+    }, result => {
+      if (contextId !== context || appearance !== next) return
+      active = result?.result?.value === true
+      if (!active) socket.close()
+      else poll()
+    })
+  }
+  function navigate(frame) {
+    if (frame.parentId) return
+    active = false
+    polling = false
+    current = undefined
+    contextId = undefined
+    if (!frame.url.startsWith(origin + '/')) return socket.close()
+    send('Page.createIsolatedWorld', { frameId: frame.id, worldName }, result => {
+      if (!result) return socket.close()
+      contextId = result.executionContextId
+      apply(appearance, true)
+    })
+  }
+  socket.onopen = () => {
+    send('Page.enable', {})
+    send('Page.getFrameTree', {}, result => {
+      if (!result) return socket.close()
+      navigate(result.frameTree.frame)
+    })
+  }
+  socket.onmessage = event => {
+    const msg = JSON.parse(event.data)
+    if (msg.method === 'Page.frameNavigated') navigate(msg.params.frame)
+    if (msg.method === 'Page.navigatedWithinDocument') poll()
+    const callback = pending.get(msg.id)
+    if (callback) {
+      pending.delete(msg.id)
+      callback(msg.result)
+    }
+  }
+  socket.onerror = () => socket.close()
+  socket.onclose = () => { clearInterval(interval); polling = false; onClosed() }
+  return {
+    apply,
+    get ready() { return active },
+    close() {
+      if (contextId) send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.dispose()' })
+      apply({ lang: 'en', css: '' })
+      socket.close()
+    }
+  }
+}
+
+export function desktopAppearance(appearance) {
+  const windows = new Map()
+  let timer
+  let stopped = false
+  async function discover() {
+    try {
+      const file = join(appData, 'DevToolsActivePort')
+      const port = readFileSync(file, 'utf8').split('\n')[0]
+      if (!/^\d{1,5}$/.test(port)) return
+      const origins = new Set()
+      for (const file of readdirSync(daemon)) {
+        const hub = file.match(/^hub_(\d+)\.json$/)
+        if (hub) origins.add('http://127.0.0.1:' + hub[1])
+      }
+      const response = await fetch('http://127.0.0.1:' + port + '/json/list', {
+        signal: AbortSignal.timeout(2000), redirect: 'error'
+      })
+      if (!response.ok) return
+      const targets = await response.json()
+      if (stopped) return
+      for (const { type, id, url } of targets) {
+        if (type !== 'page' || !/^[a-f0-9]+$/i.test(id) || windows.has(id)) continue
+        const origin = URL.parse(url)?.origin
+        if (!origins.has(origin)) continue
+        windows.set(id, attachWindow(port, id, origin, appearance, () => windows.delete(id)))
+      }
+    } catch {
+      // During startup, or without the launcher, only the plugin panel is available.
+    } finally {
+      if (!stopped) timer = setTimeout(discover, 4000).unref()
+    }
+  }
+  if (process.platform === 'darwin') discover()
+  return {
+    get connected() { return [...windows.values()].some(view => view.ready) },
+    set(update) {
+      appearance = { ...appearance, ...update }
+      for (const view of windows.values()) view.apply(appearance)
+    },
+    close() {
+      stopped = true
+      clearTimeout(timer)
+      for (const view of windows.values()) view.close()
+    }
+  }
+}

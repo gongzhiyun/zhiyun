@@ -1,0 +1,405 @@
+import { mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { createInterface } from 'node:readline'
+import { fileURLToPath } from 'node:url'
+import { fmtTok, usageAsync } from './usage.mjs'
+import { desktopAppearance } from './desktop.mjs'
+
+const gemini = join(homedir(), '.gemini')
+const dataDir = process.env.PLUGIN_DATA || join(gemini, 'antigravity', 'plugin_data', 'agy-tools')
+const defaultPaths = {
+  configPath: join(gemini, 'config', 'config.json'),
+  dataDir,
+  prefsPath: join(dataDir, 'preferences.json'),
+  customPath: join(dataDir, 'wallpaper.webp')
+}
+const manifest = JSON.parse(readFileSync(new URL('plugin.json', import.meta.url)))
+const name = manifest.displayName
+let desktop
+const resource = { uri: 'ui://guanlan/usage.html', name, mimeType: 'text/html;profile=mcp-app' }
+const themes = {
+  jade:  { background: '#f0f4f2', foregroundOverride: '#162725', primary: '#1c6459', primaryForegroundOverride: '#f5fcfb', codeForegroundOverride: '#19584f' },
+  amber: { background: '#f8f3ea', foregroundOverride: '#2c2017', primary: '#945618', primaryForegroundOverride: '#fffcf7', codeForegroundOverride: '#7b4816' },
+  ink:   { background: '#101b24', foregroundOverride: '#edf2f6', primary: '#8bd0cf', primaryForegroundOverride: '#0d2124', codeForegroundOverride: '#bedfe0' }
+}
+const accents = {
+  jade:  { gold: '#826938', celadon: '#7eb2a6', surface: '#fafcfb', sidebar: '#e7efec', spec: 'rgba(255,255,255,.78)', glow: 'rgba(18,40,37,.09)' },
+  amber: { gold: '#bd8028', celadon: '#6b8779', surface: '#fffdf8', sidebar: '#f2eadc', spec: 'rgba(255,252,245,.80)', glow: 'rgba(44,32,23,.10)' },
+  ink:   { gold: '#ebb566', celadon: '#5ea8b5', surface: '#162430', sidebar: '#101c28', spec: 'rgba(220,238,246,.085)', glow: 'rgba(4,10,16,.48)' }
+}
+
+const asset = path => readFileSync(new URL('assets/' + path, import.meta.url), 'base64')
+const imageUrl = bytes => 'data:image/webp;base64,' + bytes
+function wallpaper({ theme, background = 'preset' }, paths = defaultPaths) {
+  if (background === 'none') return ''
+  if (background === 'custom') {
+    return statSync(paths.customPath, { throwIfNoEntry: false }) ? imageUrl(readFileSync(paths.customPath, 'base64')) : ''
+  }
+  return imageUrl(asset((Object.hasOwn(themes, theme) ? theme : 'jade') + '.webp'))
+}
+
+// Antigravity draws the home and conversation canvases separately. Keep
+// the text column quiet while retaining the photograph at the margins.
+function windowTheme(prefs, paths = defaultPaths) {
+  if (!prefs.previous) return ''
+  const key = Object.hasOwn(themes, prefs.theme) ? prefs.theme : 'jade'
+  const theme = themes[key]
+  const tone = accents[key]
+  const isInk = key === 'ink'
+  const photo = wallpaper({ ...prefs, theme: key }, paths)
+  const strength = prefs.opacity ?? 76
+  const veil = (weight, floor = 0, color = theme.background) =>
+    `color-mix(in srgb, ${color} ${Math.max(floor, 100 - Math.round(strength * weight))}%, transparent)`
+  const homeLayers = isInk
+    ? `radial-gradient(ellipse 48% 36% at 50% 41%, ${veil(.46, 46, '#0b151e')}, transparent 78%),
+        linear-gradient(180deg, ${veil(.76, 20, '#0c1620')} 0%, ${veil(.84, 12, '#0d1822')} 58%, ${veil(.66, 22, '#0a131c')} 100%)`
+    : `radial-gradient(ellipse 46% 34% at 50% 41%, ${veil(.32, 24)}, transparent 78%),
+        linear-gradient(180deg, ${veil(.92, 8)} 0%, ${veil(.84, 6)} 64%, ${veil(.66, 14)} 100%)`
+  const chatLayers = isInk
+    ? `linear-gradient(90deg, ${veil(.64, 30)} 0%, ${veil(.26, 68)} 16%, ${veil(.14, 80)} 36%, ${veil(.10, 84)} 50%, ${veil(.14, 80)} 64%, ${veil(.26, 68)} 84%, ${veil(.64, 30)} 100%)`
+    : `linear-gradient(90deg, ${veil(.54, 14)} 0%, ${veil(.20, 68)} 16%, ${veil(.08, 84)} 36%, ${veil(.06, 88)} 50%, ${veil(.08, 84)} 64%, ${veil(.20, 68)} 84%, ${veil(.54, 14)} 100%)`
+  return `
+    body[data-agy-theme] {
+      --gl-photo: ${photo ? 'url("' + photo + '")' : 'none'};
+      --gl-accent: ${theme.primary};
+      --gl-base: ${theme.background};
+      --gl-ink: ${theme.foregroundOverride};
+      --gl-gold: ${tone.gold};
+      --gl-celadon: ${tone.celadon};
+      --gl-surface: ${tone.surface};
+      --gl-spec: ${tone.spec};
+      --gl-line: color-mix(in srgb, ${isInk ? '#d6eaf4' : 'var(--gl-ink)'} ${isInk ? '12%' : '11%'}, transparent);
+    }
+    body[data-agy-theme] ::selection {
+      background: color-mix(in srgb, var(--gl-accent) ${isInk ? '26%' : '20%'}, transparent);
+    }
+    body[data-agy-theme] :is(.agy-shell,.agy-inset-shell,.agy-sheet) {
+      --shell-canvas: ${tone.sidebar};
+      --sidebar: ${tone.sidebar};
+      --background: var(--gl-base);
+      --foreground: var(--gl-ink);
+      --primary: var(--gl-accent);
+      --primary-foreground: ${theme.primaryForegroundOverride};
+      --card: var(--gl-surface);
+      --border: var(--gl-line);
+    }
+    body[data-agy-theme] .agy-home,
+    body[data-agy-theme] [data-testid="conversation-view"] {
+      background-color: var(--gl-base);
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    body[data-agy-theme] .agy-home {
+      background-image:
+        ${homeLayers},
+        var(--gl-photo);
+    }
+    body[data-agy-theme] [data-testid="conversation-view"] {
+      background-image:
+        ${chatLayers},
+        var(--gl-photo);
+    }
+    body[data-agy-theme] [data-testid="home-greeting"] :is(h1,h2) {
+      font-family: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong","Noto Serif CJK SC",serif;
+      font-weight: 600;
+      letter-spacing: .045em;
+      text-wrap: balance;
+      color: var(--gl-ink);
+      text-shadow: ${isInk ? '0 2px 24px rgba(8,16,24,.9), 0 1px 6px rgba(8,16,24,.68)' : '0 1px 18px var(--gl-base), 0 0 8px var(--gl-base)'};
+    }
+    body[data-agy-theme] .agy-home [data-testid="suggested-actions-section"] {
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--gl-surface) ${isInk ? '64%' : '58%'}, transparent);
+      backdrop-filter: blur(20px) saturate(1.18);
+      box-shadow: 0 10px 32px ${tone.glow}, inset 0 1px 0 var(--gl-spec), inset 0 0 0 1px var(--gl-line);
+      padding: 5px;
+    }
+    body[data-agy-theme] [data-testid^="suggested-action-row-"] {
+      border-radius: 11px;
+      transition: background-color .16s ease;
+    }
+    body[data-agy-theme] [data-testid^="suggested-action-row-"]:hover {
+      background-color: color-mix(in srgb, var(--gl-accent) ${isInk ? '12%' : '8%'}, transparent);
+    }
+    body[data-agy-theme] [data-testid^="suggested-action-row-"] .text-secondary-foreground {
+      color: var(--gl-ink);
+    }
+    body[data-agy-theme] .surface-composer {
+      background-color: color-mix(in srgb, var(--gl-surface) 88%, transparent);
+      box-shadow: 0 14px 42px ${tone.glow}, inset 0 1px 0 var(--gl-spec), inset 0 0 0 1px var(--gl-line);
+      transition: box-shadow .18s ease, border-color .18s ease;
+    }
+    body[data-agy-theme] .surface-composer:focus-within {
+      box-shadow: 0 16px 46px ${tone.glow}, inset 0 1px 0 var(--gl-spec), inset 0 0 0 1px color-mix(in srgb, var(--gl-accent) 38%, var(--gl-line));
+    }
+    body[data-agy-theme] .surface-composer > .surface-composer-card {
+      background-color: color-mix(in srgb, var(--gl-surface) ${isInk ? '85%' : '84%'}, transparent);
+      backdrop-filter: blur(24px) saturate(1.18);
+    }
+    body[data-agy-theme] .agy-sidebar-row {
+      transition: background-color .14s ease, color .14s ease;
+    }
+    body[data-agy-theme] .agy-sidebar-row:hover {
+      background-color: color-mix(in srgb, var(--gl-accent) ${isInk ? '12%' : '8.5%'}, transparent);
+    }`
+}
+
+function normalizePrefs(raw) {
+  const prefs = raw && typeof raw === 'object' ? { ...raw } : {}
+  prefs.theme = Object.hasOwn(themes, prefs.theme) ? prefs.theme : 'jade'
+  prefs.lang = prefs.lang === 'en' ? 'en' : 'zh'
+  if (!['auto', ...Object.keys(themes)].includes(prefs.panel)) delete prefs.panel
+  if (!['preset', 'custom', 'none'].includes(prefs.background)) delete prefs.background
+  if (!Number.isInteger(prefs.opacity) || prefs.opacity < 0 || prefs.opacity > 100) delete prefs.opacity
+  if (prefs.previous && typeof prefs.previous !== 'object') delete prefs.previous
+  return prefs
+}
+
+function preferences(paths = defaultPaths) {
+  try {
+    if (!statSync(paths.prefsPath, { throwIfNoEntry: false })) return { theme: 'jade', lang: 'zh' }
+    return normalizePrefs(JSON.parse(readFileSync(paths.prefsPath, 'utf8')))
+  } catch {
+    return { theme: 'jade', lang: 'zh' }
+  }
+}
+
+function writeFile(file, data) {
+  const temp = file + '.' + process.pid + '.tmp'
+  writeFileSync(temp, data, { mode: 0o600 })
+  renameSync(temp, file)
+}
+
+function writeJson(file, data) {
+  writeFile(file, JSON.stringify(data, null, 2) + '\n')
+}
+
+function viewSettings(prefs) {
+  return {
+    theme: prefs.theme, panel: prefs.panel ?? 'auto', background: prefs.background ?? 'preset', opacity: prefs.opacity ?? 76,
+    lang: prefs.lang, canRestore: !!prefs.previous, desktopConnected: !!desktop?.connected
+  }
+}
+
+// Keep only the original theme fields. Leave all other Antigravity settings alone.
+function configure({ action, value, background, opacity, image }, paths = defaultPaths) {
+  if (action === 'preview') return { image: wallpaper({ background: 'custom' }, paths) }
+  const beforePrefsText = statSync(paths.prefsPath, { throwIfNoEntry: false })
+    ? readFileSync(paths.prefsPath, 'utf8') : null
+  const beforePrefs = preferences(paths)
+  const prefs = { ...beforePrefs, ...(beforePrefs.previous ? { previous: { ...beforePrefs.previous } } : {}) }
+  mkdirSync(paths.dataDir, { recursive: true })
+  if (action === 'panel' && (value === 'auto' || Object.hasOwn(themes, value))) {
+    prefs.panel = value
+    writeJson(paths.prefsPath, prefs)
+    return viewSettings(prefs)
+  }
+  if (action === 'language' && ['zh', 'en'].includes(value)) prefs.lang = value
+  else if (action === 'apply' || (action === 'restore' && prefs.previous)) {
+    const before = readFileSync(paths.configPath, 'utf8')
+    const config = JSON.parse(before)
+    const settings = config.userSettings ??= {}
+    let custom
+    let backupChanged = false
+    if (action === 'apply') {
+      if (!Object.hasOwn(themes, value) || !['preset', 'custom', 'none'].includes(background) ||
+          !Number.isInteger(opacity) || opacity < 0 || opacity > 100) throw new Error('Invalid theme')
+      if (background === 'custom') {
+        if (image) {
+          if (image.length > 2_000_000 || !image.startsWith('data:image/webp;base64,')) throw new Error('Invalid image')
+          custom = Buffer.from(image.slice('data:image/webp;base64,'.length), 'base64')
+          if (custom.toString('ascii', 0, 4) !== 'RIFF' || custom.toString('ascii', 8, 12) !== 'WEBP') throw new Error('Invalid WebP')
+        } else if (!statSync(paths.customPath, { throwIfNoEntry: false })) throw new Error('Missing wallpaper')
+      }
+      Object.assign(prefs, { theme: value, background, opacity })
+      const mode = prefs.theme === 'ink' ? 'Dark' : 'Light'
+      const changes = {
+        themeMode: 'THEME_MODE_' + mode.toUpperCase(),
+        ['customThemeSeeds' + mode]: themes[prefs.theme],
+        ['pluginTheme' + mode]: null
+      }
+      prefs.previous ??= {}
+      for (const key of Object.keys(changes)) {
+        if (!Object.hasOwn(prefs.previous, key)) {
+          prefs.previous[key] = settings[key] ?? null
+          backupChanged = true
+        }
+        if (changes[key] === null) delete settings[key]
+        else settings[key] = changes[key]
+      }
+    } else {
+      for (const key of ['themeMode', 'customThemeSeedsLight', 'customThemeSeedsDark', 'pluginThemeLight', 'pluginThemeDark']) {
+        if (!Object.hasOwn(prefs.previous, key)) continue
+        if (prefs.previous[key] === null) delete settings[key]
+        else settings[key] = prefs.previous[key]
+      }
+      delete prefs.previous
+    }
+    if (readFileSync(paths.configPath, 'utf8') !== before) throw new Error('Settings changed')
+    if (custom) writeFile(paths.customPath, custom)
+    // Persist original colors before editing config.json, and roll back if that write fails.
+    if (action === 'apply' && backupChanged) {
+      writeJson(paths.prefsPath, { ...beforePrefs, previous: prefs.previous })
+    }
+    try {
+      writeJson(paths.configPath, config)
+    } catch (error) {
+      if (action === 'apply' && backupChanged) {
+        try {
+          if (beforePrefsText == null) rmSync(paths.prefsPath, { force: true })
+          else writeFile(paths.prefsPath, beforePrefsText)
+        } catch {}
+      }
+      throw error
+    }
+  } else throw new Error('Invalid preference')
+  writeJson(paths.prefsPath, prefs)
+  if (paths === defaultPaths) {
+    desktop?.set(action === 'language' ? { lang: prefs.lang } : { css: windowTheme(prefs) })
+  }
+  return viewSettings(prefs)
+}
+
+const appOnly = { ui: { visibility: ['app'] } }
+const readOnly = { readOnlyHint: true }
+const filters = {
+  scope: ['', 'mcp', 'errors', 'writes'],
+  sort: ['latest', 'oldest', 'cost', 'duration']
+}
+const tools = [
+  {
+    name: 'open_usage', title: name, description: '打开知韫的实时调用明细，查看每次调用的 Token、缓存命中率、参考费用、耗时和工具记录。',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: readOnly,
+    _meta: {
+      ui: { resourceUri: resource.uri },
+      'com.google.antigravity/ui': { entrypoints: [
+        { type: 'aux_pane', title: name, hideFloatingComposer: true },
+        { type: 'global', title: name }
+      ] }
+    }
+  },
+  {
+    name: 'read_usage', description: '按日期、会话名称和模型查看本机调用明细。', _meta: appOnly,
+    annotations: readOnly,
+    inputSchema: { type: 'object', properties: {
+      days: { type: 'integer', enum: [1, 7, 30] }, model: { type: 'string' },
+      page: { type: 'integer', minimum: 0 }, session: { type: 'string' },
+      scope: { type: 'string', enum: filters.scope },
+      sort: { type: 'string', enum: filters.sort }
+    }, additionalProperties: false }
+  },
+  {
+    name: 'set_appearance', description: '设置知韫配色，切换界面语言，预览本地壁纸，应用或还原 Antigravity 主窗口主题和背景图。', _meta: appOnly,
+    inputSchema: { type: 'object', properties: {
+      action: { type: 'string', enum: ['panel', 'language', 'preview', 'apply', 'restore'] },
+      value: { type: 'string', enum: ['zh', 'en', 'auto', ...Object.keys(themes)] },
+      background: { type: 'string', enum: ['preset', 'custom', 'none'] },
+      opacity: { type: 'integer', minimum: 0, maximum: 100 },
+      image: { type: 'string', maxLength: 2000000 }
+    }, required: ['action'], additionalProperties: false }
+  }
+]
+
+function result(text, structuredContent) {
+  return { content: [{ type: 'text', text }], structuredContent }
+}
+
+let writeQueue = Promise.resolve()
+async function callTool(tool, args) {
+  if (tool === 'set_appearance') {
+    const run = writeQueue.then(() => result('OK', configure(args)))
+    writeQueue = run.catch(() => {})
+    return run
+  }
+  if (tool === 'open_usage') {
+    const { input, cache, thinking, thinkingCount, response, count, provisional, partial, hasSource, cost, priced, estimated, stats } = await usageAsync()
+    const inputAll = input + cache
+    const ratio = inputAll ? (100 * cache / inputAll).toFixed(2) + '%' : '—'
+    const trio = [fmtTok(inputAll), thinkingCount ? fmtTok(thinking) : '—', fmtTok(response)].join(' / ')
+    let text = hasSource
+      ? '今日 ' + count + ' 次调用，输入/思考/输出 ' + trio + '（缓存命中率 ' + ratio + '）。'
+      : '尚未发现本机的 Antigravity 用量记录。'
+    if (priced) text += '参考费用 $' + cost.toFixed(4) + '，已计价 ' + priced + '/' + count + ' 次，其中估算 ' + estimated + ' 次。'
+    if (stats.logged) text += stats.logged + ' 次有日志的调用共使用工具 ' + stats.tools + ' 次，含 MCP ' + stats.mcp + ' 次，涉及 ' + stats.files + ' 个文件。'
+    if (provisional) text += provisional + ' 条按账本写入时间统计。'
+    if (partial) text += '部分数据暂时无法读取。'
+    return result(text, { input: inputAll, uncachedInput: input, cacheRead: cache,
+      thinking: thinkingCount ? thinking : null, output: response, count, provisional, partial, hasSource,
+      referenceUSD: priced ? cost : null, priced, estimated, stats })
+  }
+  if (tool === 'read_usage') {
+    const { days = 1, page = 0, model = '', session = '' } = args
+    if (![1, 7, 30].includes(days) || !Number.isSafeInteger(page) || page < 0 ||
+        ![model, session].every(value => typeof value === 'string') ||
+        Object.entries(filters).some(([key, values]) => key in args && !values.includes(args[key]))) {
+      throw new Error('Invalid query')
+    }
+    return result('OK', { ...(await usageAsync(args)), settings: viewSettings(preferences()) })
+  }
+  throw new Error('Unknown tool')
+}
+
+function html() {
+  return readFileSync(new URL('dashboard.html', import.meta.url), 'utf8')
+    .replace(/assets\/(jade|amber|ink)\.webp/g, (_, theme) => wallpaper({ theme }))
+}
+
+async function dispatch(method, params) {
+  switch (method) {
+    case 'initialize': {
+      const prefs = preferences()
+      desktop ??= desktopAppearance({ lang: prefs.lang, css: windowTheme(prefs) })
+      return {
+        protocolVersion: params.protocolVersion,
+        capabilities: { tools: {}, resources: {} },
+        serverInfo: { name: manifest.name, version: manifest.version }
+      }
+    }
+    case 'ping': return {}
+    case 'tools/list': return { tools }
+    case 'tools/call':
+      try {
+        return await callTool(params.name, params.arguments || {})
+      } catch {
+        return { isError: true, content: [{ type: 'text', text: '操作失败，请检查本机数据目录或配置文件后重试。' }] }
+      }
+    case 'resources/list': return { resources: [resource] }
+    case 'resources/templates/list': return { resourceTemplates: [] }
+    case 'resources/read':
+      if (params.uri !== resource.uri) throw { code: -32002, message: 'Resource not found' }
+      return { contents: [{ ...resource, text: html(), _meta: { ui: { prefersBorder: false } } }] }
+    default: throw { code: -32601, message: 'Method not found' }
+  }
+}
+
+export { themes, accents, windowTheme, preferences, configure, html }
+
+async function main() {
+  const inflight = new Set()
+  const input = createInterface({ input: process.stdin, crlfDelay: Infinity })
+  for await (const line of input) {
+    const task = (async () => {
+      const reply = { jsonrpc: '2.0', id: null }
+      try {
+        const request = JSON.parse(line)
+        if (request.id == null || !request.method) return
+        reply.id = request.id
+        reply.result = await dispatch(request.method, request.params)
+      } catch (error) {
+        reply.error = Number.isInteger(error.code) ? error : { code: -32603, message: 'Could not process request' }
+      }
+      process.stdout.write(JSON.stringify(reply) + '\n')
+    })()
+    inflight.add(task)
+    task.finally(() => inflight.delete(task))
+  }
+  await Promise.allSettled(inflight)
+  desktop?.close()
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  await main()
+}
