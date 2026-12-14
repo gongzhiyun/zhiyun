@@ -84,31 +84,44 @@
 - **Antigravity Desktop** `2.34+`（已在 macOS `2.40.0` 验证）
 - **Node.js** `22.5+`（使用内置 `node:sqlite` 与 `WebSocket`，无需 `npm install`）
 
-### 1. 安装插件
+### 方式一：直接让 Antigravity 帮你安装（推荐）
 
-将仓库克隆到 Antigravity 插件目录，确保 `plugin.json` 位于第一层：
+在 Antigravity 新建一个对话，直接发送下面这段提示词，让智能体自动完成克隆安装（以及可选的 macOS 启动器创建）：
+
+```text
+帮我安装开源插件「知韫 (Zhiyun)」：
+1. 将 https://github.com/gongzhiyun/zhiyun.git 克隆到 ~/.gemini/config/plugins/agy-tools（确保 plugin.json 在目录第一层）。
+2. 检查节点环境是否为 Node.js 22.5+，并运行 node --test usage.test.mjs 验证。
+3. 如果当前是 macOS，帮我在 ~/Applications/ 创建一个「Antigravity (知韫).app」启动器，内部执行：
+   /usr/bin/open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0
+```
+
+安装完成后：
+1. 在左侧 **自定义 → 插件（Customizations → Plugins）** 确认 **知韫** 已启用（若右侧面板暂未接入数据，在 MCP 设置中刷新 `agy-tools_guanlan` 或重启一次应用即可）。
+2. **启用 macOS 主窗口增强**（顶栏条、容量环、实景壁纸、汉化）：按 `⌘Q` 完全退出 Antigravity，再打开 `~/Applications/Antigravity (知韫).app`（后续冷启动也从该入口打开）。
+
+### 方式二：手动终端安装
+
+将仓库克隆到 Antigravity 的全局插件目录，确保 `plugin.json` 位于第一层：
 
 ```sh
 git clone https://github.com/gongzhiyun/zhiyun.git ~/.gemini/config/plugins/agy-tools
 ```
 
-重启 Antigravity 后，即可在左侧「插件」栏看到**知韫**。
-
-### 2. 启用 macOS 主窗口增强（顶栏、容量环、壁纸、汉化）
-
-按 `⌘Q` 完全退出 Antigravity，再用终端执行以下命令启动（可将其保存为快捷启动应用，例如 `~/Applications/Antigravity (知韫).app`）：
+如需启用 macOS 主窗口实时顶栏、容量环、实景壁纸与汉化，按 `⌘Q` 完全退出 Antigravity，再用终端执行：
 
 ```sh
 open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0
 ```
 
 > - 调试端口仅绑定本机 `127.0.0.1`，且随 Antigravity 退出自动关闭。
-> - 直接点击原版图标启动时，侧栏「知韫」用量面板与原生配色依然可用；顶栏条、容量环、主窗口壁纸与主窗口汉化需要上述带参数启动。
+> - 直接点击原版图标启动时，侧栏「知韫」用量面板与原生配色依然可用；顶栏条、容量环、主窗口壁纸与主窗口汉化需要带上述参数启动。
+> - 插件启用、停用与管理均可在 Antigravity 左侧 **自定义 → 插件** 中随时切换。
 
 ### 更新与卸载
 
-- **更新**：在插件目录执行 `git pull`，然后在 MCP 设置中刷新 `agy-tools_guanlan`（或重启 Antigravity）。
-- **卸载**：如需恢复安装前的 Antigravity 主题配色，请先在「主窗口主题」点击**「还原原主题」**，再删除 `~/.gemini/config/plugins/agy-tools`。
+- **更新**：在插件目录执行 `git pull`（或直接对 Antigravity 说「更新 `~/.gemini/config/plugins/agy-tools` 里的知韫插件」），然后在 MCP 设置中刷新 `agy-tools_guanlan`（或重启 Antigravity）。
+- **卸载**：如需恢复安装前的 Antigravity 主题配色，请先在「主窗口主题」点击**「还原原主题」**，再在 **自定义 → 插件** 中卸载或删除 `~/.gemini/config/plugins/agy-tools`。
 
 ---
 

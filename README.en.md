@@ -84,31 +84,44 @@
 - **Antigravity Desktop** `2.34+` (verified on macOS `2.40.0`)
 - **Node.js** `22.5+` (uses built-in `node:sqlite` and `WebSocket`; zero `npm install` needed)
 
-### 1. Install the Plugin
+### Option 1: Let Antigravity Install It (Recommended)
 
-Clone the repository into Antigravity's plugins directory so `plugin.json` sits at the top level:
+Open a new conversation in Antigravity and paste this prompt—the agent will install the plugin (and optionally create the macOS launcher) for you:
+
+```text
+Install the open-source Zhiyun plugin for me:
+1. Clone https://github.com/gongzhiyun/zhiyun.git into ~/.gemini/config/plugins/agy-tools (with plugin.json at the top level).
+2. Verify Node.js is 22.5+ and run `node --test usage.test.mjs`.
+3. If I'm on macOS, create an `Antigravity (Zhiyun).app` launcher in `~/Applications/` that runs:
+   /usr/bin/open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0
+```
+
+Once installed:
+1. Open **Customizations → Plugins** in the left sidebar to confirm **知韫 (Zhiyun)** is enabled (if the MCP server hasn't connected yet, refresh `agy-tools_guanlan` in MCP settings or restart Antigravity).
+2. **To enable macOS main-window features** (titlebar strip, context ring, wallpapers, Chinese UI): quit Antigravity completely (`⌘Q`) and open `~/Applications/Antigravity (Zhiyun).app`.
+
+### Option 2: Manual Terminal Install
+
+Clone the repository into Antigravity's global plugins directory so `plugin.json` sits at the top level:
 
 ```sh
 git clone https://github.com/gongzhiyun/zhiyun.git ~/.gemini/config/plugins/agy-tools
 ```
 
-Restart Antigravity and open **知韫 (Zhiyun)** from the **Plugins** sidebar.
-
-### 2. Enable macOS Main-Window Enhancements (Titlebar, Ring, Wallpapers, UI Localization)
-
-Quit Antigravity completely (`⌘Q`), then launch it with localhost-only remote debugging enabled:
+To enable the macOS live titlebar, context ring, main-window wallpapers, and Chinese UI, quit Antigravity completely (`⌘Q`) and launch with:
 
 ```sh
 open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0
 ```
 
 > - The debugging port binds strictly to `127.0.0.1` and closes when Antigravity exits.
-> - Launching Antigravity normally still gives you the full Zhiyun sidebar dashboard and native theme colors; the live titlebar strip, context ring, main-window wallpapers, and UI localization require the command above (which you can wrap in a macOS `.app` launcher).
+> - Launching Antigravity normally still gives you the full Zhiyun sidebar dashboard and native theme colors; the live titlebar strip, context ring, main-window wallpapers, and UI localization require the launch flag above.
+> - You can enable, disable, or inspect the plugin anytime under **Customizations → Plugins**.
 
 ### Updating & Uninstalling
 
-- **Update**: Run `git pull` inside `~/.gemini/config/plugins/agy-tools`, then refresh `agy-tools_guanlan` in MCP settings (or restart Antigravity).
-- **Uninstall**: Click **Restore original** inside **App theme** first if you want your pre-plugin Antigravity colors back, then remove `~/.gemini/config/plugins/agy-tools`.
+- **Update**: Run `git pull` inside `~/.gemini/config/plugins/agy-tools` (or simply ask Antigravity to update the Zhiyun plugin), then refresh `agy-tools_guanlan` in MCP settings or restart Antigravity.
+- **Uninstall**: Click **Restore original** inside **App theme** first if you want your pre-plugin Antigravity colors back, then uninstall it under **Customizations → Plugins** or remove `~/.gemini/config/plugins/agy-tools`.
 
 ---
 

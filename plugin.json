@@ -4,6 +4,12 @@
   "displayName": "知韫",
   "description": "会话顶栏实时显示首 Token 延迟、缓存命中率、速度和费用，点击查看调用明细。输入框旁显示上下文容量。支持宋式实景主题、个人壁纸和简体中文界面。",
   "version": "1.7.1",
+  "author": {
+    "name": "gongzhiyun",
+    "url": "https://github.com/gongzhiyun"
+  },
+  "homepage": "https://github.com/gongzhiyun/zhiyun",
+  "repository": "https://github.com/gongzhiyun/zhiyun",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "打开知韫，按会话名称查看今天的调用明细和参考费用"
