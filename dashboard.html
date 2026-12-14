@@ -587,15 +587,15 @@ td:nth-child(2),th:nth-child(2) { text-align:left; font-family:var(--sans) }
 td:last-child,th:last-child { padding-right:18px }
 .col-sub { color:var(--muted) }
 .trio {
-  display:inline-grid; grid-template-columns:56px 12px 48px 12px 50px;
-  align-items:baseline; justify-items:end; font-family:var(--number);
+  display:inline-grid; grid-template-columns:54px 16px 48px 16px 46px;
+  align-items:baseline; justify-items:center; font-family:var(--number);
 }
-.trio .slash { font-style:normal; color:var(--sub); opacity:.42; justify-self:center; font-weight:400 }
+.trio .slash { font-style:normal; font-size:.86em; color:var(--sub); opacity:.34; justify-self:center; font-weight:400 }
 .trio .t-in { color:var(--muted) }
 .trio .t-think { color:var(--out); font-weight:510 }
 .trio .t-out { color:var(--ink); font-weight:550 }
 .trio-head { font-family:var(--sans); color:var(--sub); font-weight:540 }
-.trio-head .slash { opacity:.48 }
+.trio-head .slash { opacity:.4 }
 .is-zero { color:var(--sub); opacity:.48 }
 
 .callRow { cursor:pointer; transition:background .15s var(--ease) }
@@ -753,7 +753,7 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   :root { --edge:clamp(16px,2.8vw,34px) }
   .hit i { display:none }
   th,td { padding-inline:8px; font-size:12.5px }
-  .trio { grid-template-columns:52px 10px 44px 10px 46px }
+  .trio { grid-template-columns:50px 14px 44px 14px 42px }
   .model { max-width:32vw }
   .model strong { font-size:13px }
   .model small { font-size:11px }
