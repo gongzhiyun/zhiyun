@@ -6,7 +6,7 @@
 
 **面向 Antigravity Desktop 的宋式美学主题、实时调用监测与中文界面插件**
 
-**简体中文** · [English](README.en.md)
+**简体中文** · [English](README.en.md) · [Wiki 文档中心](https://github.com/gongzhiyun/zhiyun/wiki)
 
 [![CI](https://github.com/gongzhiyun/zhiyun/actions/workflows/test.yml/badge.svg)](https://github.com/gongzhiyun/zhiyun/actions/workflows/test.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-22.5%2B-1c6459?style=flat-square)
@@ -203,7 +203,7 @@ node --check server.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs
 node --test usage.test.mjs
 ```
 
-欢迎阅读 [贡献指南 (CONTRIBUTING.md)](CONTRIBUTING.md)、[更新日志 (CHANGELOG.md)](CHANGELOG.md) 与 [安全与隐私策略 (SECURITY.md)](SECURITY.md)。
+欢迎阅读 [Wiki 文档中心](https://github.com/gongzhiyun/zhiyun/wiki)（含启动器制作、色板遮罩、计价原理与排障手册）、[贡献指南 (CONTRIBUTING.md)](CONTRIBUTING.md)、[更新日志 (CHANGELOG.md)](CHANGELOG.md) 与 [安全与隐私策略 (SECURITY.md)](SECURITY.md)。
 
 ---
 

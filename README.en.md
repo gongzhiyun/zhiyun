@@ -6,7 +6,7 @@
 
 **Song-aesthetic themes, live token & cost telemetry, and Simplified Chinese localization for Antigravity Desktop**
 
-[简体中文](README.md) · **English**
+[简体中文](README.md) · **English** · [Wiki](https://github.com/gongzhiyun/zhiyun/wiki)
 
 [![CI](https://github.com/gongzhiyun/zhiyun/actions/workflows/test.yml/badge.svg)](https://github.com/gongzhiyun/zhiyun/actions/workflows/test.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-22.5%2B-1c6459?style=flat-square)
@@ -203,7 +203,7 @@ node --check server.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs
 node --test usage.test.mjs
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), and [SECURITY.md](SECURITY.md) for contributor guidelines, release notes, and security policy.
+See the [GitHub Wiki](https://github.com/gongzhiyun/zhiyun/wiki) (macOS launcher builder, theme veil specs, pricing methodology & troubleshooting), [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), and [SECURITY.md](SECURITY.md).
 
 ---
 
