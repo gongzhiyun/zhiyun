@@ -8,6 +8,12 @@ const brain = join(root, 'brain')
 const ledger = join(root, 'pricing_ledger_v1.json')
 const files = new Map()
 const daemon = join(root, 'daemon')
+const defaultDaemonDirs = [
+  daemon,
+  join(homedir(), '.antigravity-hub-server'),
+  join(homedir(), '.antigravity-hub-server', 'daemon')
+]
+const loopbackHosts = new Set(['127.0.0.1', 'localhost', '[::1]'])
 const windows = new Map()
 const categories = {
   CHAT_MESSAGES: ['消息', 'Messages'], TOOLS: ['系统工具', 'System tools'],
@@ -89,44 +95,88 @@ async function fetchMetadata(call, cascadeId, previous) {
   return recordMetadata(cascadeId, generatorMetadata) ?? previous?.capacity
 }
 
-function daemonClients() {
+function parseLoopbackAddress(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return null
+  const text = raw.trim()
+  const parsed = URL.parse(/^https?:\/\//i.test(text) ? text : 'http://' + text)
+  if (!parsed || parsed.protocol !== 'http:') return null
+  if (!loopbackHosts.has(parsed.hostname) || !/^\d{1,5}$/.test(parsed.port)) return null
+  return { host: parsed.hostname, port: parsed.port }
+}
+
+export function discoverDaemonClients(env = process.env, dirs = defaultDaemonDirs) {
   const list = []
   const seen = new Set()
-  try {
-    for (const file of readdirSync(daemon)) {
-      if (!file.endsWith('.json')) continue
-      try {
-        const { httpPort, csrfToken } = JSON.parse(readFileSync(join(daemon, file), 'utf8'))
-        const port = String(httpPort ?? '')
-        if (!/^\d{1,5}$/.test(port) || typeof csrfToken !== 'string' || !csrfToken || seen.has(port)) continue
-        seen.add(port)
-        list.push({ port, csrfToken })
-      } catch {}
-    }
-  } catch {}
+  const push = (host, port, csrfToken, source) => {
+    const p = String(port ?? '')
+    if (!loopbackHosts.has(host) || !/^\d{1,5}$/.test(p) || typeof csrfToken !== 'string' || !csrfToken) return
+    const key = host + ':' + p
+    if (seen.has(key)) return
+    seen.add(key)
+    list.push({ host, port: p, csrfToken, source })
+  }
+  if (typeof env.ANTIGRAVITY_CSRF_TOKEN === 'string' && env.ANTIGRAVITY_CSRF_TOKEN) {
+    const addr = parseLoopbackAddress(env.ANTIGRAVITY_LS_ADDRESS || env.ANTIGRAVITY_HUB_ADDRESS || '127.0.0.1:5387')
+    if (addr) push(addr.host, addr.port, env.ANTIGRAVITY_CSRF_TOKEN, 'env')
+  }
+  const candidates = []
+  for (const dir of dirs) {
+    try {
+      for (const file of readdirSync(dir)) {
+        if (!file.endsWith('.json')) continue
+        const full = join(dir, file)
+        try {
+          const st = statSync(full, { throwIfNoEntry: false })
+          if (st?.isFile()) candidates.push({ full, file, mtime: st.mtimeMs })
+        } catch {}
+      }
+    } catch {}
+  }
+  candidates.sort((a, b) => b.mtime - a.mtime)
+  for (const { full, file } of candidates) {
+    try {
+      const obj = JSON.parse(readFileSync(full, 'utf8'))
+      if (!obj || typeof obj !== 'object') continue
+      const csrfToken = obj.csrfToken ?? obj.csrf_token
+      if (typeof csrfToken !== 'string' || !csrfToken) continue
+      const directPort = obj.httpPort ?? obj.http_port ?? obj.port ?? obj.listenPort
+      if (directPort != null && /^\d{1,5}$/.test(String(directPort))) {
+        push('127.0.0.1', String(directPort), csrfToken, file)
+        continue
+      }
+      const addr = parseLoopbackAddress(obj.httpAddress ?? obj.http_address ?? obj.address ?? obj.url)
+      if (addr) push(addr.host, addr.port, csrfToken, file)
+    } catch {}
+  }
   return list
 }
 
-function makeHubCall(port, csrfToken, timeoutMs = 1800) {
-  const base = 'http://127.0.0.1:' + port + '/exa.language_server_pb.LanguageServerService/'
-  const signal = AbortSignal.timeout(timeoutMs)
+function makeHubCall(client, timeoutMs = 2000) {
+  const host = client.host || '127.0.0.1'
+  const base = 'http://' + host + ':' + client.port + '/exa.language_server_pb.LanguageServerService/'
   return async function call(method, body) {
     const response = await fetch(base + method, {
-      method: 'POST', signal, redirect: 'error', body: JSON.stringify(body),
-      headers: { 'Content-Type': 'application/json', 'x-codeium-csrf-token': csrfToken }
+      method: 'POST', signal: AbortSignal.timeout(timeoutMs), redirect: 'error', body: JSON.stringify(body),
+      headers: {
+        'Content-Type': 'application/json',
+        'x-codeium-csrf-token': client.csrfToken,
+        'x-antigravity-csrf-token': client.csrfToken
+      }
     })
     if (!response.ok) throw new Error('Local usage unavailable')
     return response.json()
   }
 }
 
-function hubClient(port, timeoutMs = 1800) {
+function hubClient(port, timeoutMs = 2000) {
   try {
     const { httpPort, csrfToken } = JSON.parse(readFileSync(join(daemon, 'hub_' + port + '.json'), 'utf8'))
-    if (String(httpPort) === String(port) && csrfToken) return makeHubCall(port, csrfToken, timeoutMs)
+    if (String(httpPort) === String(port) && csrfToken) {
+      return makeHubCall({ host: '127.0.0.1', port: String(port), csrfToken }, timeoutMs)
+    }
   } catch {}
-  const match = daemonClients().find(entry => entry.port === String(port))
-  return match ? makeHubCall(match.port, match.csrfToken, timeoutMs) : null
+  const match = discoverDaemonClients().find(entry => entry.port === String(port))
+  return match ? makeHubCall(match, timeoutMs) : null
 }
 
 // Only the active chat's numeric metrics and scrubbed call rows go to the UI.
@@ -144,25 +194,32 @@ export function pageLiveUsage(live, page = 0, size = 8) {
 export async function conversationUsage(session, port = '') {
   try {
     if (!/^[a-f0-9-]{36}$/i.test(session)) return null
-    if (!port) {
-      port = (await hubIndex()).get(session)?.port
-      if (!port && Date.now() - hubIndexCache.at > 800) {
-        port = (await hubIndex(true)).get(session)?.port
+    let client = null
+    if (port) {
+      client = { call: hubClient(port, 2500), keyPort: String(port) }
+      if (!client.call) client = null
+    } else {
+      let index = await hubIndex()
+      let found = index.sessions.get(session)
+      if (!found && Date.now() - hubIndexCache.at > 800) {
+        index = await hubIndex(true)
+        found = index.sessions.get(session)
       }
+      if (found) client = { call: makeHubCall(found.client, 2500), keyPort: found.client.port }
+      else if (index.liveClients.length) client = { call: makeHubCall(index.liveClients[0], 2500), keyPort: index.liveClients[0].port }
     }
-    const call = port ? hubClient(port) : null
-    if (call) {
-      const { trajectorySummaries } = await call('GetAllCascadeTrajectories', {})
+    if (client) {
+      const { trajectorySummaries } = await client.call('GetAllCascadeTrajectories', {})
       const summary = trajectorySummaries?.[session]
       if (summary?.stepCount) {
         const { stepCount, lastModifiedTime, status, lastUserInputTime } = summary
         const title = summary.annotations?.title || ''
-        const key = port + '/' + session
+        const key = client.keyPort + '/' + session
         const stamp = [stepCount, lastModifiedTime, status, lastUserInputTime, title].join('/')
         const cached = windows.get(key)
         if (cached?.stamp === stamp && Date.now() < cached.until) return cached.data
         const busy = status === 'CASCADE_RUN_STATUS_RUNNING'
-        const capacity = await fetchMetadata(call, session, cached?.data)
+        const capacity = await fetchMetadata(client.call, session, cached?.data)
         hydratedStamp.set(session, stepCount + '/' + lastModifiedTime)
         const rows = scan(0, session).rows.reverse()
         const { targets } = summarize(rows)
@@ -185,43 +242,79 @@ export async function conversationUsage(session, port = '') {
   }
 }
 
-let hubIndexCache = { at: 0, until: 0, sessions: new Map() }
+let hubIndexCache = { at: 0, until: 0, sessions: new Map(), liveClients: [] }
 async function hubIndex(force = false) {
-  if (!force && Date.now() < hubIndexCache.until) return hubIndexCache.sessions
-  const map = new Map()
+  if (!force && Date.now() < hubIndexCache.until) return hubIndexCache
+  const sessions = new Map()
+  const liveClients = []
   try {
-    const clients = daemonClients()
-    await Promise.all(clients.map(async ({ port, csrfToken }) => {
+    const clients = discoverDaemonClients()
+    await Promise.all(clients.map(async client => {
       try {
-        const call = makeHubCall(port, csrfToken, 900)
+        const call = makeHubCall(client, 2000)
         const { trajectorySummaries } = await call('GetAllCascadeTrajectories', {})
+        liveClients.push(client)
         for (const [id, summary] of Object.entries(trajectorySummaries || {})) {
-          if (summary?.stepCount) map.set(id, { port, stamp: summary.stepCount + '/' + summary.lastModifiedTime })
+          if (summary?.stepCount) sessions.set(id, { client, port: client.port, stamp: summary.stepCount + '/' + summary.lastModifiedTime })
         }
       } catch {}
     }))
   } catch {}
   const now = Date.now()
-  hubIndexCache = { at: now, until: now + 2000, sessions: map }
-  return map
+  hubIndexCache = { at: now, until: now + 2000, sessions, liveClients }
+  return hubIndexCache
 }
 
 async function hydrateSessions(sessionIds) {
   const index = await hubIndex()
   const targets = [...sessionIds].filter(id => {
-    const info = index.get(id)
-    return info && hydratedStamp.get(id) !== info.stamp
+    const info = index.sessions.get(id)
+    if (info) return hydratedStamp.get(id) !== info.stamp
+    return index.liveClients.length > 0 && !hydratedStamp.has(id)
   }).slice(0, 16)
   if (!targets.length) return
   await Promise.all(targets.map(async id => {
-    const info = index.get(id)
+    const info = index.sessions.get(id)
+    const client = info?.client || index.liveClients[0]
+    if (!client) return
     try {
-      const call = hubClient(info.port, 1200)
-      if (!call) return
-      await fetchMetadata(call, id)
-      hydratedStamp.set(id, info.stamp)
+      await fetchMetadata(makeHubCall(client, 3000), id)
+      hydratedStamp.set(id, info ? info.stamp : 'fallback')
     } catch {}
   }))
+}
+
+export async function diagnoseUsage() {
+  const dirs = defaultDaemonDirs.map(dir => {
+    try {
+      const jsonFiles = readdirSync(dir).filter(f => f.endsWith('.json'))
+      return { dir: basename(dirname(dir)) + '/' + basename(dir), exists: true, jsonFiles }
+    } catch {
+      return { dir: basename(dirname(dir)) + '/' + basename(dir), exists: false, jsonFiles: [] }
+    }
+  })
+  const clients = discoverDaemonClients()
+  const index = await hubIndex(true)
+  const report = await usageAsync({ days: 1 })
+  return {
+    platform: process.platform,
+    nodeVersion: process.version,
+    envPresent: {
+      lsAddress: Boolean(process.env.ANTIGRAVITY_LS_ADDRESS),
+      hubAddress: Boolean(process.env.ANTIGRAVITY_HUB_ADDRESS),
+      csrfToken: Boolean(process.env.ANTIGRAVITY_CSRF_TOKEN)
+    },
+    daemonDirs: dirs,
+    clientsDiscovered: clients.map(({ host, port, source }) => ({ host, port, source })),
+    liveClients: index.liveClients.map(({ host, port, source }) => ({ host, port, source })),
+    indexedSessions: index.sessions.size,
+    today: {
+      calls: report.count,
+      thinkingCount: report.thinkingCount,
+      priced: report.priced,
+      hasLedger: Boolean(statSync(ledger, { throwIfNoEntry: false }))
+    }
+  }
 }
 
 // Standard USD per million tokens: new input, cache reads, output. Sources in README.

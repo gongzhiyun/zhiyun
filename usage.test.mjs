@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import {
+  discoverDaemonClients,
   displayModel,
   fmtTok,
   modelKeyOf,
@@ -614,5 +615,45 @@ test('remote SSH loopback bridge enforces auth, origin/host guards, pagination, 
   } finally {
     await new Promise(resolve => server.close(resolve))
     cleanup()
+  }
+})
+
+test('discoverDaemonClients resolves env vars and remote daemon JSON variants on loopback only', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agy-daemon-test-'))
+  try {
+    const d1 = join(dir, 'daemon')
+    const d2 = join(dir, 'hub-server')
+    mkdirSync(d1, { recursive: true })
+    mkdirSync(d2, { recursive: true })
+
+    writeFileSync(join(d1, 'hub_5001.json'), JSON.stringify({ httpPort: 5001, csrfToken: 'tok-local' }))
+    writeFileSync(join(d2, 'server.json'), JSON.stringify({ http_port: 6002, csrf_token: 'tok-snake' }))
+    writeFileSync(join(d2, 'addr.json'), JSON.stringify({ address: 'localhost:6003', csrfToken: 'tok-addr' }))
+    writeFileSync(join(d2, 'remote-evil.json'), JSON.stringify({ address: '192.168.1.9:6004', csrfToken: 'tok-evil' }))
+
+    const clients = discoverDaemonClients({
+      ANTIGRAVITY_LS_ADDRESS: '127.0.0.1:5387',
+      ANTIGRAVITY_CSRF_TOKEN: 'tok-env'
+    }, [d1, d2])
+
+    assert.deepEqual(clients.map(c => `${c.host}:${c.port}:${c.csrfToken}`), [
+      '127.0.0.1:5387:tok-env',
+      ...clients.slice(1).map(c => `${c.host}:${c.port}:${c.csrfToken}`)
+    ])
+    const byEndpoint = new Map(clients.map(c => [`${c.host}:${c.port}`, c.csrfToken]))
+    assert.equal(byEndpoint.get('127.0.0.1:5387'), 'tok-env')
+    assert.equal(byEndpoint.get('127.0.0.1:5001'), 'tok-local')
+    assert.equal(byEndpoint.get('127.0.0.1:6002'), 'tok-snake')
+    assert.equal(byEndpoint.get('localhost:6003'), 'tok-addr')
+    assert.equal(byEndpoint.has('192.168.1.9:6004'), false)
+
+    // Non-loopback ANTIGRAVITY_LS_ADDRESS must be ignored
+    const rejected = discoverDaemonClients({
+      ANTIGRAVITY_LS_ADDRESS: 'evil.example:5387',
+      ANTIGRAVITY_CSRF_TOKEN: 'tok-env'
+    }, [])
+    assert.deepEqual(rejected, [])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })

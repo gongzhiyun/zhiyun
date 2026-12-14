@@ -5,7 +5,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { conversationUsage, fmtTok, pageLiveUsage, usageAsync } from './usage.mjs'
+import { conversationUsage, diagnoseUsage, fmtTok, pageLiveUsage, usageAsync } from './usage.mjs'
 import { desktopAppearance } from './desktop.mjs'
 
 const gemini = join(homedir(), '.gemini')
@@ -529,8 +529,12 @@ async function dispatch(method, params) {
 
 export { themes, accents, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge }
 
-function runCli(args) {
+async function runCli(args) {
   const cmd = args[0]
+  if (cmd === '--diagnose') {
+    console.log(JSON.stringify(await diagnoseUsage(), null, 2))
+    return true
+  }
   if (cmd === '--bridge-init') {
     const port = args[1] ? Number(args[1]) : DEFAULT_BRIDGE_PORT
     const { port: p, token } = initBridge(port)
@@ -560,7 +564,7 @@ function runCli(args) {
 }
 
 async function main() {
-  if (runCli(process.argv.slice(2))) return
+  if (await runCli(process.argv.slice(2))) return
   const inflight = new Set()
   const input = createInterface({ input: process.stdin, crlfDelay: Infinity })
   for await (const line of input) {
