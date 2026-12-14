@@ -1,0 +1,37 @@
+name: Bug Report / 问题反馈
+description: 反馈缺陷，或 Antigravity 升级后出现的兼容性问题 / Report a bug or breakage after an Antigravity update
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述 / What happened?
+      description: 简述遇到的问题及复现步骤 / Briefly describe the issue and steps to reproduce.
+    validations:
+      required: true
+  - type: dropdown
+    id: module
+    attributes:
+      label: 受影响模块 / Affected area
+      options:
+        - 顶栏调用条或容量环 / Titlebar strip or Context ring (widgets.mjs)
+        - 跨会话用量面板 / Usage dashboard (dashboard.html)
+        - 主题工作室或主窗口壁纸 / Theme studio or Main-window wallpaper (server.mjs)
+        - Token 统计或计价 / Usage parsing or Pricing (usage.mjs)
+        - 主窗口简体中文汉化 / Chinese localization (zh-cn.mjs)
+        - 其他 / Other
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: 环境版本 / Environment
+      placeholder: "macOS 15.x / Antigravity 2.40.0 / Node 22.x / Zhiyun 1.7.1"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 截图或日志 / Screenshots or logs (optional)
+      description: 请勿粘贴包含隐私对话正文或密钥的原始日志 / Please omit private prompts or secrets.

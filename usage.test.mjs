@@ -213,7 +213,8 @@ test('configure applies light/dark themes, validates WebP, and restores original
   }
 })
 
-test('configure rolls back preferences.json if writing config.json fails', () => {
+test('configure rolls back preferences.json if writing config.json fails', t => {
+  if (process.getuid?.() === 0) return t.skip('root bypasses 0o500 directory permissions')
   const { configDir, paths, cleanup } = tempPaths()
   try {
     mkdirSync(configDir, { recursive: true })
