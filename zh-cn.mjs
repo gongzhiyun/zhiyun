@@ -175,6 +175,19 @@ export function localizeDesktop(enabled) {
     SSH host|SSH 主机
     Open SSH host|打开 SSH 主机
     Connect to SSH host|连接 SSH 主机
+    Connect over SSH|通过 SSH 连接
+    Connecting over SSH|正在通过 SSH 连接
+    Connected to SSH|已连接 SSH
+    SSH server|SSH 服务
+    Stop SSH server|停止 SSH 服务
+    Restart SSH server|重启 SSH 服务
+    SSH connection|SSH 连接
+    Remote host|远程主机
+    Remote workspace|远程工作区
+    Remote environment|远程环境
+    Remote machine|远程设备
+    Local machine|本机设备
+    Open remote folder|打开远程文件夹
     Search hosts|搜索主机
     Reopen locally|在本地重新打开
     Add environment variable|添加环境变量

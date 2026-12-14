@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import {
   displayModel,
   fmtTok,
@@ -17,7 +18,7 @@ import {
 import { accents, configure, preferences, themes, windowTheme } from './server.mjs'
 import { localizeDesktop } from './zh-cn.mjs'
 import { installMeter } from './widgets.mjs'
-import { desktopAppearance } from './desktop.mjs'
+import { appDataDir, desktopAppearance, installTheme, parseLoopbackOrigin, verifyHub } from './desktop.mjs'
 
 test('normalizes -tiered models and prices them with standard rates', () => {
   assert.equal(modelKeyOf('gemini-4-hydrogen-tiered-high'), 'gemini-4-hydrogen')
@@ -455,5 +456,89 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
       if (v === undefined) delete globalThis[k]
       else globalThis[k] = v
     }
+  }
+})
+
+test('desktop SSH discovery parses loopback origins, verifies Hub DOM read-only, and installs theme standalone', () => {
+  assert.deepEqual(parseLoopbackOrigin('http://127.0.0.1:45123/c/abc'), { origin: 'http://127.0.0.1:45123', port: '45123' })
+  assert.deepEqual(parseLoopbackOrigin('http://localhost:5387/'), { origin: 'http://localhost:5387', port: '5387' })
+  assert.deepEqual(parseLoopbackOrigin('https://[::1]:8443/app'), { origin: 'https://[::1]:8443', port: '8443' })
+  assert.equal(parseLoopbackOrigin('https://example.com:443/'), null)
+  assert.equal(parseLoopbackOrigin('http://127.0.0.1.evil.com:8080/'), null)
+  assert.equal(parseLoopbackOrigin('http://127.0.0.1/no-port'), null)
+  assert.equal(parseLoopbackOrigin('devtools://devtools/bundled/inspector.html'), null)
+
+  assert.ok(appDataDir('darwin', {}, '/Users/u').endsWith('/Library/Application Support/Antigravity'))
+  assert.ok(appDataDir('win32', { APPDATA: '/win/roaming' }, '/u').endsWith('/win/roaming/Antigravity'))
+  assert.ok(appDataDir('linux', { XDG_CONFIG_HOME: '/cfg' }, '/u').endsWith('/cfg/Antigravity'))
+
+  function makeEnv({ hasAgyAttr = false, hasShell = false, top = true } = {}) {
+    const attrs = new Map(hasAgyAttr ? [['data-agy-theme', 'dark']] : [])
+    let styleEl = null
+    const body = {
+      hasAttribute: k => attrs.has(k),
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      removeAttribute: k => attrs.delete(k)
+    }
+    const head = {
+      append(el) { styleEl = el; el.sheet = {} }
+    }
+    const doc = {
+      head,
+      body,
+      getElementById: id => (styleEl?.id === id ? styleEl : null),
+      createElement: () => ({ id: '', textContent: '', sheet: null, remove() { styleEl = null } }),
+      querySelector: sel => (hasShell && sel.includes('.agy-shell') ? {} : null)
+    }
+    const win = {}
+    win.top = top ? win : {}
+    return { ctx: { window: win, document: doc }, attrs, getStyle: () => styleEl }
+  }
+
+  // Ordinary localhost web page must be rejected without touching DOM
+  const plain = makeEnv()
+  assert.equal(runInNewContext(verifyHub, plain.ctx), false)
+  assert.equal(plain.attrs.size, 0)
+  assert.equal(plain.getStyle(), null)
+
+  // Iframe must be rejected even if it looks like Hub DOM
+  const framed = makeEnv({ hasAgyAttr: true, hasShell: true, top: false })
+  assert.equal(runInNewContext(verifyHub, framed.ctx), false)
+
+  // Remote SSH Antigravity Hub matches via either data-agy-theme or .agy-shell
+  const sshA = makeEnv({ hasAgyAttr: true })
+  const sshB = makeEnv({ hasShell: true })
+  assert.equal(runInNewContext(verifyHub, sshA.ctx), true)
+  assert.equal(runInNewContext(verifyHub, sshB.ctx), true)
+
+  // Standalone installTheme.toString() sets and cleans up data-zhiyun-theme + <style>
+  const themeCall = '(' + installTheme.toString() + ')'
+  assert.equal(runInNewContext(themeCall + '("body{}")', sshB.ctx), true)
+  assert.equal(sshB.attrs.has('data-zhiyun-theme'), true)
+  assert.equal(sshB.getStyle()?.textContent, 'body{}')
+  assert.equal(runInNewContext(themeCall + '("")', sshB.ctx), true)
+  assert.equal(sshB.attrs.has('data-zhiyun-theme'), false)
+  assert.equal(sshB.getStyle(), null)
+})
+
+test('configure initializes missing config.json on fresh remote hosts and restores cleanly', () => {
+  const { paths, cleanup } = tempPaths()
+  try {
+    // configDir and config.json do not exist yet (e.g., brand-new remote SSH Linux host)
+    assert.equal(statSync(paths.configPath, { throwIfNoEntry: false }), undefined)
+    const applied = configure({ action: 'apply', value: 'ink', background: 'preset', opacity: 90 }, paths)
+    assert.equal(applied.theme, 'ink')
+    assert.equal(applied.canRestore, true)
+    const written = JSON.parse(readFileSync(paths.configPath, 'utf8'))
+    assert.equal(written.userSettings.themeMode, 'THEME_MODE_DARK')
+    assert.deepEqual(written.userSettings.customThemeSeedsDark, themes.ink)
+    assert.ok(windowTheme(preferences(paths), paths).includes('body:is([data-agy-theme],[data-zhiyun-theme])'))
+
+    const restored = configure({ action: 'restore' }, paths)
+    assert.equal(restored.canRestore, false)
+    const afterRestore = JSON.parse(readFileSync(paths.configPath, 'utf8'))
+    assert.deepEqual(afterRestore, { userSettings: {} })
+  } finally {
+    cleanup()
   }
 })

@@ -175,6 +175,8 @@ Built-in rates sourced from [Google Gemini](https://aistudio.google.com/docs/pri
 
 - **Titlebar, ring, wallpapers, or Chinese UI disappeared after an Antigravity auto-update?**  
   An in-place app restart may drop the `--remote-debugging-port=0` launch flag. Quit completely (`⌘Q`) and relaunch using the command in Quick Start.
+- **What works in Antigravity Remote SSH windows?**  
+  When Zhiyun is installed locally and Antigravity is launched with `--remote-debugging-port=0`, your local Zhiyun automatically detects SSH-forwarded Antigravity windows and injects **Chinese UI, wallpapers, and Song-style CSS**. Installing Zhiyun on the remote host as well lets the sidebar dashboard display remote session usage and write matching native theme seeds to remote `~/.gemini/config/config.json`. Due to local/remote isolation and privacy boundaries, the **titlebar live strip and composer capacity ring remain local-window only**.
 - **A newly released model shows as `Unpriced`?**  
   Add its rate to `rates` in [usage.mjs](usage.mjs), or open a [Model Pricing issue](https://github.com/gongzhiyun/zhiyun/issues/new?template=model_pricing.yml).
 - **Main-window styles look off after a major Antigravity UI overhaul?**  
@@ -193,7 +195,7 @@ Pure ESM, zero external dependencies, split strictly by responsibility:
 | `dashboard.html` | Single-file cross-session usage dashboard & Theme Studio modal (strict-CSP safe) |
 | `zh-cn.mjs` | 2,520-phrase Simplified Chinese dictionary & DOM MutationObserver translator (zero Node deps) |
 | `widgets.mjs` | Titlebar live telemetry strip, call history popover & context window ring (zero Node deps) |
-| `desktop.mjs` | macOS localhost CDP discovery, isolated-world injection & WebSocket bridge |
+| `desktop.mjs` | Localhost CDP discovery (local & SSH-forwarded windows), isolated-world injection & WebSocket bridge |
 | `usage.test.mjs` | `node:test` suite for pricing, token splitting, config rollback & UI sync invariants |
 
 Run checks and tests locally:

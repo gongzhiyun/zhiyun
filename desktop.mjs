@@ -6,38 +6,62 @@ import { installMeter } from './widgets.mjs'
 import { localizeDesktop } from './zh-cn.mjs'
 
 // An MCP app runs in its own frame. Only style top-level windows hosted
-// by the local Antigravity hub, never embedded browsers or plugin frames.
-const appData = join(homedir(), 'Library/Application Support/Antigravity')
+// by Antigravity (local hubs or SSH-forwarded remote hubs), never embedded browsers or plugin frames.
+export function appDataDir(platform = process.platform, env = process.env, home = homedir()) {
+  if (platform === 'darwin') return join(home, 'Library/Application Support/Antigravity')
+  if (platform === 'win32') return join(env.APPDATA || join(home, 'AppData/Roaming'), 'Antigravity')
+  return join(env.XDG_CONFIG_HOME || join(home, '.config'), 'Antigravity')
+}
+const appData = appDataDir()
 const daemon = join(homedir(), '.gemini/antigravity/daemon')
 const worldName = 'guanlan.zh-cn'
 const chinese = '(' + localizeDesktop.toString() + ')(true)'
 const english = 'window.guanlanChinese?.stop(); true'
+const loopbackHosts = new Set(['127.0.0.1', 'localhost', '[::1]'])
+const probeBackoffMs = [3000, 6000, 12000, 30000, 60000]
 
-function installTheme(css) {
+export function parseLoopbackOrigin(url) {
+  const parsed = URL.parse(url)
+  if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) return null
+  if (!loopbackHosts.has(parsed.hostname) || !/^\d{1,5}$/.test(parsed.port)) return null
+  return { origin: parsed.origin, port: parsed.port }
+}
+
+export const verifyHub = `(() => {
+  if (window !== window.top || !document.body) return false
+  if (document.body.hasAttribute('data-agy-theme')) return true
+  return !!document.querySelector('.agy-shell, .agy-inset-shell, .agy-home, [data-testid="conversation-view"], [data-testid="home-greeting"]')
+})()`
+
+export function installTheme(css) {
   const id = 'guanlan-window-theme'
   const current = document.getElementById(id)
-  if (!css) current?.remove()
-  else {
+  if (!css) {
+    current?.remove()
+    document.body?.removeAttribute('data-zhiyun-theme')
+  } else {
+    if (!document.head || !document.body) return false
     const style = current || document.createElement('style')
     style.id = id
     style.textContent = css
     if (!current) document.head.append(style)
     if (!style.sheet) return false
+    document.body.setAttribute('data-zhiyun-theme', '')
   }
   return true
 }
 
-function attachWindow(port, id, origin, appearance, onClosed) {
+function attachWindow(port, id, origin, hub, localHub, appearance, { onClosed, onVerified, onRejected }) {
   const socket = new WebSocket('ws://127.0.0.1:' + port + '/devtools/page/' + id)
   const pending = new Map()
   let sequence = 0
   let contextId
+  let verified = localHub
   let active = false
   let polling = false
   let current
-  const hub = new URL(origin).port
   function poll() {
-    if (!active || polling || socket.readyState !== WebSocket.OPEN) return
+    if (!localHub || !active || polling || socket.readyState !== WebSocket.OPEN) return
     polling = true
     const context = contextId
     send('Runtime.evaluate', {
@@ -66,7 +90,7 @@ function attachWindow(port, id, origin, appearance, onClosed) {
       }
     })
   }
-  const interval = setInterval(poll, 1000).unref()
+  const interval = localHub ? setInterval(poll, 1000).unref() : null
   function send(method, params, receive) {
     if (socket.readyState !== WebSocket.OPEN) return
     const id = ++sequence
@@ -76,9 +100,9 @@ function attachWindow(port, id, origin, appearance, onClosed) {
   function apply(next, fresh = false) {
     const previous = appearance
     appearance = next
-    if (!contextId) return
+    if (!contextId || !verified) return
     const scripts = []
-    if (fresh) scripts.push('(' + installMeter.toString() + ')()')
+    if (fresh && localHub) scripts.push('(' + installMeter.toString() + ')()')
     if (fresh || previous.lang !== next.lang) scripts.push(next.lang === 'zh' ? chinese : english)
     if (fresh || previous.css !== next.css) {
       scripts.push('(' + installTheme.toString() + ')(' + JSON.stringify(next.css) + ')')
@@ -91,7 +115,7 @@ function attachWindow(port, id, origin, appearance, onClosed) {
       if (contextId !== context || appearance !== next) return
       active = result?.result?.value === true
       if (!active) socket.close()
-      else poll()
+      else if (localHub) poll()
     })
   }
   function navigate(frame) {
@@ -100,11 +124,23 @@ function attachWindow(port, id, origin, appearance, onClosed) {
     polling = false
     current = undefined
     contextId = undefined
-    if (!frame.url.startsWith(origin + '/')) return socket.close()
+    verified = localHub
+    if (URL.parse(frame.url)?.origin !== origin) return socket.close()
     send('Page.createIsolatedWorld', { frameId: frame.id, worldName }, result => {
       if (!result) return socket.close()
       contextId = result.executionContextId
-      apply(appearance, true)
+      if (localHub) return apply(appearance, true)
+      const context = contextId
+      send('Runtime.evaluate', { contextId, expression: verifyHub, returnByValue: true }, check => {
+        if (contextId !== context) return
+        if (check?.result?.value !== true) {
+          onRejected?.()
+          return socket.close()
+        }
+        verified = true
+        onVerified?.()
+        apply(appearance, true)
+      })
     })
   }
   socket.onopen = () => {
@@ -117,7 +153,7 @@ function attachWindow(port, id, origin, appearance, onClosed) {
   socket.onmessage = event => {
     const msg = JSON.parse(event.data)
     if (msg.method === 'Page.frameNavigated') navigate(msg.params.frame)
-    if (msg.method === 'Page.navigatedWithinDocument') poll()
+    if (localHub && msg.method === 'Page.navigatedWithinDocument') poll()
     const callback = pending.get(msg.id)
     if (callback) {
       pending.delete(msg.id)
@@ -125,13 +161,13 @@ function attachWindow(port, id, origin, appearance, onClosed) {
     }
   }
   socket.onerror = () => socket.close()
-  socket.onclose = () => { clearInterval(interval); polling = false; onClosed() }
+  socket.onclose = () => { if (interval) clearInterval(interval); polling = false; onClosed() }
   return {
     apply,
     get ready() { return active },
     close() {
-      if (contextId) send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.dispose()' })
-      apply({ lang: 'en', css: '' })
+      if (contextId && localHub) send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.dispose()' })
+      if (verified) apply({ lang: 'en', css: '' })
       socket.close()
     }
   }
@@ -139,37 +175,65 @@ function attachWindow(port, id, origin, appearance, onClosed) {
 
 export function desktopAppearance(appearance) {
   const windows = new Map()
+  const probes = new Map()
   let timer
   let stopped = false
   async function discover() {
     try {
       const file = join(appData, 'DevToolsActivePort')
-      const port = readFileSync(file, 'utf8').split('\n')[0]
+      const port = readFileSync(file, 'utf8').split(/\r?\n/)[0].trim()
       if (!/^\d{1,5}$/.test(port)) return
-      const origins = new Set()
-      for (const file of readdirSync(daemon)) {
-        const hub = file.match(/^hub_(\d+)\.json$/)
-        if (hub) origins.add('http://127.0.0.1:' + hub[1])
-      }
+      const localHubPorts = new Set()
+      try {
+        for (const entry of readdirSync(daemon)) {
+          const hub = entry.match(/^hub_(\d+)\.json$/)
+          if (hub) localHubPorts.add(hub[1])
+        }
+      } catch {}
       const response = await fetch('http://127.0.0.1:' + port + '/json/list', {
         signal: AbortSignal.timeout(2000), redirect: 'error'
       })
       if (!response.ok) return
       const targets = await response.json()
       if (stopped) return
+      const liveIds = new Set()
+      const now = Date.now()
       for (const { type, id, url } of targets) {
-        if (type !== 'page' || !/^[a-f0-9]+$/i.test(id) || windows.has(id)) continue
-        const origin = URL.parse(url)?.origin
-        if (!origins.has(origin)) continue
-        windows.set(id, attachWindow(port, id, origin, appearance, () => windows.delete(id)))
+        if (type !== 'page' || !/^[a-f0-9]+$/i.test(id)) continue
+        liveIds.add(id)
+        if (windows.has(id)) continue
+        const target = parseLoopbackOrigin(url)
+        if (!target) continue
+        const localHub = localHubPorts.has(target.port)
+        if (!localHub) {
+          const state = probes.get(id)
+          if (state && state.origin === target.origin) {
+            if (state.tries >= probeBackoffMs.length || now < state.until) continue
+          } else if (state) {
+            probes.delete(id)
+          }
+        }
+        windows.set(id, attachWindow(port, id, target.origin, target.port, localHub, appearance, {
+          onClosed: () => windows.delete(id),
+          onVerified: () => probes.delete(id),
+          onRejected: () => {
+            const prev = probes.get(id)
+            const tries = prev && prev.origin === target.origin ? prev.tries + 1 : 1
+            const delay = probeBackoffMs[Math.min(tries - 1, probeBackoffMs.length - 1)]
+            probes.set(id, { origin: target.origin, tries, until: Date.now() + delay })
+          }
+        }))
+      }
+      for (const id of probes.keys()) {
+        if (!liveIds.has(id)) probes.delete(id)
       }
     } catch {
-      // During startup, or without the launcher, only the plugin panel is available.
+      // During startup, headless remote hosts, or without the launcher, only the plugin panel is available.
     } finally {
       if (!stopped) timer = setTimeout(discover, 4000).unref()
     }
   }
-  if (process.platform === 'darwin') discover()
+  discover()
   return {
     get connected() { return [...windows.values()].some(view => view.ready) },
     set(update) {

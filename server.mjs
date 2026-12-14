@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { fmtTok, usageAsync } from './usage.mjs'
@@ -60,7 +60,7 @@ function windowTheme(prefs, paths = defaultPaths) {
     ? `linear-gradient(90deg, ${veil(.64, 30)} 0%, ${veil(.26, 68)} 16%, ${veil(.14, 80)} 36%, ${veil(.10, 84)} 50%, ${veil(.14, 80)} 64%, ${veil(.26, 68)} 84%, ${veil(.64, 30)} 100%)`
     : `linear-gradient(90deg, ${veil(.54, 14)} 0%, ${veil(.20, 68)} 16%, ${veil(.08, 84)} 36%, ${veil(.06, 88)} 50%, ${veil(.08, 84)} 64%, ${veil(.20, 68)} 84%, ${veil(.54, 14)} 100%)`
   return `
-    body[data-agy-theme] {
+    body:is([data-agy-theme],[data-zhiyun-theme]) {
       --gl-photo: ${photo ? 'url("' + photo + '")' : 'none'};
       --gl-accent: ${theme.primary};
       --gl-base: ${theme.background};
@@ -71,10 +71,10 @@ function windowTheme(prefs, paths = defaultPaths) {
       --gl-spec: ${tone.spec};
       --gl-line: color-mix(in srgb, ${isInk ? '#d6eaf4' : 'var(--gl-ink)'} ${isInk ? '12%' : '11%'}, transparent);
     }
-    body[data-agy-theme] ::selection {
+    body:is([data-agy-theme],[data-zhiyun-theme]) ::selection {
       background: color-mix(in srgb, var(--gl-accent) ${isInk ? '26%' : '20%'}, transparent);
     }
-    body[data-agy-theme] :is(.agy-shell,.agy-inset-shell,.agy-sheet) {
+    body:is([data-agy-theme],[data-zhiyun-theme]) :is(.agy-shell,.agy-inset-shell,.agy-sheet) {
       --shell-canvas: ${tone.sidebar};
       --sidebar: ${tone.sidebar};
       --background: var(--gl-base);
@@ -84,24 +84,24 @@ function windowTheme(prefs, paths = defaultPaths) {
       --card: var(--gl-surface);
       --border: var(--gl-line);
     }
-    body[data-agy-theme] .agy-home,
-    body[data-agy-theme] [data-testid="conversation-view"] {
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home,
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"] {
       background-color: var(--gl-base);
       background-size: cover;
       background-position: center;
       background-repeat: no-repeat;
     }
-    body[data-agy-theme] .agy-home {
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home {
       background-image:
         ${homeLayers},
         var(--gl-photo);
     }
-    body[data-agy-theme] [data-testid="conversation-view"] {
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"] {
       background-image:
         ${chatLayers},
         var(--gl-photo);
     }
-    body[data-agy-theme] [data-testid="home-greeting"] :is(h1,h2) {
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="home-greeting"] :is(h1,h2) {
       font-family: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong","Noto Serif CJK SC",serif;
       font-weight: 600;
       letter-spacing: .045em;
@@ -109,39 +109,39 @@ function windowTheme(prefs, paths = defaultPaths) {
       color: var(--gl-ink);
       text-shadow: ${isInk ? '0 2px 24px rgba(8,16,24,.9), 0 1px 6px rgba(8,16,24,.68)' : '0 1px 18px var(--gl-base), 0 0 8px var(--gl-base)'};
     }
-    body[data-agy-theme] .agy-home [data-testid="suggested-actions-section"] {
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home [data-testid="suggested-actions-section"] {
       border-radius: 16px;
       background: color-mix(in srgb, var(--gl-surface) ${isInk ? '64%' : '58%'}, transparent);
       backdrop-filter: blur(20px) saturate(1.18);
       box-shadow: 0 10px 32px ${tone.glow}, inset 0 1px 0 var(--gl-spec), inset 0 0 0 1px var(--gl-line);
       padding: 5px;
     }
-    body[data-agy-theme] [data-testid^="suggested-action-row-"] {
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"] {
       border-radius: 11px;
       transition: background-color .16s ease;
     }
-    body[data-agy-theme] [data-testid^="suggested-action-row-"]:hover {
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"]:hover {
       background-color: color-mix(in srgb, var(--gl-accent) ${isInk ? '12%' : '8%'}, transparent);
     }
-    body[data-agy-theme] [data-testid^="suggested-action-row-"] .text-secondary-foreground {
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"] .text-secondary-foreground {
       color: var(--gl-ink);
     }
-    body[data-agy-theme] .surface-composer {
+    body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer {
       background-color: color-mix(in srgb, var(--gl-surface) 88%, transparent);
       box-shadow: 0 14px 42px ${tone.glow}, inset 0 1px 0 var(--gl-spec), inset 0 0 0 1px var(--gl-line);
       transition: box-shadow .18s ease, border-color .18s ease;
     }
-    body[data-agy-theme] .surface-composer:focus-within {
+    body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer:focus-within {
       box-shadow: 0 16px 46px ${tone.glow}, inset 0 1px 0 var(--gl-spec), inset 0 0 0 1px color-mix(in srgb, var(--gl-accent) 38%, var(--gl-line));
     }
-    body[data-agy-theme] .surface-composer > .surface-composer-card {
+    body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer > .surface-composer-card {
       background-color: color-mix(in srgb, var(--gl-surface) ${isInk ? '85%' : '84%'}, transparent);
       backdrop-filter: blur(24px) saturate(1.18);
     }
-    body[data-agy-theme] .agy-sidebar-row {
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row {
       transition: background-color .14s ease, color .14s ease;
     }
-    body[data-agy-theme] .agy-sidebar-row:hover {
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row:hover {
       background-color: color-mix(in srgb, var(--gl-accent) ${isInk ? '12%' : '8.5%'}, transparent);
     }`
 }
@@ -198,8 +198,10 @@ function configure({ action, value, background, opacity, image }, paths = defaul
   }
   if (action === 'language' && ['zh', 'en'].includes(value)) prefs.lang = value
   else if (action === 'apply' || (action === 'restore' && prefs.previous)) {
-    const before = readFileSync(paths.configPath, 'utf8')
-    const config = JSON.parse(before)
+    const readConfig = () => statSync(paths.configPath, { throwIfNoEntry: false })
+      ? readFileSync(paths.configPath, 'utf8') : null
+    const before = readConfig()
+    const config = before != null ? JSON.parse(before) : {}
     const settings = config.userSettings ??= {}
     let custom
     let backupChanged = false
@@ -237,7 +239,8 @@ function configure({ action, value, background, opacity, image }, paths = defaul
       }
       delete prefs.previous
     }
-    if (readFileSync(paths.configPath, 'utf8') !== before) throw new Error('Settings changed')
+    if (readConfig() !== before) throw new Error('Settings changed')
+    mkdirSync(dirname(paths.configPath), { recursive: true })
     if (custom) writeFile(paths.customPath, custom)
     // Persist original colors before editing config.json, and roll back if that write fails.
     if (action === 'apply' && backupChanged) {

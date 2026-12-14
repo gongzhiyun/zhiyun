@@ -175,6 +175,8 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 
 - **Antigravity 升级后顶栏、壁纸或汉化没出现？**  
   应用自动热更新重启时可能未携带调试参数。按 `⌘Q` 完全退出后，再次通过带 `--remote-debugging-port=0` 的命令或启动器打开即可。
+- **远程 SSH 窗口中哪些功能生效？**  
+  当本机以调试参数启动并安装知韫时，本机会自动识别远程 SSH 窗口并同步注入**简体中文汉化、实景壁纸与宋式主题 CSS**；若远程主机也安装了知韫，可在 SSH 窗口内的「知韫」面板查看远程会话完整用量明细，并写入远程 `~/.gemini/config/config.json` 以同步原生深浅色与色板。受本机/远程隔离与隐私边界限制，**顶栏实时监测条与输入框容量环仅在本机窗口显示**（本机不会跨机窃取远程 Hub 凭据或读取远程日志）。
 - **新模型显示「未计价」？**  
   在 [usage.mjs](usage.mjs) 的 `rates` 表补充该模型的公开单价（或提一个 [Model Pricing Issue](https://github.com/gongzhiyun/zhiyun/issues/new?template=model_pricing.yml)）。
 - **Antigravity 大改版后样式错乱？**  
@@ -193,7 +195,7 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 | `dashboard.html` | 单文件跨会话用量监测面板与主题工作室弹窗（全内联，兼容严格 CSP） |
 | `zh-cn.mjs` | 主窗口简体中文 2,520 条词典与 DOM 翻译器（零 Node 依赖） |
 | `widgets.mjs` | 顶栏实时调用条、调用明细弹窗与上下文容量环（零 Node 依赖） |
-| `desktop.mjs` | macOS 本机 CDP 端口发现、隔离世界注入与 WebSocket 通信桥 |
+| `desktop.mjs` | 本机 CDP 端口发现（支持本地与远程 SSH 窗口）、隔离世界注入与 WebSocket 通信桥 |
 | `usage.test.mjs` | 基于 `node:test` 的核心逻辑、配置回滚与配色/遮罩同步自动化测试 |
 
 运行测试与语法检查：
