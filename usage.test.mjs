@@ -127,6 +127,8 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
 
   const appVersion = html.match(/appInfo:\{\s*name:'Zhiyun',\s*version:'([^']+)'/)?.[1]
   assert.equal(appVersion, manifest.version)
+  assert.equal(manifest.displayName, 'Zhiyun')
+  assert.equal(html.includes('Antigravity (知韫)\''), false)
 })
 
 function tempPaths() {
@@ -311,7 +313,9 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
         if (!s) return false
         if (s === 'a[href^="/c/"]') return this.tagName === 'A' && (this.getAttribute('href') || '').startsWith('/c/')
         if (s === '[data-sidebar-row-id] .truncate') return false
-        if (s === '[data-testid="plugin-sidebar-sortable-item"] a') return false
+        if (s === '[data-testid="plugin-sidebar-sortable-item"] a') {
+          return this.tagName === 'A' && !!this.parentElement?.closest?.('[data-testid="plugin-sidebar-sortable-item"]')
+        }
         if (s === 'svg[aria-label]') return this.tagName === 'SVG' && this.hasAttribute('aria-label')
         if (s.startsWith('[contenteditable]')) return this.hasAttribute('contenteditable') && this.getAttribute('contenteditable') !== 'false'
         const eq = s.match(/^\[([a-z-]+)="([^"]+)"\]$/)
@@ -367,7 +371,18 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
   const proceedBtn = new FakeElement('button', { 'aria-label': 'Approve all' }).append(new FakeText('Proceed'))
   bubble.append(md, proceedBtn)
 
-  body.append(splitSpan, rowLink, bubble)
+  // 4. Plugin sidebar & titlebar: only Zhiyun translates to 知韫 (and restores to Zhiyun on stop); other plugins untouched
+  const zhiyunSidebar = new FakeElement('div', { 'data-testid': 'plugin-sidebar-sortable-item' })
+  const zhiyunLink = new FakeElement('a', { href: '/plugins/agy-tools', 'aria-label': 'Zhiyun' })
+    .append(new FakeElement('span').append(new FakeText('Zhiyun')))
+  zhiyunSidebar.append(zhiyunLink)
+  const otherSidebar = new FakeElement('div', { 'data-testid': 'plugin-sidebar-sortable-item' })
+  const otherLink = new FakeElement('a', { href: '/plugins/other' })
+    .append(new FakeElement('span').append(new FakeText('Settings')))
+  otherSidebar.append(otherLink)
+  const viewTitle = new FakeElement('div', { 'data-testid': 'plugin-view-title-bar-title' }).append(new FakeText('Zhiyun'))
+
+  body.append(splitSpan, rowLink, bubble, zhiyunSidebar, otherSidebar, viewTitle)
 
   const doc = {
     documentElement: { lang: 'en' },
@@ -437,6 +452,10 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(md.childNodes[0].data, 'Settings') // markdown body protected!
     assert.equal(proceedBtn.childNodes[0].data, '继续执行')
     assert.equal(proceedBtn.getAttribute('aria-label'), '全部批准')
+    assert.equal(zhiyunLink.childNodes[0].childNodes[0].data, '知韫')
+    assert.equal(zhiyunLink.getAttribute('aria-label'), '知韫')
+    assert.equal(otherLink.childNodes[0].childNodes[0].data, 'Settings') // other plugin names protected!
+    assert.equal(viewTitle.childNodes[0].data, '知韫')
 
     // React updates split text node from "5" to "6"
     tNum.data = '6'
@@ -452,6 +471,9 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(rowTime.childNodes[0].data, '3m ago')
     assert.equal(proceedBtn.childNodes[0].data, 'Proceed')
     assert.equal(proceedBtn.getAttribute('aria-label'), 'Approve all')
+    assert.equal(zhiyunLink.childNodes[0].childNodes[0].data, 'Zhiyun')
+    assert.equal(zhiyunLink.getAttribute('aria-label'), 'Zhiyun')
+    assert.equal(viewTitle.childNodes[0].data, 'Zhiyun')
   } finally {
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete globalThis[k]

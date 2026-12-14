@@ -593,6 +593,9 @@ export function localizeDesktop(enabled) {
     Available|可用
     Plugin|插件
     Plugins|插件
+    Zhiyun|知韫
+    Live titlebar TTFT, cache hit rate, throughput & cost telemetry with expandable call history, composer context window ring, Song-aesthetic themes, custom wallpapers, and Simplified Chinese UI.|会话顶栏实时显示首 Token 延迟、缓存命中率、速度和费用，点击查看调用明细。输入框旁显示上下文容量。支持宋式实景主题、个人壁纸和简体中文界面。
+    Open Zhiyun to view today's call history and reference cost by conversation|打开知韫，按会话名称查看今天的调用明细和参考费用
     Plugins options|插件选项
     More plugins|更多插件
     Show plugins|显示插件
@@ -3591,6 +3594,8 @@ export function localizeDesktop(enabled) {
     'a[href^="/c/"],[data-testid="running-group-title"],[data-testid="project-header"]',
     '[data-sidebar-row-id] .truncate,[data-testid="plugin-sidebar-sortable-item"] a,[data-testid="file-tree-node"]'
   ].join(',')
+  const zhiyunContainers = '[data-testid="plugin-sidebar-sortable-item"] a,[data-testid="plugin-view-title-bar-title"],[data-testid="plugin-suggested-prompt-row"]'
+  const zhiyunOnly = /^(?:Zhiyun|Open Zhiyun to view today's call history and reference cost by conversation)$/i
   const attrs = ['title', 'aria-label', 'placeholder', 'aria-placeholder', 'aria-description', 'aria-valuetext', 'data-tooltip-content']
   const controls = 'button,[role="button"],[role="menuitem"],input,textarea,[data-lexical-editor],[data-testid="user-message-content"],svg[aria-label]'
   const rowMetaOnly = /^(?:just now|yesterday|today|working|thinking|running|waiting|idle|paused|failed|done|completed|archived|pinned|unread|needs input|needs attention|waiting for approval|requires approval|untitled conversation|a few seconds ago|less than a minute ago|a minute ago|an hour ago|a day ago|a week ago|a month ago|a year ago|\d+\s*(?:second|minute|hour|day|week|month|year)s?(?: ago)?|(?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+(?: ago)?)$/i
@@ -3615,9 +3620,9 @@ export function localizeDesktop(enabled) {
     saveRecord(node, key, current, translated)
     node.setAttribute(key, translated)
   }
-  function updateTextSingle(node, metaOnly = false) {
+  function updateTextSingle(node, filterRe = null) {
     const raw = sourceOf(node)
-    if (metaOnly && !rowMetaOnly.test(raw.trim())) return
+    if (filterRe && !filterRe.test(raw.trim())) return
     const translated = raw.trim() === 'of' && node.parentElement?.closest?.('[data-testid="context-usage-panel"]')
       ? ' /' : translate(raw, '')
     if (!translated || translated === raw) {
@@ -3628,12 +3633,12 @@ export function localizeDesktop(enabled) {
     saveRecord(node, '', raw, translated)
     if (node.data !== translated) node.data = translated
   }
-  function translateRun(run, metaOnly = false) {
+  function translateRun(run, filterRe = null) {
     if (!run.length) return
-    if (run.length === 1) return updateTextSingle(run[0], metaOnly)
+    if (run.length === 1) return updateTextSingle(run[0], filterRe)
     const rawParts = run.map(sourceOf)
     const combined = rawParts.join('')
-    const canCombine = !metaOnly || rowMetaOnly.test(combined.trim())
+    const canCombine = !filterRe || filterRe.test(combined.trim())
     const translated = canCombine ? translate(combined, '') : undefined
     if (translated && translated !== combined) {
       saveRecord(run[0], '', rawParts[0], translated)
@@ -3651,18 +3656,18 @@ export function localizeDesktop(enabled) {
       }
       originals.get(run[i])?.delete('')
     }
-    for (const node of run) updateTextSingle(node, metaOnly)
+    for (const node of run) updateTextSingle(node, filterRe)
   }
-  function translateChildRuns(parent, metaOnly = false) {
+  function translateChildRuns(parent, filterRe = null) {
     let run = []
     for (const child of parent.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {
         run.push(child)
       } else {
-        if (run.length) { translateRun(run, metaOnly); run = [] }
+        if (run.length) { translateRun(run, filterRe); run = [] }
       }
     }
-    if (run.length) translateRun(run, metaOnly)
+    if (run.length) translateRun(run, filterRe)
   }
   function runContaining(textNode) {
     let start = textNode
@@ -3690,18 +3695,23 @@ export function localizeDesktop(enabled) {
     }
     if (run.length) translateRun(run)
   }
-  function walkRowMeta(el) {
-    if (el.matches(ignored) || el.matches(strictProtected)) return
+  function walkFiltered(el, filterRe, skipStrict = true) {
+    if (el.matches(ignored) || (skipStrict && el.matches(strictProtected))) return
+    if (filterRe === zhiyunOnly) {
+      for (const key of attrs) {
+        if (el.hasAttribute(key) && zhiyunOnly.test((el.getAttribute(key) || '').trim())) updateAttr(el, key)
+      }
+    }
     let run = []
     for (const child of el.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) {
         run.push(child)
       } else {
-        if (run.length) { translateRun(run, true); run = [] }
-        if (child.nodeType === Node.ELEMENT_NODE) walkRowMeta(child)
+        if (run.length) { translateRun(run, filterRe); run = [] }
+        if (child.nodeType === Node.ELEMENT_NODE) walkFiltered(child, filterRe, skipStrict)
       }
     }
-    if (run.length) translateRun(run, true)
+    if (run.length) translateRun(run, filterRe)
   }
 
   function observeRoot(root) {
@@ -3723,9 +3733,12 @@ export function localizeDesktop(enabled) {
       for (const control of node.querySelectorAll(controls)) {
         if (!control.closest(ignored)) updateAttributes(control)
       }
+      if (node.matches(zhiyunContainers) || (protectedText && node.closest(zhiyunContainers))) {
+        walkFiltered(node, zhiyunOnly, false)
+      }
       if (!node.closest(strictProtected)) {
         if (node.matches('a[href^="/c/"]') || (protectedText && node.closest('a[href^="/c/"]'))) {
-          walkRowMeta(node)
+          walkFiltered(node, rowMetaOnly, true)
         }
         if (node.matches(safeButtonContainer) || (protectedText && node.closest(safeButtonContainer))) {
           const btns = node.matches('button,[role="button"],[role="menuitem"]')
@@ -3770,8 +3783,10 @@ export function localizeDesktop(enabled) {
         if (saved && target.data === saved.translated) continue
         if (!protectedText) {
           translateRun(runContaining(target))
+        } else if (element.closest(zhiyunContainers)) {
+          translateRun(runContaining(target), zhiyunOnly)
         } else if (element.closest('a[href^="/c/"]') && !element.closest(strictProtected)) {
-          translateRun(runContaining(target), true)
+          translateRun(runContaining(target), rowMetaOnly)
         } else {
           const btn = element.closest('button,[role="button"],[role="menuitem"]')
           if (btn && btn.closest(safeButtonContainer) && !element.closest(strictProtected) &&
@@ -3790,7 +3805,8 @@ export function localizeDesktop(enabled) {
         }
         if (sawText) {
           if (!protectedText) translateChildRuns(element)
-          else if (element.closest('a[href^="/c/"]') && !element.closest(strictProtected)) translateChildRuns(element, true)
+          else if (element.closest(zhiyunContainers)) translateChildRuns(element, zhiyunOnly)
+          else if (element.closest('a[href^="/c/"]') && !element.closest(strictProtected)) translateChildRuns(element, rowMetaOnly)
           else {
             const btn = element.closest('button,[role="button"],[role="menuitem"]')
             if (btn && btn.closest(safeButtonContainer) && !element.closest(strictProtected) &&

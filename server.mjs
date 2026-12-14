@@ -298,7 +298,7 @@ const filters = {
 }
 const tools = [
   {
-    name: 'open_usage', title: name, description: '打开知韫的实时调用明细，查看每次调用的 Token、缓存命中率、参考费用、耗时和工具记录。',
+    name: 'open_usage', title: name, description: 'Open Zhiyun live usage monitor to inspect per-call Input/Thinking/Output tokens, cache hit rate, reference cost, latency, and tool records.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: readOnly,
     _meta: {
@@ -310,7 +310,7 @@ const tools = [
     }
   },
   {
-    name: 'read_usage', description: '按日期、会话名称和模型查看本机调用明细。', _meta: appOnly,
+    name: 'read_usage', description: 'Read local call history filtered by date range, conversation, model, scope, and sort order.', _meta: appOnly,
     annotations: readOnly,
     inputSchema: { type: 'object', properties: {
       days: { type: 'integer', enum: [1, 7, 30] }, model: { type: 'string' },
@@ -320,7 +320,7 @@ const tools = [
     }, additionalProperties: false }
   },
   {
-    name: 'set_appearance', description: '设置知韫配色，切换界面语言，预览本地壁纸，应用或还原 Antigravity 主窗口主题和背景图。', _meta: appOnly,
+    name: 'set_appearance', description: 'Configure Zhiyun panel theme, toggle UI language, preview wallpapers, and apply or restore Antigravity main-window themes.', _meta: appOnly,
     inputSchema: { type: 'object', properties: {
       action: { type: 'string', enum: ['panel', 'language', 'preview', 'apply', 'restore'] },
       value: { type: 'string', enum: ['zh', 'en', 'auto', ...Object.keys(themes)] },
@@ -343,17 +343,29 @@ async function callTool(tool, args) {
     return run
   }
   if (tool === 'open_usage') {
+    const en = preferences().lang === 'en'
     const { input, cache, thinking, thinkingCount, response, count, provisional, partial, hasSource, cost, priced, estimated, stats } = await usageAsync()
     const inputAll = input + cache
     const ratio = inputAll ? (100 * cache / inputAll).toFixed(2) + '%' : '—'
     const trio = [fmtTok(inputAll), thinkingCount ? fmtTok(thinking) : '—', fmtTok(response)].join(' / ')
-    let text = hasSource
-      ? '今日 ' + count + ' 次调用，输入/思考/输出 ' + trio + '（缓存命中率 ' + ratio + '）。'
-      : '尚未发现本机的 Antigravity 用量记录。'
-    if (priced) text += '参考费用 $' + cost.toFixed(4) + '，已计价 ' + priced + '/' + count + ' 次，其中估算 ' + estimated + ' 次。'
-    if (stats.logged) text += stats.logged + ' 次有日志的调用共使用工具 ' + stats.tools + ' 次，含 MCP ' + stats.mcp + ' 次，涉及 ' + stats.files + ' 个文件。'
-    if (provisional) text += provisional + ' 条按账本写入时间统计。'
-    if (partial) text += '部分数据暂时无法读取。'
+    let text
+    if (en) {
+      text = hasSource
+        ? `Today: ${count} calls, Input/Thinking/Output ${trio} (cache hit ${ratio}).`
+        : 'No local Antigravity usage records found yet.'
+      if (priced) text += ` Reference cost $${cost.toFixed(4)} (${priced}/${count} priced, ${estimated} estimated).`
+      if (stats.logged) text += ` ${stats.logged} logged calls invoked ${stats.tools} tools (${stats.mcp} MCP) across ${stats.files} files.`
+      if (provisional) text += ` ${provisional} entries use ledger timestamps.`
+      if (partial) text += ' Some records were temporarily unreadable.'
+    } else {
+      text = hasSource
+        ? '今日 ' + count + ' 次调用，输入/思考/输出 ' + trio + '（缓存命中率 ' + ratio + '）。'
+        : '尚未发现本机的 Antigravity 用量记录。'
+      if (priced) text += '参考费用 $' + cost.toFixed(4) + '，已计价 ' + priced + '/' + count + ' 次，其中估算 ' + estimated + ' 次。'
+      if (stats.logged) text += stats.logged + ' 次有日志的调用共使用工具 ' + stats.tools + ' 次，含 MCP ' + stats.mcp + ' 次，涉及 ' + stats.files + ' 个文件。'
+      if (provisional) text += provisional + ' 条按账本写入时间统计。'
+      if (partial) text += '部分数据暂时无法读取。'
+    }
     return result(text, { input: inputAll, uncachedInput: input, cacheRead: cache,
       thinking: thinkingCount ? thinking : null, output: response, count, provisional, partial, hasSource,
       referenceUSD: priced ? cost : null, priced, estimated, stats })
@@ -516,7 +528,10 @@ async function dispatch(method, params) {
       try {
         return await callTool(params.name, params.arguments || {})
       } catch {
-        return { isError: true, content: [{ type: 'text', text: '操作失败，请检查本机数据目录或配置文件后重试。' }] }
+        const msg = preferences().lang === 'en'
+          ? 'Operation failed. Check local data directory or configuration file and try again.'
+          : '操作失败，请检查本机数据目录或配置文件后重试。'
+        return { isError: true, content: [{ type: 'text', text: msg }] }
       }
     case 'resources/list': return { resources: [resource] }
     case 'resources/templates/list': return { resourceTemplates: [] }

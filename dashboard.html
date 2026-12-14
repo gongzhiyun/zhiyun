@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>知韫</title>
+<title>Zhiyun</title>
 <style>
 * { box-sizing:border-box }
 :root {
@@ -899,10 +899,10 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
         <path d="M64 4.2C98.6 4.2 123.8 7.6 123.8 64C123.8 120.4 98.6 123.8 64 123.8C29.4 123.8 4.2 120.4 4.2 64C4.2 7.6 29.4 4.2 64 4.2Z" fill="none" stroke="url(#brand-rim)" stroke-width="2"/>
         <path transform="translate(-0.7 0.5)" fill="url(#brand-wave)" d="M14 70C35 68 39 28 69 25C92 22 106.5 38 112.5 55.5C94.5 33.5 77.5 37.5 59.5 62.5C41.5 86.5 29.5 82 14 70ZM16.5 83.5C34.5 99 53.5 89.5 68.5 69C86.5 45.5 100 48.5 114.5 67C96.5 56 84 85.5 69 95.5C49 109.5 28.5 102.5 16.5 83.5Z"/>
       </svg>
-      <h1 data-t="name">知韫</h1><span class="section-title" data-t="history"></span>
+      <h1 data-t="name">Zhiyun</h1><span class="section-title" data-t="history"></span>
     </div>
     <div class="tools">
-      <div class="status"><i class="dot" aria-hidden="true"></i><span id="live">连接中</span><time id="clock"></time></div>
+      <div class="status"><i class="dot" aria-hidden="true"></i><span id="live">Connecting</span><time id="clock"></time></div>
       <button class="icon-btn" id="refresh" data-label="refresh">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.2 8.2 0 1 0-.7 6M20 4v6h-6"/></svg>
       </button>
@@ -1142,7 +1142,7 @@ const all = selector => document.querySelectorAll(selector)
 const words = {
   name:['知韫','Zhiyun'], subtitle:['用量监测','Usage monitor'], live:['实时更新','Live'], loading:['连接中','Connecting'],
   retry:['重新连接中','Reconnecting'], refresh:['立即刷新','Refresh now'], appearance:['Antigravity 主题与语言','Antigravity theme and language'],
-  lang:['切换到英文','切换到简体中文'], language:['界面语言','Language'], jade:['汝青','Celadon'], amber:['秋山','Autumn'], ink:['松烟','Pine ink'],
+  lang:['切换到英文','Switch to 简体中文'], language:['界面语言','Language'], jade:['汝青','Celadon'], amber:['秋山','Autumn'], ink:['松烟','Pine ink'],
   languageLinked:['已同步主窗口','Synced'],
   languageLocal:['仅面板','Panel only'],
   panelTheme:['知韫配色','Panel theme'], followHost:['跟随主窗口主题','Match app theme'], garden:['雨过天青','Morning mist'],
@@ -1151,10 +1151,10 @@ const words = {
   pvHome:['首页','Home'], pvChat:['对话','Chat'], modeLight:['浅色','Light'], modeDark:['深色','Dark'],
   previewPrompt:['有什么想问的？','Ask anything…'], background:['背景图','Wallpaper'], preset:['随主题','Theme'], choose:['自选图片','Custom'], none:['纯色','Solid'],
   opacity:['图片不透明度','Opacity'], scope:['应用于 Antigravity 首页与对话区，对话区背景会自动柔和淡化以护眼阅读。','Applies to Antigravity home and chat views; chat canvas gently softens for reading.'],
-  scopeOffline:['当前仅同步配色；从「Antigravity (知韫)」启动后即可启用主窗口壁纸。','Colors only. Launch via Antigravity (知韫) to enable main-window wallpapers.'],
+  scopeOffline:['当前仅同步配色；从「Antigravity (知韫)」启动后即可启用主窗口壁纸。','Colors only. Launch via Antigravity (Zhiyun) to enable main-window wallpapers.'],
   apply:['应用到 Antigravity','Apply to Antigravity'], restore:['还原原主题','Restore original'],
   applied:['已应用。打开「新建对话」即可查看背景。','Applied. Open New Conversation to see the wallpaper.'],
-  pending:['主题已保存。从「Antigravity (知韫)」启动后可查看壁纸。','Theme saved. Open Antigravity (知韫) to see the wallpaper.'],
+  pending:['主题已保存。从「Antigravity (知韫)」启动后可查看壁纸。','Theme saved. Open Antigravity (Zhiyun) to see the wallpaper.'],
   restored:['已还原主窗口原主题。','Original theme restored.'],
   badImage:['无法使用这张图片，请选择 JPG、PNG 或 WebP 图片。','Choose a readable JPG, PNG or WebP image.'],
   failed:['设置未保存，请检查图片和文件权限后重试。','Could not save. Check the image and file permissions, then retry.'],
