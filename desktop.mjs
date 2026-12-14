@@ -56,7 +56,7 @@ const remoteSessionMap = new Map()
 async function queryRemoteBridge(remote, session, page) {
   try {
     const res = await fetch(`http://127.0.0.1:${remote.port}/conversation/${session}?page=${page}`, {
-      signal: AbortSignal.timeout(1200),
+      signal: AbortSignal.timeout(3500),
       redirect: 'error',
       headers: { Authorization: 'Bearer ' + remote.token }
     })
