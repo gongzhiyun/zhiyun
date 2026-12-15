@@ -3,6 +3,21 @@
 All notable changes to **Zhiyun (知韫)** are documented in this file.  
 本项目采用 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 风格记录主要版本变更。
 
+## [1.8.0] - 2026-12-15
+
+### Added / 新增
+- **会话 → 轮次 → 步骤三级层级调用面板**（Session → Turn → Step 3-Tier Tree View）：`usage.mjs` 与 `server.mjs` 新增 `view=tree` 三级聚合与按需展开接口（完整保留 `view=flat` 向后兼容），支持按会话分页、跨三级统一排序（最新 / 最早 / 费用 / 耗时）以及子智能体无轮次与仅账本记录的准确归组；`dashboard.html` 重构为带结构参考线的三级树表，提供表头一键「全部收起 / 展开会话」、会话快速聚焦漏斗、步骤抽屉路径面包屑及窄屏嵌套缩进卡片。
+- **远程 SSH 窗口同步与回环遥测桥**（Remote SSH Sync & Authenticated Loopback Telemetry Bridge）：自动将宋式主题 CSS、实景壁纸与简体中文汉化同步至远程 SSH 窗口；新增默认关闭、仅绑定 `127.0.0.1` 且强制 256 位 Bearer Token 校验的可选回环遥测桥（`--bridge-init` / `--bridge-add` / `--bridge-off`），自动探测远程 SSH Hub 环境变量与 daemon JSON 以补全思考 Token、顶栏实时监控与输入框容量环。
+
+### Changed / 优化与调整
+- **顶栏紧凑多彩胶囊与独立流光微面板（HUD）**（Compact Titlebar Capsule & Vibrant Live HUD）：重构 `widgets.mjs`，顶栏胶囊精简为五色动态波形、仅生成中出现的 `运行中 Xs`、首字延迟（TTFT）与缓存命中率；顶栏与弹出层采用独立于主窗口主题的流光深曜多彩配色，突出动态与简要浏览（顶部流动棱镜光条、状态胶囊、模型徽标、多彩分色 `输入 / 思考 / 输出` 三元组、流光命中进度条、累计费用与可点击展开一行彩色微详情的活动流）；`pageLiveUsage` 新增整会话汇总与跨页轮次汇总。
+- **汉化引擎大幅扩展与纯英文品牌切换**（Expanded zh-CN Dictionary & English Branding）：`zh-cn.mjs` 界面词典扩展至 3,250+ 条并强化 DOM 翻译覆盖率；英文模式下 `plugin.json`、侧栏标题与界面元数据统一为纯英文 `Zhiyun`。
+
+### Fixed / 修复
+- **修复暗色模式下筛选下拉列表白色背景问题**：将用量面板 4 个原生 `<select>` 筛选器升级为自适应亮/暗主题的自定义下拉菜单（支持键盘导航、`listbox` 无障碍属性与视口边界避让），并补充暗色兜底样式。
+- **修复远程 SSH 遥测桥首次拉取与思考 Token 探测**：将远程桥首次请求超时放宽至 3.5 秒，完善远程 SSH Hub 环境变量与 daemon JSON 自动发现逻辑。
+- **打磨细节与扩充自动化测试**：修复窄屏卡片左边框重复、末步参考线悬挂及弹出层估算符号 `~` 意外换行问题；在 `usage.test.mjs` 新增三级树聚合、跨页轮次汇总、远程桥鉴权及 `dashboard.html` 脚本语法校验测试。
+
 ## [1.7.1] - 2026-12-14
 
 ### Added / 新增

@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agy-tools",
   "displayName": "Zhiyun",
-  "description": "Live titlebar TTFT, cache hit rate, throughput & cost telemetry with expandable call history, composer context window ring, Song-aesthetic themes, custom wallpapers, and Simplified Chinese UI.",
-  "version": "1.7.1",
+  "description": "Vibrant live titlebar HUD (waveform, TTFT & cache hit rate), composer context window ring, Session -> Turn -> Step usage dashboard, Song-aesthetic themes, custom wallpapers, Remote SSH sync, and Simplified Chinese UI.",
+  "version": "1.8.0",
   "author": {
     "name": "gongzhiyun",
     "url": "https://github.com/gongzhiyun"

@@ -20,11 +20,11 @@
 
 **Zhiyun (知韫)** is a local-first, zero-dependency plugin for Antigravity Desktop. No API keys or external services required:
 
-- **Live Titlebar Telemetry & Call Popover**: Tracks time to first token (TTFT), cache hit rate, throughput (`tok/s`), and reference cost in real time; click to inspect paginated per-call breakdowns in place.
+- **Vibrant Titlebar Capsule & Live HUD**: Styled with an independent multi-tone obsidian-aurora palette; the titlebar pill distills live telemetry into a 5-color waveform, active elapsed timer (shown only while running), TTFT, and cache hit rate, opening a compact live HUD popover with session rollups, shimmer hit bar, reference cost, and expandable step micro-details.
 - **Context Window Ring**: Sits beside the send button with 80% amber and 95% red warnings; hover or click to inspect token usage across messages, tools, MCP, skills, rules, subagents, and remaining capacity.
-- **Cross-Session Usage Dashboard**: Filter across Today / 7 days / 30 days by conversation, model, tool errors, MCP calls, or file writes, and sort by time, cost, or duration. Displays unified, column-aligned `Input / Think / Output` in `k` / `M` units (intentionally omitting misleading total token sums).
-- **Song-Aesthetic Theme Studio**: Three curated palettes and bespoke 16:9 architectural wallpapers (**Celadon**, **Autumn**, **Pine ink**) with an interactive **Home / Chat** preview, custom local wallpaper support, adjustable veil opacity, and one-click restore.
-- **Native Simplified Chinese Localization**: Localizes 2,500+ Antigravity UI strings on the fly in an isolated world while strictly skipping messages, code blocks, editors, and terminal output—switchable back to English anytime.
+- **Cross-Session 3-Tier Usage Dashboard**: Organizes call history into a **Session → Turn → Step** tree with one-click collapse/expand, per-session pagination, theme-aware custom dropdown menus, and filtering across Today / 7 days / 30 days by conversation, model, tool errors, MCP calls, or file writes. Displays unified, column-aligned `Input / Think / Output` in `k` / `M` units (intentionally omitting misleading total token sums).
+- **Song-Aesthetic Theme Studio**: Three curated palettes and bespoke 16:9 architectural wallpapers (**Celadon**, **Autumn**, **Pine ink**) with an interactive **Home / Chat** preview, custom local wallpaper support, adjustable veil opacity, Remote SSH window sync, and one-click restore.
+- **Native Simplified Chinese Localization**: Localizes 3,200+ Antigravity UI strings on the fly in an isolated world while strictly skipping messages, code blocks, editors, and terminal output—switchable back to pure English (`Zhiyun` branding) anytime.
 
 ---
 
@@ -35,21 +35,27 @@
     <td align="center" width="50%">
       <img src="docs/dashboard-jade.webp" alt="Zhiyun Dashboard · Celadon Light" />
       <br />
-      <sub><b>Usage Dashboard · Celadon (Light)</b></sub>
+      <sub><b>3-Tier Usage Dashboard (Session → Turn → Step) · Celadon (Light)</b></sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/dashboard-ink.webp" alt="Zhiyun Dashboard · Pine Ink Dark" />
       <br />
-      <sub><b>Usage Dashboard · Pine ink (Dark)</b></sub>
+      <sub><b>3-Tier Usage Dashboard (Session → Turn → Step) · Pine ink (Dark)</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/live-hud.webp" alt="Zhiyun Live Titlebar Capsule and Vibrant HUD" />
+      <br />
+      <sub><b>Vibrant Titlebar Live HUD</b>: Independent multi-tone obsidian-aurora glass, live waveform &amp; micro-details</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/theme-studio.webp" alt="Antigravity Theme Studio Modal" />
+      <br />
+      <sub><b>Theme Studio</b>: Interactive Home &amp; Chat veil preview, custom wallpapers, and opacity control</sub>
     </td>
   </tr>
 </table>
-
-<p align="center">
-  <img src="docs/theme-studio.webp" alt="Antigravity Theme Studio Modal" width="72%" />
-  <br />
-  <sub><b>Theme Studio</b>: Interactive Home &amp; Chat veil preview, custom wallpapers, and opacity control</sub>
-</p>
 
 ### Three Song-Aesthetic Themes
 
@@ -81,7 +87,7 @@
 ## Quick Start
 
 ### Requirements
-- **Antigravity Desktop** `2.34+` (verified on macOS `2.40.0`)
+- **Antigravity Desktop** `2.34+` (verified on macOS `2.40.0` and Windows)
 - **Node.js** `22.5+` (uses built-in `node:sqlite` and `WebSocket`; zero `npm install` needed)
 
 ### Option 1: Let Antigravity Install It (Recommended)
@@ -97,8 +103,8 @@ Install the open-source Zhiyun plugin for me:
 ```
 
 Once installed:
-1. Open **Customizations → Plugins** in the left sidebar to confirm **知韫 (Zhiyun)** is enabled (if the MCP server hasn't connected yet, refresh `agy-tools_guanlan` in MCP settings or restart Antigravity).
-2. **To enable macOS main-window features** (titlebar strip, context ring, wallpapers, Chinese UI): quit Antigravity completely (`⌘Q`) and open `~/Applications/Antigravity (Zhiyun).app`.
+1. Open **Customizations → Plugins** in the left sidebar to confirm **Zhiyun** is enabled (if the MCP server hasn't connected yet, refresh `agy-tools_guanlan` in MCP settings or restart Antigravity).
+2. **To enable main-window features** (titlebar capsule, context ring, wallpapers, Chinese UI): on macOS, quit Antigravity completely (`⌘Q`) and open `~/Applications/Antigravity (Zhiyun).app`; on Windows, launch Antigravity with `--remote-debugging-address=127.0.0.1 --remote-debugging-port=0` in its shortcut target.
 
 ### Option 2: Manual Terminal Install
 
@@ -127,16 +133,17 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 
 ## Feature Guide
 
-### Live Titlebar Telemetry
-Polls the active conversation every second to show the latest call's TTFT, cache hit rate, throughput, and reference cost, with an animated waveform and elapsed timer while the agent is running. Clicking the pill opens a paginated call history popover right in the top layer (newest call expanded by default; press `Esc` or click outside to dismiss).
+### Vibrant Titlebar Capsule & Live HUD
+Polls the active conversation every second using an **independent multi-tone obsidian-aurora palette**. The compact titlebar capsule surfaces only the essentials: a 5-color animated waveform, an active elapsed timer (`Running Xs`, shown only while generating), latest TTFT, and cache hit rate (gracefully collapsing metrics on ultra-narrow windows). Clicking the capsule opens a lightweight live HUD popover featuring an animated top prism border, model pill, color-coded session `Input / Think / Output` totals, shimmer hit-rate bar, cumulative cost, and a compact activity stream tagged by turn and step—click any step to reveal a single-row colorful micro-detail (TTFT, duration, throughput, uncached input, and tool/MCP summary), with pagination and `Esc` / click-outside dismissal.
 
 ### Context Window Ring
 Appears next to the composer send button in active chats, shifting to amber at 80% and red at 95%. Hover to peek or click to pin a detailed breakdown across messages, system tools, MCP tools, skills, system prompt, rules, plugins, subagents, other overhead, and free capacity.
 
 ### Cross-Session Usage Dashboard
-Open **知韫 (Zhiyun)** from the Plugins sidebar (refreshes every 2 seconds while visible):
-- **Filter & Sort**: Scope to Today, 7 days, or 30 days; filter by conversation name, model (including effort level), tool errors, MCP-only calls, or file writes; sort by newest, oldest, costliest, or slowest.
-- **Unified Token Triad**: Displays aligned `Input / Think / Output` in `k` / `M` units (hover for exact counts); expand any row to inspect full chat title (click to filter), pricing source, uncached vs. cached input, TTFT, throughput, and tool/MCP/file activity.
+Open **Zhiyun** from the Plugins sidebar (refreshes every 2 seconds while visible):
+- **Session → Turn → Step Tree**: Structured tree table with vertical guide lines, header collapse-all / expand-sessions toggle, per-session pagination with on-demand step loading, and consistent rollups and sorting across all three levels; includes one-click session focus funnels and nested responsive cards on narrow panes.
+- **Filter, Sort & Theme-Aware Dropdowns**: Scope to Today, 7 days, or 30 days; filter by conversation name, model (including effort level), tool errors, MCP-only calls, or file writes; sort by newest, oldest, costliest, or slowest—all powered by custom light/dark theme-aware dropdown menus.
+- **Unified Token Triad & Step Drawer**: Displays aligned `Input / Think / Output` in `k` / `M` units (hover for exact counts); expand any step to inspect its `Session / Turn / Step` breadcrumb, pricing source, uncached vs. cached input, TTFT, throughput, and tool/MCP/file activity.
 - **Independent Panel Skin & Language**: Switch panel colors independently or follow the app theme; toggle between Simplified Chinese and English with one click.
 
 ### App Theme Studio
@@ -146,7 +153,7 @@ Click **App theme** in the top-right toolbar:
 3. Click **Apply to Antigravity** to apply both native palette seeds and main-window wallpaper CSS, or **Restore original** to revert cleanly.
 
 ### Simplified Chinese Desktop Localization
-Runs locally via [zh-cn.mjs](zh-cn.mjs) inside an isolated browser world, translating navigation, chat actions, thinking durations, settings, plugins, and automations while protecting user messages, markdown content, code blocks, editors, and terminals. Switching to **English** restores every touched DOM node cleanly.
+Runs locally via [zh-cn.mjs](zh-cn.mjs) inside an isolated browser world with 3,250+ localized strings, translating navigation, chat actions, thinking durations, settings, plugins, and automations while protecting user messages, markdown content, code blocks, editors, and terminals. Switching to **English** restores every touched DOM node cleanly and switches all branding and metadata to pure English (`Zhiyun`).
 
 ---
 
@@ -193,18 +200,18 @@ Pure ESM, zero external dependencies, split strictly by responsibility:
 
 | File | Responsibility |
 | --- | --- |
-| `server.mjs` | MCP JSON-RPC server, atomic theme config read/write, main-window CSS generation |
-| `usage.mjs` | Local JSONL/ledger/SQLite parsing, single-session fast scan, pricing & token metrics |
-| `dashboard.html` | Single-file cross-session usage dashboard & Theme Studio modal (strict-CSP safe) |
-| `zh-cn.mjs` | 2,520-phrase Simplified Chinese dictionary & DOM MutationObserver translator (zero Node deps) |
-| `widgets.mjs` | Titlebar live telemetry strip, call history popover & context window ring (zero Node deps) |
+| `server.mjs` | MCP JSON-RPC server, atomic theme config read/write, main-window CSS generation & optional Remote SSH loopback telemetry bridge |
+| `usage.mjs` | Local JSONL/ledger/SQLite parsing, `Session → Turn → Step` 3-tier aggregation & pagination, single-session fast scan, pricing & token metrics |
+| `dashboard.html` | Single-file 3-tier cross-session usage dashboard, custom themed dropdowns & Theme Studio modal (strict-CSP safe) |
+| `zh-cn.mjs` | 3,250+ phrase Simplified Chinese dictionary & DOM MutationObserver translator (zero Node deps) |
+| `widgets.mjs` | Compact vibrant titlebar capsule, live HUD popover & context window ring (zero Node deps) |
 | `desktop.mjs` | Localhost CDP discovery (local & SSH-forwarded windows), isolated-world injection & WebSocket bridge |
-| `usage.test.mjs` | `node:test` suite for pricing, token splitting, config rollback & UI sync invariants |
+| `usage.test.mjs` | `node:test` suite for pricing, 3-tier tree rollups, token splitting, config rollback & UI sync invariants |
 
 Run checks and tests locally:
 
 ```sh
-node --check server.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs
+node --check server.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs usage.test.mjs
 node --test usage.test.mjs
 ```
 
