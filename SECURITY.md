@@ -12,7 +12,7 @@
 1. **零外网传输**：插件不向任何外部服务器发送遥测、日志、Token 数据或壁纸。所有 HTTP 与 WebSocket 通信均严格限制在 `127.0.0.1`（Antigravity 本机 Hub 与本机 CDP 调试端口）。
 2. **数据最小化**：
    - 只读访问 `~/.gemini/antigravity/conversation_summaries.db` 与 `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript*.jsonl`。
-   - 向 MCP 工具响应与面板仅返回汇总数值与脱敏文件名，**不传递用户提问正文、助手回复内容、命令参数或完整本机路径**。
+   - 向 MCP 工具响应、诊断洞察、子智能体汇总、`--diagnose` 输出与面板仅返回汇总数值与脱敏短文件名，**不传递用户提问正文、助手回复内容、命令参数或完整本机路径**。
 3. **最小写入与安全校验**：
    - 仅在用户主动操作「应用 / 还原主窗口主题」时，以临时文件 + 原子重命名（`0o600` 权限）修改 `~/.gemini/config/config.json` 的主题字段，包含并发修改检测与写失败自动回滚。
    - 用户自选壁纸强制校验 `data:image/webp;base64,` 前缀、2 MB 上限与 `RIFF`/`WEBP` 魔数头；注入页面时仅使用 base64 编码内容，不拼接原始用户输入。
@@ -32,7 +32,7 @@ Zhiyun is designed as a **strictly local-first** plugin:
 1. **Zero external egress**: No analytics, no cloud uploads, no API keys. All network traffic stays strictly on `127.0.0.1` (Antigravity's local Hub and localhost-only CDP port).
 2. **Minimal data exposure**:
    - Reads `~/.gemini/antigravity/conversation_summaries.db` and `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript*.jsonl` read-only.
-   - Only numeric metrics and scrubbed file basenames cross the MCP UI boundary—never message contents, prompts, command arguments, or absolute host paths.
+   - Only numeric metrics and scrubbed file basenames cross the MCP UI boundary, diagnostics insights, subagent rollups, and `--diagnose` output—never message contents, prompts, command arguments, or absolute host paths.
 3. **Safe writes & validation**:
    - Only touches `~/.gemini/config/config.json` when the user explicitly clicks **Apply** or **Restore**, using `0o600` atomic temp-file swaps, concurrent-edit checks, and automatic rollback of `preferences.json` on failure.
    - Custom wallpapers validate the `data:image/webp;base64,` prefix, 2 MB cap, and `RIFF`/`WEBP` magic bytes.

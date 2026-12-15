@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agy-tools",
   "displayName": "Zhiyun",
-  "description": "Vibrant live titlebar HUD (waveform, TTFT & cache hit rate), composer context window ring, Session -> Turn -> Step usage dashboard, Song-aesthetic themes, custom wallpapers, Remote SSH sync, and Simplified Chinese UI.",
+  "description": "Vibrant live titlebar HUD (aurora sparkline, context pace & subagent strip), composer capacity ring, Song-scroll usage dashboard with cache breakpoint radar, trend charts & subagent family billing, Song themes, Remote SSH sync, and Simplified Chinese UI.",
   "version": "1.9.0",
   "author": {
     "name": "gongzhiyun",

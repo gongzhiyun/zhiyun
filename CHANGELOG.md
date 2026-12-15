@@ -11,6 +11,7 @@ All notable changes to **Zhiyun (知韫)** are documented in this file.
 - **主会话 + 子智能体家族账单归因**（Parent + Subagent / Swarm Family Bill Attribution）：`usage.mjs` 扩展 `sessionNames()` 读取 `parent_conversation_id`（含循环引用保护与多级祖先归集），`buildTree()` 将子智能体折叠归属至主会话并按完整家族账单汇总排序与分页，支持主会话家族筛选、单个子智能体聚焦、嵌套子智能体按需懒加载展开以及 `scan(since, Set)` 多会话合并扫描；`dashboard.html` 新增主会话 `含 N 子智能体` 一键展开标签、`子智能体汇总` 行（含费用占比与角色分布）、居中对齐的多级树引导线及家族分组缩进会话下拉框；`widgets.mjs` 在顶栏弹层新增实时 `.hero-family` 子智能体家族账单条（含运行中脉冲状态与增量/家族总费用）；`server.mjs` 在 `open_usage` 摘要与结构化输出中附带脱敏 `subagents` 汇总。
 
 ### Changed / 优化与调整
+- **宋式通栏画卷美学升级与视觉校准**（Song-Scroll Overview Folio & Visual Polish）：将时段与筛选控件置顶，把四栏 KPI、趋势丝带与诊断洞察整合进同一块带青金微光顶边的宋式通栏容器（消除多层叠盒感）；四栏 KPI 统一对齐底部刻度轨并补齐主会话/子智能体费用占比条与内置/MCP/失败三段工具条；趋势图升级为全宽 `1080×134` 平滑单调三次贝塞尔曲线、圆角金柱与不与折线重叠的基线金菱形断点标记；多级树引导线与胶囊徽标光学高度全局校准。
 - **全量自动化测试扩充至 29 项**：`usage.test.mjs` 新增缓存断点归因、跨模型切换保护、路径隐私脱敏、趋势与昨日环比、Sparkline 与续航估算、多级子智能体家族账单归因、父链循环保护及多会话 `Set` 扫描单元测试。
 
 ## [1.8.1] - 2026-12-15

@@ -20,11 +20,11 @@
 
 **Zhiyun (知韫)** is a local-first, zero-dependency plugin for Antigravity Desktop. No API keys or external services required:
 
-- **Vibrant Titlebar Capsule & Live HUD**: Styled with an independent multi-tone obsidian-aurora palette; the titlebar pill distills live telemetry into a 5-color waveform, active elapsed timer (shown only while running), TTFT, and cache hit rate, opening a compact live HUD popover with session rollups, shimmer hit bar, reference cost, and expandable step micro-details.
-- **Context Window Ring**: Sits beside the send button with 80% amber and 95% red warnings; hover or click to inspect token usage across messages, tools, MCP, skills, rules, subagents, and remaining capacity.
-- **Cross-Session 3-Tier Usage Dashboard**: Organizes call history into a **Session → Turn → Step** tree with one-click collapse/expand, per-session pagination, theme-aware custom dropdown menus, and filtering across Today / 7 days / 30 days by conversation, model, tool errors, MCP calls, or file writes. Displays unified, column-aligned `Input / Think / Output` in `k` / `M` units (intentionally omitting misleading total token sums).
-- **Song-Aesthetic Theme Studio**: Three curated palettes and bespoke 16:9 architectural wallpapers (**Celadon**, **Autumn**, **Pine ink**) with an interactive **Home / Chat** preview, custom local wallpaper support, adjustable veil opacity, Remote SSH window sync, and one-click restore.
-- **Native Simplified Chinese Localization**: Localizes 3,200+ Antigravity UI strings on the fly in an isolated world while strictly skipping messages, code blocks, editors, and terminal output—switchable back to pure English (`Zhiyun` branding) anytime.
+- **Vibrant Titlebar Capsule & Live HUD**: Styled with an independent multi-tone obsidian-aurora palette; the titlebar pill distills live telemetry into a 5-color waveform, active elapsed timer (shown only while running), TTFT, and cache hit rate, opening a compact live HUD popover with session rollups, shimmer hit bar, **24px Aurora Sparkline (`TTFT / Hit` toggle)**, **live Subagent Family cost strip (with running pulse)**, **context remaining-turns pace banner (`/compact` nudge)**, and expandable step micro-details.
+- **Context Window Ring**: Sits beside the send button with 80% amber and 95% red warnings; hover or click to inspect token usage across messages, tools, MCP, skills, rules, subagents, free capacity, and **estimated remaining turns**.
+- **Song-Scroll Usage & Diagnostics Dashboard**: Unifies **balanced 4-column KPIs with yesterday deltas**, a **full-width smooth Bézier trend ribbon (hourly / 7d / 30d)**, a **3-column Cache Breakpoint Radar & Tool/MCP/File Hotspots panel**, and a **Session → Subagent / Turn → Step** tree with **Parent + Subagent Family Bill Attribution**. Filter by cache breaks, tool errors, MCP calls, or file writes, with column-aligned `Input / Think / Output` in `k` / `M` units (intentionally omitting misleading total token sums).
+- **Song-Aesthetic Theme Studio & Self-Healing Attachment**: Three curated palettes and bespoke 16:9 architectural wallpapers (**Celadon**, **Autumn**, **Pine ink**) with an interactive **Home / Chat** preview, custom local wallpaper support, adjustable veil opacity, self-healing desktop connection diagnostics, Remote SSH window sync, and one-click restore.
+- **Native Simplified Chinese Localization**: Localizes 3,250+ Antigravity UI strings on the fly in an isolated world while strictly skipping messages, code blocks, editors, and terminal output—switchable back to pure English (`Zhiyun` branding) anytime.
 
 ---
 
@@ -33,21 +33,21 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/dashboard-jade.webp" alt="Zhiyun Dashboard · Celadon Light" />
+      <img src="docs/dashboard-jade.webp" alt="Zhiyun Dashboard · Celadon Light (7-Day Trend & Family Tree)" />
       <br />
-      <sub><b>3-Tier Usage Dashboard (Session → Turn → Step) · Celadon (Light)</b></sub>
+      <sub><b>Song-Scroll Dashboard (7-Day Smooth Trend + Family Billing Tree) · Celadon (Light)</b></sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/dashboard-ink.webp" alt="Zhiyun Dashboard · Pine Ink Dark" />
+      <img src="docs/dashboard-ink.webp" alt="Zhiyun Dashboard · Pine Ink Dark (Yesterday Deltas & Diagnostics)" />
       <br />
-      <sub><b>3-Tier Usage Dashboard (Session → Turn → Step) · Pine ink (Dark)</b></sub>
+      <sub><b>Song-Scroll Dashboard (Yesterday Deltas + 3-Column Diagnostics &amp; Breakpoint Radar) · Pine ink (Dark)</b></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <img src="docs/live-hud.webp" alt="Zhiyun Live Titlebar Capsule and Vibrant HUD" />
       <br />
-      <sub><b>Vibrant Titlebar Live HUD</b>: Independent multi-tone obsidian-aurora glass, live waveform &amp; micro-details</sub>
+      <sub><b>Vibrant Titlebar Live HUD</b>: Independent obsidian-aurora glass, Aurora Sparkline, live Subagent strip &amp; context pace</sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/theme-studio.webp" alt="Antigravity Theme Studio Modal" />
@@ -134,23 +134,28 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 ## Feature Guide
 
 ### Vibrant Titlebar Capsule & Live HUD
-Polls the active conversation every second using an **independent multi-tone obsidian-aurora palette**. The compact titlebar capsule surfaces only the essentials: a 5-color animated waveform, an active elapsed timer (`Running Xs`, shown only while generating), latest TTFT, and cache hit rate (gracefully collapsing metrics on ultra-narrow windows). Clicking the capsule opens a lightweight live HUD popover featuring an animated top prism border, model pill, color-coded session `Input / Think / Output` totals, shimmer hit-rate bar, cumulative cost, and a compact activity stream tagged by turn and step—click any step to reveal a single-row colorful micro-detail (TTFT, duration, throughput, uncached input, and tool/MCP summary), with pagination and `Esc` / click-outside dismissal.
+Polls the active conversation every second using an **independent multi-tone obsidian-aurora palette**. The compact titlebar capsule surfaces only the essentials: a 5-color animated waveform, an active elapsed timer (`Running Xs`, shown only while generating), latest TTFT, and cache hit rate (gracefully collapsing metrics on ultra-narrow windows). Clicking the capsule opens a lightweight live HUD popover:
+- **Session Hero & Aurora Sparkline**: Animated prism top border, model pill, color-coded session `Input / Think / Output` totals, shimmer hit-rate bar, reference cost, and a **24px Aurora Sparkline** tracing the last 14 steps with one-click `TTFT / Hit` toggle and average readout.
+- **Live Subagent Family Strip & Context Pace**: Automatically displays a `.hero-family` strip whenever the active chat spawns subagents or swarms (pulsing green running indicator, active roles, incremental subagent cost, and combined family total), plus a context pressure banner (`Context XX% · ~N turns · Try /compact`) when remaining headroom tightens.
+- **Compact Activity Stream**: Tagged by turn and step—click any step to reveal a single-row colorful micro-detail (TTFT, duration, throughput, uncached input, and tool/MCP summary), with pagination and `Esc` / click-outside dismissal.
 
 ### Context Window Ring
-Appears next to the composer send button in active chats, shifting to amber at 80% and red at 95%. Hover to peek or click to pin a detailed breakdown across messages, system tools, MCP tools, skills, system prompt, rules, plugins, subagents, other overhead, and free capacity.
+Appears next to the composer send button in active chats, shifting to amber at 80% and red at 95%. Hover to peek or click to pin a detailed breakdown across messages, system tools, MCP tools, skills, system prompt, rules, plugins, subagents, other overhead, free capacity, and **estimated remaining turns** (computed from recent per-turn growth while ignoring `/compact` drops).
 
-### Cross-Session Usage Dashboard
+### Song-Scroll Usage & Diagnostics Dashboard
 Open **Zhiyun** from the Plugins sidebar (refreshes every 2 seconds while visible):
-- **Session → Turn → Step Tree**: Structured tree table with vertical guide lines, header collapse-all / expand-sessions toggle, per-session pagination with on-demand step loading, and consistent rollups and sorting across all three levels; includes one-click session focus funnels and nested responsive cards on narrow panes.
-- **Filter, Sort & Theme-Aware Dropdowns**: Scope to Today, 7 days, or 30 days; filter by conversation name, model (including effort level), tool errors, MCP-only calls, or file writes; sort by newest, oldest, costliest, or slowest—all powered by custom light/dark theme-aware dropdown menus.
-- **Unified Token Triad & Step Drawer**: Displays aligned `Input / Think / Output` in `k` / `M` units (hover for exact counts); expand any step to inspect its `Session / Turn / Step` breadcrumb, pricing source, uncached vs. cached input, TTFT, throughput, and tool/MCP/file activity.
-- **Independent Panel Skin & Language**: Switch panel colors independently or follow the app theme; toggle between Simplified Chinese and English with one click.
+- **Unified Song-Scroll Overview Folio & Balanced KPI Rails**: Top-mounted filter bar above one seamless hairline folio combining 4 baseline-aligned KPI columns (`Input / Think / Output` split rail, Cache Hit Rate with yesterday delta & one-click `N breaks` pill, Reference Cost with yesterday delta & Main-vs-Subagent cost rail, and Tool Calls with Built-in / MCP / Error 3-segment rail), the Trend Ribbon, and the Diagnostics panel.
+- **Full-Width Smooth Trend Ribbon**: Inline SVG Song-scroll chart (hourly for Today collapsed by default; daily auto-expanded for 7d / 30d) featuring rounded gold cost bars, a smooth monotone cubic Bézier cache hit-rate curve, non-overlapping baseline gold diamond breakpoint markers, and interactive hover/focus readouts.
+- **Cache Breakpoint Radar & 3-Column Diagnostics**: Detects sudden cache hit-rate drops and large cold starts on full session timelines before filters apply, classifying each break as **TTL Expiry**, **Compaction (`/compact`)**, **Model Switch**, **Prefix Change**, or **Cold Start**. Summarizes tool error hotspots, MCP service volume, and scrubbed hot files in a collapsible 3-column hairline drawer with one-click drill-down.
+- **Parent + Subagent Family Bill Attribution**: Reads `parent_conversation_id` (with cycle guards and multi-level ancestor rollups) to fold child subagents under their parent session for unified family sorting and pagination. Root sessions display a clickable `N subagents` badge and a collapsible `Subagents` rollup row (with cost share % and role breakdown) alongside centered L1–L4 vertical guide lines; the Session dropdown groups children cleanly under their parent so you can focus an entire family or isolate one subagent.
+- **Filter, Sort, Step Drawer & Independent Skin**: Scope to Today, 7 days, or 30 days; filter by conversation, model, scope (All / Cache Breaks / Tool Errors / MCP Only / File Writes), and sort (Newest / Oldest / Costliest / Slowest) via theme-aware custom dropdowns. Expand any step for its breadcrumb, cache-break banner, pricing provenance, TTFT, throughput, and tool/MCP/file activity. Switch panel skin or Simplified Chinese / English independently in the top toolbar.
 
-### App Theme Studio
+### App Theme Studio & Self-Healing Attachment
 Click **App theme** in the top-right toolbar:
 1. Pick **Celadon · Morning mist**, **Autumn · Golden haze**, or **Pine ink · Moonlit lake**, and switch the live miniature window between **Home** and **Chat** views.
 2. Choose **Theme** wallpaper, **Solid**, or upload a **Custom** local JPG/PNG/WebP image (copied to `wallpaper.webp` in the plugin data directory; your original file is untouched) and tune opacity live.
 3. Click **Apply to Antigravity** to apply both native palette seeds and main-window wallpaper CSS, or **Restore original** to revert cleanly.
+4. The header badge displays live desktop connection state (**Connected / Connecting / Disconnected**) with a hover tooltip showing the active CDP port, attached window count, and self-heal / reconnect counts; Zhiyun automatically recovers if Antigravity redraws or switches debugging ports.
 
 ### Simplified Chinese Desktop Localization
 Runs locally via [zh-cn.mjs](zh-cn.mjs) inside an isolated browser world with 3,250+ localized strings, translating navigation, chat actions, thinking durations, settings, plugins, and automations while protecting user messages, markdown content, code blocks, editors, and terminals. Switching to **English** restores every touched DOM node cleanly and switches all branding and metadata to pure English (`Zhiyun`).
@@ -161,9 +166,9 @@ Runs locally via [zh-cn.mjs](zh-cn.mjs) inside an isolated browser world with 3,
 
 - **Token Accounting**: Always presented as `Input / Think / Output` without summing a total token figure. `Input` combines uncached input and cache reads; when thinking tokens are reported separately, `Output` counts response tokens only (`—` when thinking isn't split in the log). **Cache hit rate** is `cacheRead / totalInput`, summed before dividing across multiple calls.
 - **Local-Only Privacy**: **Zero external network requests**:
-  - Reads `~/.gemini/antigravity/conversation_summaries.db` (read-only) for chat titles and subagent parent links.
-  - Reads `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript_full.jsonl` (falling back to `transcript.jsonl`), and merges settled costs from `~/.gemini/antigravity/pricing_ledger_v1.json` when present and token counts match exactly.
-  - Only aggregated numbers and scrubbed basenames cross the MCP UI boundary—**no prompts, assistant prose, command arguments, absolute paths, or credentials**.
+  - Reads `~/.gemini/antigravity/conversation_summaries.db` (read-only, stat-cached) for chat titles, subagent roles, and `parent_conversation_id` links.
+  - Reads `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript_full.jsonl` (falling back to `transcript.jsonl`, with time-window pruning and bounded LRU caching), and merges settled costs from `~/.gemini/antigravity/pricing_ledger_v1.json` when present and token counts match exactly.
+  - Only aggregated numbers and scrubbed basenames cross the MCP UI boundary, diagnostics insights, subagent rollups, and `--diagnose` output—**no prompts, assistant prose, command arguments, absolute paths, or credentials**.
   - Theme updates write `~/.gemini/config/config.json` atomically (`0o600`) with concurrent-edit detection and automatic rollback on failure.
 - **Reference Costs**: Prefers local ledger figures; otherwise estimates from standard published API rates (prefixed with `~`). `-tiered` variants map to their base model rate, and model-less `CHECKPOINT` compaction steps inherit the preceding call's model in the same session. Always verify actual billing with your provider.
 
@@ -181,7 +186,13 @@ Built-in rates sourced from [Google Gemini](https://aistudio.google.com/docs/pri
 ## Upgrading & Troubleshooting
 
 - **Titlebar, ring, wallpapers, or Chinese UI disappeared after an Antigravity auto-update?**  
-  An in-place app restart may drop the `--remote-debugging-port=0` launch flag. Quit completely (`⌘Q`) and relaunch using the command in Quick Start.
+  An in-place app restart may drop the `--remote-debugging-port=0` launch flag. Quit completely (`⌘Q`) and relaunch using the command in Quick Start. For ordinary UI redraws or debugging-port changes, Zhiyun self-heals and reattaches automatically within seconds.
+- **How do I diagnose local log, Hub, or desktop CDP connection status?**  
+  Run the built-in read-only, privacy-scrubbed diagnostic command:
+  ```sh
+  node ~/.gemini/config/plugins/agy-tools/server.mjs --diagnose
+  ```
+  Or hover over the connection badge inside **App theme** to inspect active CDP port, attached windows, and self-heal counters.
 - **How do I enable all features (including titlebar telemetry & capacity ring) in Antigravity Remote SSH windows?**  
   1. With Zhiyun installed locally and Antigravity launched with `--remote-debugging-port=0`, **Chinese UI, wallpapers, and Song-style CSS** sync automatically to SSH windows.
   2. To also display the **titlebar live telemetry strip and composer capacity ring** in SSH windows (with Zhiyun installed on both local and remote hosts), enable the opt-in loopback telemetry bridge (off by default, `127.0.0.1`-only, protected by a 256-bit Bearer token):
@@ -200,13 +211,13 @@ Pure ESM, zero external dependencies, split strictly by responsibility:
 
 | File | Responsibility |
 | --- | --- |
-| `server.mjs` | MCP JSON-RPC server, atomic theme config read/write, main-window CSS generation & optional Remote SSH loopback telemetry bridge |
-| `usage.mjs` | Local JSONL/ledger/SQLite parsing, `Session → Turn → Step` 3-tier aggregation & pagination, single-session fast scan, pricing & token metrics |
-| `dashboard.html` | Single-file 3-tier cross-session usage dashboard, custom themed dropdowns & Theme Studio modal (strict-CSP safe) |
-| `zh-cn.mjs` | 3,250+ phrase Simplified Chinese dictionary & DOM MutationObserver translator (zero Node deps) |
-| `widgets.mjs` | Compact vibrant titlebar capsule, live HUD popover & context window ring (zero Node deps) |
-| `desktop.mjs` | Localhost CDP discovery (local & SSH-forwarded windows), isolated-world injection & WebSocket bridge |
-| `usage.test.mjs` | `node:test` suite for pricing, 3-tier tree rollups, token splitting, config rollback & UI sync invariants |
+| `server.mjs` | MCP JSON-RPC server (with breakpoint/family insights), `--diagnose` checks, atomic theme config read/write, main-window CSS generation & optional Remote SSH loopback telemetry bridge |
+| `usage.mjs` | Local JSONL/ledger/SQLite parsing, Cache Breakpoint Radar & hotspots, trend/yesterday deltas, sparkline & context pace estimation, Parent+Subagent family billing, multi-tier tree pagination & bounded LRU/cooldown caches |
+| `dashboard.html` | Single-file Song-scroll usage dashboard (balanced KPI rails, smooth trend SVG, 3-column diagnostics, family tree, custom themed dropdowns & Theme Studio; strict-CSP safe) |
+| `zh-cn.mjs` | 3,250+ phrase Simplified Chinese dictionary, DOM MutationObserver translator & health probe (zero Node deps) |
+| `widgets.mjs` | Compact vibrant titlebar capsule, live HUD popover (with Aurora Sparkline, Subagent family strip & context pace banner) & context window ring (zero Node deps) |
+| `desktop.mjs` | Localhost CDP hot discovery (local & SSH-forwarded windows), serialized convergence state machine, deferred window promotion, isolated-world injection & DOM self-healing bridge |
+| `usage.test.mjs` | 29-case `node:test` suite covering pricing, cache breaks, trend/deltas, family attribution, desktop self-healing, config rollback & UI sync invariants |
 
 Run checks and tests locally:
 
