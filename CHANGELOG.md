@@ -3,6 +3,18 @@
 All notable changes to **Zhiyun (知韫)** are documented in this file.  
 本项目采用 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 风格记录主要版本变更。
 
+## [1.8.1] - 2026-12-15
+
+### Added / 新增
+- **结构化桌面连接诊断**（Structured Desktop Diagnostics）：`node server.mjs --diagnose` 现补充 `desktop` 字段（检测 `DevToolsActivePort` 状态、CDP 可达性、本地 Hub 端口与挂载目标统计，全程不含隐私路径或会话内容）；`viewSettings` 透出 `desktopStatus`，看板设置页新增「主窗口连接中 / Connecting」状态与含端口、窗口数及自愈/重连计数的悬停诊断提示。
+
+### Changed / 优化与调整
+- **桌面挂载韧性与 DOM 自动自愈**（Desktop Attachment Resilience & Self-Healing）：重构 `desktop.mjs`，支持 `DevToolsActivePort` 变更自动切换并清理旧端口连接、主动回收 `/json/list` 消失目标、为 WebSocket 握手与 CDP 请求增加超时兜底；移除启动期探针永久拉黑上限并支持延迟就绪窗口的 `promoteLocalHub()` 原地热晋升；统一复用 `usage.mjs` 的 `discoverDaemonClients()` 发现本地 Hub 端口；将 `apply()` 改为 `desired` vs `applied` 串行收敛并校验全部注入脚本返回值，配合 `checkHealth()` 与 `window.guanlanChinese.alive()` 实现宿主重绘或升级后的 DOM/上下文自动自愈。
+- **高频刷新性能优化与长跑内存管控**（Refresh Speedup & Bounded Caches）：`usage.mjs` 新增 `createHubIndex()` 对失效历史 `hub_*.json` 端口实施渐进冷却退避（`15s → 30s → 60s → 120s`，新 `csrfToken` 立即跳过冷却）并缓存 daemon JSON 解析结果；`scan()` 按请求时间窗对陈旧会话文件做 `mtime` 剪枝（保留账本引用会话完整性）并为 `files` 缓存增加 96 文件 LRU 上限；`sessionNames()` 增加基于 `.db` / `.db-wal` 状态戳的 SQLite 查询缓存。
+
+### Fixed / 修复
+- **跨平台路径与全量单元测试全绿（25/25）**：`appDataDir()` 按目标 `platform` 显式区分 `path.win32` 与 `path.posix`；`configure()` 原子回滚测试改用跨平台临时路径目录占位验证，消除 Windows 下的 POSIX 权限与路径分隔符差异，并补充 6 组覆盖桌面连接状态机、自愈、死端口退避与日志剪枝缓存的单元测试。
+
 ## [1.8.0] - 2026-12-15
 
 ### Added / 新增

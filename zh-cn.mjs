@@ -3832,7 +3832,9 @@ export function localizeDesktop(enabled) {
       }
     }
   }
+  let observedBody = null
   function start() {
+    observedBody = document.body
     document.documentElement.lang = 'zh-CN'
     walk(document.body)
     observeRoot(document.body)
@@ -3840,7 +3842,9 @@ export function localizeDesktop(enabled) {
   window.guanlanChinese = {
     model,
     translate,
+    alive: () => Boolean(document.body && observedBody === document.body),
     stop() {
+      observedBody = null
       document.removeEventListener('DOMContentLoaded', start)
       observer.disconnect()
       if (document.documentElement.lang === 'zh-CN') document.documentElement.lang = oldLang

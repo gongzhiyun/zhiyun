@@ -7,6 +7,12 @@ const root = join(homedir(), '.gemini', 'antigravity')
 const brain = join(root, 'brain')
 const ledger = join(root, 'pricing_ledger_v1.json')
 const files = new Map()
+const MAX_CACHED_FILES = 96
+const MTIME_SKEW_MS = 60_000
+const PROVISIONAL_MARGIN_MS = 86_400_000
+const daemonFileCache = new Map()
+const MAX_DAEMON_CACHE = 256
+const hubDeadBackoffMs = [15_000, 30_000, 60_000, 120_000]
 const daemon = join(root, 'daemon')
 const defaultDaemonDirs = [
   daemon,
@@ -127,25 +133,40 @@ export function discoverDaemonClients(env = process.env, dirs = defaultDaemonDir
         const full = join(dir, file)
         try {
           const st = statSync(full, { throwIfNoEntry: false })
-          if (st?.isFile()) candidates.push({ full, file, mtime: st.mtimeMs })
+          if (st?.isFile()) candidates.push({ full, file, mtime: st.mtimeMs, size: st.size })
         } catch {}
       }
     } catch {}
   }
   candidates.sort((a, b) => b.mtime - a.mtime)
-  for (const { full, file } of candidates) {
+  for (const { full, file, mtime, size } of candidates) {
     try {
-      const obj = JSON.parse(readFileSync(full, 'utf8'))
-      if (!obj || typeof obj !== 'object') continue
-      const csrfToken = obj.csrfToken ?? obj.csrf_token
-      if (typeof csrfToken !== 'string' || !csrfToken) continue
-      const directPort = obj.httpPort ?? obj.http_port ?? obj.port ?? obj.listenPort
-      if (directPort != null && /^\d{1,5}$/.test(String(directPort))) {
-        push('127.0.0.1', String(directPort), csrfToken, file)
-        continue
+      let parsed = daemonFileCache.get(full)
+      if (!parsed || parsed.mtime !== mtime || parsed.size !== size) {
+        let entry = null
+        try {
+          const obj = JSON.parse(readFileSync(full, 'utf8'))
+          if (obj && typeof obj === 'object') {
+            const csrfToken = obj.csrfToken ?? obj.csrf_token
+            if (typeof csrfToken === 'string' && csrfToken) {
+              const directPort = obj.httpPort ?? obj.http_port ?? obj.port ?? obj.listenPort
+              if (directPort != null && /^\d{1,5}$/.test(String(directPort))) {
+                entry = { host: '127.0.0.1', port: String(directPort), csrfToken }
+              } else {
+                const addr = parseLoopbackAddress(obj.httpAddress ?? obj.http_address ?? obj.address ?? obj.url)
+                if (addr) entry = { host: addr.host, port: addr.port, csrfToken }
+              }
+            }
+          }
+        } catch {}
+        parsed = { mtime, size, entry }
+        daemonFileCache.delete(full)
+        daemonFileCache.set(full, parsed)
+        if (daemonFileCache.size > MAX_DAEMON_CACHE) {
+          daemonFileCache.delete(daemonFileCache.keys().next().value)
+        }
       }
-      const addr = parseLoopbackAddress(obj.httpAddress ?? obj.http_address ?? obj.address ?? obj.url)
-      if (addr) push(addr.host, addr.port, csrfToken, file)
+      if (parsed.entry) push(parsed.entry.host, parsed.entry.port, parsed.entry.csrfToken, file)
     } catch {}
   }
   return list
@@ -251,7 +272,7 @@ export async function conversationUsage(session, port = '') {
     } else {
       let index = await hubIndex()
       let found = index.sessions.get(session)
-      if (!found && Date.now() - hubIndexCache.at > 800) {
+      if (!found && Date.now() - hubIndex.lastAt > 800) {
         index = await hubIndex(true)
         found = index.sessions.get(session)
       }
@@ -292,28 +313,65 @@ export async function conversationUsage(session, port = '') {
   }
 }
 
-let hubIndexCache = { at: 0, until: 0, sessions: new Map(), liveClients: [] }
-async function hubIndex(force = false) {
-  if (!force && Date.now() < hubIndexCache.until) return hubIndexCache
-  const sessions = new Map()
-  const liveClients = []
-  try {
-    const clients = discoverDaemonClients()
-    await Promise.all(clients.map(async client => {
-      try {
-        const call = makeHubCall(client, 2000)
-        const { trajectorySummaries } = await call('GetAllCascadeTrajectories', {})
-        liveClients.push(client)
-        for (const [id, summary] of Object.entries(trajectorySummaries || {})) {
-          if (summary?.stepCount) sessions.set(id, { client, port: client.port, stamp: summary.stepCount + '/' + summary.lastModifiedTime })
+export function createHubIndex({
+  discoverFn = discoverDaemonClients,
+  callFactory = client => makeHubCall(client, 2000),
+  cacheTtlMs = 3000,
+  backoffMs = hubDeadBackoffMs,
+  now = () => Date.now()
+} = {}) {
+  let cache = { at: 0, until: 0, sessions: new Map(), liveClients: [] }
+  const dead = new Map()
+  async function query(force = false, { bypassCooldown = false } = {}) {
+    const ts = now()
+    if (!force && ts < cache.until) return cache
+    const sessions = new Map()
+    const liveClients = []
+    try {
+      const clients = discoverFn()
+      const seenKeys = new Set()
+      const liveKeySet = new Set(cache.liveClients.map(c => `${c.host}:${c.port}:${c.csrfToken}`))
+      const toProbe = []
+      for (const client of clients) {
+        const key = `${client.host}:${client.port}:${client.csrfToken}`
+        seenKeys.add(key)
+        const deadState = dead.get(key)
+        if (!bypassCooldown && deadState && ts < deadState.until) continue
+        toProbe.push({ client, key, wasLive: liveKeySet.has(key) })
+      }
+      for (const key of dead.keys()) {
+        if (!seenKeys.has(key)) dead.delete(key)
+      }
+      toProbe.sort((a, b) => Number(b.wasLive) - Number(a.wasLive))
+      await Promise.all(toProbe.map(async ({ client, key }) => {
+        try {
+          const call = callFactory(client)
+          const { trajectorySummaries } = await call('GetAllCascadeTrajectories', {})
+          dead.delete(key)
+          liveClients.push(client)
+          for (const [id, summary] of Object.entries(trajectorySummaries || {})) {
+            if (summary?.stepCount) {
+              sessions.set(id, { client, port: client.port, stamp: summary.stepCount + '/' + summary.lastModifiedTime })
+            }
+          }
+        } catch {
+          const prev = dead.get(key)
+          const tries = prev ? prev.tries + 1 : 1
+          const delay = backoffMs[Math.min(tries - 1, backoffMs.length - 1)]
+          dead.set(key, { tries, until: now() + delay })
         }
-      } catch {}
-    }))
-  } catch {}
-  const now = Date.now()
-  hubIndexCache = { at: now, until: now + 2000, sessions, liveClients }
-  return hubIndexCache
+      }))
+    } catch {}
+    const finished = now()
+    cache = { at: finished, until: finished + cacheTtlMs, sessions, liveClients }
+    return cache
+  }
+  return Object.defineProperties(query, {
+    lastAt: { get: () => cache.at },
+    deadCount: { get: () => dead.size }
+  })
 }
+const hubIndex = createHubIndex()
 
 async function hydrateSessions(sessionIds) {
   const index = await hubIndex()
@@ -344,7 +402,7 @@ export async function diagnoseUsage() {
     }
   })
   const clients = discoverDaemonClients()
-  const index = await hubIndex(true)
+  const index = await hubIndex(true, { bypassCooldown: true })
   const report = await usageAsync({ days: 1 })
   return {
     platform: process.platform,
@@ -474,45 +532,65 @@ function parseLedger(text) {
   return { rows }
 }
 
-function transcriptFile(id) {
-  const logs = join(brain, id, '.system_generated', 'logs')
+function transcriptFile(id, brainDir = brain) {
+  const logs = join(brainDir, id, '.system_generated', 'logs')
   const full = join(logs, 'transcript_full.jsonl')
   return statSync(full, { throwIfNoEntry: false }) ? full : join(logs, 'transcript.jsonl')
 }
 
-function scan(since, session = '') {
-  const sources = new Map([[ledger, parseLedger]])
+function touchCache(cache, key, value) {
+  cache.delete(key)
+  cache.set(key, value)
+}
+
+function scan(since, session = '', {
+  ledgerPath = ledger,
+  brainDir = brain,
+  fileCache = files,
+  maxCachedFiles = MAX_CACHED_FILES,
+  readFile = readFileSync
+} = {}) {
+  const sources = [[ledgerPath, parseLedger, '']]
   const liveSessions = session ? null : new Set()
   if (session) {
-    sources.set(transcriptFile(session), text => parseTranscript(text, session))
-  } else if (statSync(brain, { throwIfNoEntry: false })) {
-    for (const dir of readdirSync(brain, { withFileTypes: true })) {
+    sources.push([transcriptFile(session, brainDir), text => parseTranscript(text, session), session])
+  } else if (statSync(brainDir, { throwIfNoEntry: false })) {
+    for (const dir of readdirSync(brainDir, { withFileTypes: true })) {
       if (!dir.isDirectory()) continue
       liveSessions.add(dir.name)
-      sources.set(transcriptFile(dir.name), text => parseTranscript(text, dir.name))
+      sources.push([transcriptFile(dir.name, brainDir), text => parseTranscript(text, dir.name), dir.name])
     }
   }
 
   let partial = false
   let hasSource = false
   const calls = new Map()
+  const ledgerActiveSessions = new Set()
   if (!session) {
-    for (const file of files.keys()) {
-      if (!sources.has(file)) files.delete(file)
+    const validFiles = new Set(sources.map(([file]) => file))
+    for (const file of fileCache.keys()) {
+      if (!validFiles.has(file)) fileCache.delete(file)
     }
   }
-  for (const [file, parse] of sources) {
-    let cached = files.get(file)
+  for (const [file, parse, sid] of sources) {
+    const isLedger = file === ledgerPath
+    let cached = fileCache.get(file)
     try {
       const stat = statSync(file, { throwIfNoEntry: false })
       if (!stat) {
-        files.delete(file)
+        fileCache.delete(file)
         continue
       }
       hasSource = true
+      // Skip reading old inactive transcripts outside the requested time window unless referenced by today's ledger.
+      if (!isLedger && since > 0 && stat.mtimeMs + MTIME_SKEW_MS < since && !ledgerActiveSessions.has(sid)) {
+        continue
+      }
       if (cached?.mtime !== stat.mtimeMs || cached.size !== stat.size) {
-        cached = { ...parse(readFileSync(file, 'utf8')), mtime: stat.mtimeMs, size: stat.size }
-        files.set(file, cached)
+        cached = { ...parse(readFile(file, 'utf8')), mtime: stat.mtimeMs, size: stat.size }
+        touchCache(fileCache, file, cached)
+      } else {
+        touchCache(fileCache, file, cached)
       }
     } catch {
       // Reuse the last good snapshot during an in-progress rewrite.
@@ -529,6 +607,14 @@ function scan(since, session = '') {
       }
       liveSessions?.add(row.session)
       const key = row.session + '#' + row.step
+      if (since > 0) {
+        if (isLedger) {
+          if (row.at + PROVISIONAL_MARGIN_MS < since) continue
+          if (row.at >= since) ledgerActiveSessions.add(row.session)
+        } else if (row.at < since && !calls.has(key)) {
+          continue
+        }
+      }
       const entry = calls.get(key)
       // Prefer native timing and counts. Only attach ledger figures for the same usage.
       if (entry && row.events && row.input === entry.input && row.cache === entry.cache && row.output === entry.output) {
@@ -536,7 +622,14 @@ function scan(since, session = '') {
       } else calls.set(key, row)
     }
   }
-  if (liveSessions && hasSource && !partial) {
+  if (fileCache.size > maxCachedFiles) {
+    for (const key of fileCache.keys()) {
+      if (fileCache.size <= maxCachedFiles) break
+      if (key === ledgerPath) continue
+      fileCache.delete(key)
+    }
+  }
+  if (fileCache === files && liveSessions && hasSource && !partial) {
     for (const id of hydratedOffset.keys()) if (!liveSessions.has(id)) hydratedOffset.delete(id)
     for (const id of hydratedStamp.keys()) if (!liveSessions.has(id)) hydratedStamp.delete(id)
     for (const key of timings.keys()) if (!liveSessions.has(key.slice(0, key.indexOf('#')))) timings.delete(key)
@@ -576,20 +669,30 @@ function add(bucket, row) {
 }
 
 // The native sidebar title can be renamed without a new model call.
+let namesCache = { stamp: '', at: 0, map: new Map() }
 function sessionNames() {
+  const dbPath = join(root, 'conversation_summaries.db')
+  const s1 = statSync(dbPath, { throwIfNoEntry: false })
+  if (!s1) return new Map()
+  const s2 = statSync(dbPath + '-wal', { throwIfNoEntry: false })
+  const stamp = `${s1.mtimeMs}:${s1.size}|${s2 ? s2.mtimeMs + ':' + s2.size : ''}`
+  const now = Date.now()
+  if (namesCache.stamp === stamp && now - namesCache.at < 30000) return namesCache.map
   let db
   try {
-    db = new DatabaseSync(join(root, 'conversation_summaries.db'), { readOnly: true })
+    db = new DatabaseSync(dbPath, { readOnly: true })
     const rows = db.prepare(`
       SELECT chat.conversation_id AS id, trim(chat.title) AS title,
              chat.agent_name AS agent, trim(parent.title) AS parent
       FROM conversation_summaries chat
       LEFT JOIN conversation_summaries parent ON parent.conversation_id = chat.parent_conversation_id
     `).all()
-    return new Map(rows.map(({ id, title, agent, parent }) => [id, { title, agent, parent }]))
+    const map = new Map(rows.map(({ id, title, agent, parent }) => [id, { title, agent, parent }]))
+    namesCache = { stamp, at: now, map }
+    return map
   } catch {
     // The host may still be creating or migrating its conversation index.
-    return new Map()
+    return namesCache.map
   } finally {
     db?.close()
   }

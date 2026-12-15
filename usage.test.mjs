@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import {
+  createHubIndex,
   discoverDaemonClients,
   displayModel,
   fmtTok,
@@ -20,7 +21,18 @@ import {
 import { accents, addRemote, configure, disableBridge, initBridge, preferences, startBridge, themes, windowTheme } from './server.mjs'
 import { localizeDesktop } from './zh-cn.mjs'
 import { installMeter } from './widgets.mjs'
-import { appDataDir, desktopAppearance, fetchRemoteUsage, installTheme, parseLoopbackOrigin, verifyHub } from './desktop.mjs'
+import {
+  appDataDir,
+  checkHealth,
+  desktopAppearance,
+  diagnoseDesktop,
+  discoverLocalHubPorts,
+  fetchRemoteUsage,
+  installTheme,
+  parseLoopbackOrigin,
+  readDevToolsPort,
+  verifyHub
+} from './desktop.mjs'
 
 test('normalizes -tiered models and prices them with standard rates', () => {
   assert.equal(modelKeyOf('gemini-4-hydrogen-tiered-high'), 'gemini-4-hydrogen')
@@ -218,8 +230,7 @@ test('configure applies light/dark themes, validates WebP, and restores original
   }
 })
 
-test('configure rolls back preferences.json if writing config.json fails', t => {
-  if (process.getuid?.() === 0) return t.skip('root bypasses 0o500 directory permissions')
+test('configure rolls back preferences.json if writing config.json fails', () => {
   const { configDir, paths, cleanup } = tempPaths()
   try {
     mkdirSync(configDir, { recursive: true })
@@ -227,8 +238,8 @@ test('configure rolls back preferences.json if writing config.json fails', t => 
     writeFileSync(paths.configPath, JSON.stringify({ userSettings: { themeMode: 'THEME_MODE_LIGHT' } }))
     const prior = JSON.stringify({ theme: 'jade', lang: 'en' }, null, 2) + '\n'
     writeFileSync(paths.prefsPath, prior)
-    // Only configDir is read-only: backup write to prefsPath succeeds, config.json write fails and must roll back.
-    chmodSync(configDir, 0o500)
+    // Block config.json's atomic temp write cross-platform (Windows, POSIX, and root) with a directory at the temp path.
+    mkdirSync(paths.configPath + '.' + process.pid + '.tmp')
     assert.throws(() => configure({ action: 'apply', value: 'ink', background: 'preset', opacity: 95 }, paths))
     assert.equal(readFileSync(paths.prefsPath, 'utf8'), prior)
 
@@ -492,9 +503,9 @@ test('desktop SSH discovery parses loopback origins, verifies Hub DOM read-only,
   assert.equal(parseLoopbackOrigin('http://127.0.0.1/no-port'), null)
   assert.equal(parseLoopbackOrigin('devtools://devtools/bundled/inspector.html'), null)
 
-  assert.ok(appDataDir('darwin', {}, '/Users/u').endsWith('/Library/Application Support/Antigravity'))
-  assert.ok(appDataDir('win32', { APPDATA: '/win/roaming' }, '/u').endsWith('/win/roaming/Antigravity'))
-  assert.ok(appDataDir('linux', { XDG_CONFIG_HOME: '/cfg' }, '/u').endsWith('/cfg/Antigravity'))
+  assert.equal(appDataDir('darwin', {}, '/Users/u'), '/Users/u/Library/Application Support/Antigravity')
+  assert.equal(appDataDir('win32', { APPDATA: 'C:\\win\\roaming' }, 'C:\\u'), 'C:\\win\\roaming\\Antigravity')
+  assert.equal(appDataDir('linux', { XDG_CONFIG_HOME: '/cfg' }, '/u'), '/cfg/Antigravity')
 
   function makeEnv({ hasAgyAttr = false, hasShell = false, top = true } = {}) {
     const attrs = new Map(hasAgyAttr ? [['data-agy-theme', 'dark']] : [])
@@ -852,4 +863,507 @@ test('pageLiveUsage computes full-session summary and per-turn totals across pag
   const page1 = pageLiveUsage({ title: 'Demo', busy: false, started: 1700000010000, capacity: null, entries }, 1, 3)
   assert.deepEqual(Object.keys(page1.turnTotals), ['1'])
   assert.equal(page1.turnTotals['1'].count, 3)
+})
+
+test('checkHealth, discoverLocalHubPorts, readDevToolsPort, and diagnoseDesktop verify desktop readiness', async () => {
+  // 1. checkHealth detects missing style, theme attribute, zh-CN alive(), or meter
+  const makePage = ({ style = true, sheet = true, themeAttr = true, zh = true, zhAlive = true, meter = true } = {}) => {
+    const styleEl = style ? { id: 'guanlan-window-theme', sheet: sheet ? {} : null } : null
+    const doc = {
+      head: {},
+      body: { hasAttribute: k => k === 'data-zhiyun-theme' && themeAttr },
+      getElementById: id => (id === 'guanlan-window-theme' ? styleEl : null)
+    }
+    const win = {
+      guanlanChinese: zh ? { alive: () => zhAlive } : undefined,
+      zhiyunMeter: meter ? {} : undefined
+    }
+    return { window: win, document: doc }
+  }
+  const runCheck = (expected, opts) => runInNewContext(
+    '(' + checkHealth.toString() + ')(' + JSON.stringify(expected) + ')',
+    makePage(opts)
+  )
+  const fullReq = { needTheme: true, needLang: true, needMeter: true }
+  assert.equal(runCheck(fullReq), true)
+  assert.equal(runCheck(fullReq, { style: false }), false)
+  assert.equal(runCheck(fullReq, { sheet: false }), false)
+  assert.equal(runCheck(fullReq, { themeAttr: false }), false)
+  assert.equal(runCheck(fullReq, { zh: false }), false)
+  assert.equal(runCheck(fullReq, { zhAlive: false }), false)
+  assert.equal(runCheck(fullReq, { meter: false }), false)
+  assert.equal(runCheck({ needTheme: false, needLang: false, needMeter: false }, { style: false, zh: false, meter: false }), true)
+
+  // 2. discoverLocalHubPorts merges daemon clients and legacy hub_<port>.json
+  const dir = mkdtempSync(join(tmpdir(), 'agy-desktop-diag-'))
+  try {
+    writeFileSync(join(dir, 'hub_5501.json'), '{}')
+    const ports = discoverLocalHubPorts([{ port: '5387' }, { port: '6002' }], dir)
+    assert.deepEqual([...ports].sort(), ['5387', '5501', '6002'])
+
+    // 3. readDevToolsPort parses missing, invalid, and valid files
+    assert.deepEqual(readDevToolsPort(dir), { status: 'missing', port: null })
+    writeFileSync(join(dir, 'DevToolsActivePort'), 'not-a-port\n')
+    assert.deepEqual(readDevToolsPort(dir), { status: 'invalid', port: null })
+    writeFileSync(join(dir, 'DevToolsActivePort'), '9222\n/devtools/browser/abc\n')
+    assert.deepEqual(readDevToolsPort(dir), { status: 'ok', port: '9222' })
+
+    // 4. diagnoseDesktop reports missing port, unreachable CDP, no hub window, and ok targets
+    const dMissing = await diagnoseDesktop({
+      readPort: () => ({ status: 'missing', port: null }),
+      discoverPorts: () => new Set(['5387'])
+    })
+    assert.equal(dMissing.hint, 'devtools_port_missing')
+    assert.equal(dMissing.cdpReachable, false)
+
+    const dUnreach = await diagnoseDesktop({
+      readPort: () => ({ status: 'ok', port: '9222' }),
+      discoverPorts: () => new Set(['5387']),
+      fetchFn: async () => { throw new Error('ECONNREFUSED') }
+    })
+    assert.equal(dUnreach.hint, 'cdp_unreachable')
+    assert.equal(dUnreach.devToolsPort, '9222')
+
+    const dOk = await diagnoseDesktop({
+      readPort: () => ({ status: 'ok', port: '9222' }),
+      discoverPorts: () => new Set(['5387']),
+      fetchFn: async () => ({
+        ok: true,
+        json: async () => [
+          { type: 'page', id: 'aaa1', url: 'http://127.0.0.1:5387/c/123' },
+          { type: 'page', id: 'bbb2', url: 'http://127.0.0.1:41234/' },
+          { type: 'page', id: 'ccc3', url: 'https://example.com/' },
+          { type: 'background_page', id: 'ddd4', url: 'http://127.0.0.1:5387/' }
+        ]
+      })
+    })
+    assert.equal(dOk.hint, 'ok')
+    assert.equal(dOk.cdpReachable, true)
+    assert.equal(dOk.pageTargets, 3)
+    assert.equal(dOk.loopbackTargets, 2)
+    assert.equal(dOk.localHubTargets, 1)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+async function waitFor(predicate, timeoutMs = 1500) {
+  const start = Date.now()
+  while (Date.now() - start < timeoutMs) {
+    if (predicate()) return true
+    await new Promise(r => setTimeout(r, 15))
+  }
+  return predicate()
+}
+
+test('desktopAppearance recovers from handshake timeout, port change, vanished targets, and CDP context loss', async () => {
+  let currentPort = '9222'
+  let targets = [{ type: 'page', id: 'aa01', url: 'http://127.0.0.1:5387/c/1' }]
+  let hangFirstConnect = true
+  let failNextHealthWithError = false
+  const sockets = []
+
+  class FakeWebSocket {
+    static OPEN = 1
+    static CLOSED = 3
+    constructor(url) {
+      this.url = url
+      this.readyState = 0
+      this.closed = false
+      sockets.push(this)
+      if (hangFirstConnect) {
+        hangFirstConnect = false
+        return // Simulate hanging WS handshake that never fires onopen
+      }
+      queueMicrotask(() => {
+        if (this.closed) return
+        this.readyState = FakeWebSocket.OPEN
+        this.onopen?.()
+      })
+    }
+    send(raw) {
+      const msg = JSON.parse(raw)
+      queueMicrotask(() => {
+        if (this.closed) return
+        if (msg.method === 'Page.getFrameTree') {
+          const target = targets.find(t => this.url.endsWith('/' + t.id))
+          this.onmessage?.({ data: JSON.stringify({ id: msg.id, result: { frameTree: { frame: { id: 'f1', url: target?.url || 'http://127.0.0.1:5387/' } } } }) })
+        } else if (msg.method === 'Page.createIsolatedWorld') {
+          this.onmessage?.({ data: JSON.stringify({ id: msg.id, result: { executionContextId: 42 } }) })
+        } else if (msg.method === 'Runtime.evaluate') {
+          const expr = msg.params.expression
+          if (expr.includes('window.zhiyunMeter?.state()')) {
+            this.onmessage?.({ data: JSON.stringify({ id: msg.id, result: { result: { value: ['', 0] } } }) })
+          } else if (expr.includes('needTheme')) {
+            if (failNextHealthWithError) {
+              failNextHealthWithError = false
+              this.onmessage?.({ data: JSON.stringify({ id: msg.id, error: { code: -32000, message: 'Cannot find context' } }) })
+            } else {
+              this.onmessage?.({ data: JSON.stringify({ id: msg.id, result: { result: { value: true } } }) })
+            }
+          } else {
+            this.onmessage?.({ data: JSON.stringify({ id: msg.id, result: { result: { value: true } } }) })
+          }
+        }
+      })
+    }
+    close() {
+      if (this.closed) return
+      this.closed = true
+      this.readyState = FakeWebSocket.CLOSED
+      queueMicrotask(() => this.onclose?.())
+    }
+  }
+
+  const ctl = desktopAppearance({ lang: 'zh', css: 'body{}', remotes: [] }, {
+    readPort: () => ({ status: 'ok', port: currentPort }),
+    discoverPorts: () => new Set(['5387']),
+    fetchFn: async () => ({ ok: true, json: async () => targets }),
+    WebSocketCtor: FakeWebSocket,
+    discoverIntervalMs: 30,
+    pollIntervalMs: 500,
+    connectTimeoutMs: 45,
+    requestTimeoutMs: 80,
+    healCooldownMs: 0
+  })
+
+  try {
+    // 1. First WS hangs -> times out and reconnects on second WS
+    assert.equal(await waitFor(() => ctl.connected && sockets.length >= 2), true)
+    assert.equal(sockets[0].closed, true)
+    assert.ok(ctl.diagnostics.reconnects >= 1)
+    assert.equal(ctl.diagnostics.port, '9222')
+
+    // 2. CDP context error on healthCheck triggers drop & automatic reconnect
+    const beforeErrorCount = sockets.length
+    failNextHealthWithError = true
+    assert.equal(await waitFor(() => sockets.length > beforeErrorCount && ctl.connected), true)
+
+    // 3. DevToolsActivePort changes (Antigravity upgrade/restart) -> drops old sockets & connects on new port
+    const prevSocket = sockets[sockets.length - 1]
+    currentPort = '9333'
+    targets = [{ type: 'page', id: 'bb02', url: 'http://127.0.0.1:5387/c/2' }]
+    assert.equal(await waitFor(() => ctl.diagnostics.port === '9333' && ctl.connected), true)
+    assert.equal(prevSocket.closed, true)
+    assert.ok(sockets[sockets.length - 1].url.startsWith('ws://127.0.0.1:9333/devtools/page/bb02'))
+
+    // 4. Target vanishes from /json/list without firing onclose -> pruned cleanly
+    targets = []
+    assert.equal(await waitFor(() => !ctl.connected && ctl.diagnostics.attached === 0), true)
+    assert.equal(ctl.diagnostics.state, 'no_hub_window')
+  } finally {
+    ctl.close()
+  }
+})
+
+test('desktopAppearance avoids permanent probe blacklist, reconciles concurrent set(), promotes localHub, and self-heals DOM', async () => {
+  let localPorts = new Set()
+  let verifyAttempts = 0
+  let verifyPasses = false
+  let healthy = true
+  let delayFirstApply = true
+  const appliedExprs = []
+  const targets = [{ type: 'page', id: 'cc03', url: 'http://127.0.0.1:45123/' }]
+
+  class FakeWebSocket {
+    static OPEN = 1
+    static CLOSED = 3
+    constructor(url) {
+      this.url = url
+      this.readyState = 0
+      this.closed = false
+      queueMicrotask(() => {
+        if (this.closed) return
+        this.readyState = FakeWebSocket.OPEN
+        this.onopen?.()
+      })
+    }
+    send(raw) {
+      const msg = JSON.parse(raw)
+      const respond = payload => {
+        if (this.closed) return
+        this.onmessage?.({ data: JSON.stringify({ id: msg.id, ...payload }) })
+      }
+      if (msg.method === 'Page.getFrameTree') {
+        queueMicrotask(() => respond({ result: { frameTree: { frame: { id: 'f1', url: targets[0].url } } } }))
+      } else if (msg.method === 'Page.createIsolatedWorld') {
+        queueMicrotask(() => respond({ result: { executionContextId: 77 } }))
+      } else if (msg.method === 'Runtime.evaluate') {
+        const expr = msg.params.expression
+        if (expr === verifyHub) {
+          verifyAttempts++
+          if (verifyAttempts >= 4) verifyPasses = true // Exceeds 2-entry backoffMs to prove no permanent blacklist
+          queueMicrotask(() => respond({ result: { result: { value: verifyPasses } } }))
+        } else if (expr.includes('needTheme')) {
+          const ok = healthy
+          healthy = true
+          queueMicrotask(() => respond({ result: { result: { value: ok } } }))
+        } else if (expr.includes('window.zhiyunMeter?.state()')) {
+          queueMicrotask(() => respond({ result: { result: { value: ['', 0] } } }))
+        } else {
+          appliedExprs.push(expr)
+          if (delayFirstApply) {
+            delayFirstApply = false
+            setTimeout(() => respond({ result: { result: { value: true } } }), 45)
+          } else {
+            queueMicrotask(() => respond({ result: { result: { value: true } } }))
+          }
+        }
+      }
+    }
+    close() {
+      if (this.closed) return
+      this.closed = true
+      this.readyState = FakeWebSocket.CLOSED
+      queueMicrotask(() => this.onclose?.())
+    }
+  }
+
+  const ctl = desktopAppearance({ lang: 'zh', css: 'body{color:red}', remotes: [] }, {
+    readPort: () => ({ status: 'ok', port: '9222' }),
+    discoverPorts: () => localPorts,
+    fetchFn: async () => ({ ok: true, json: async () => targets }),
+    WebSocketCtor: FakeWebSocket,
+    discoverIntervalMs: 25,
+    pollIntervalMs: 500,
+    connectTimeoutMs: 200,
+    requestTimeoutMs: 200,
+    healCooldownMs: 0,
+    backoffMs: [15, 20]
+  })
+
+  try {
+    // 1. Fails verifyHub 3 times (> backoffMs.length === 2), still retries and starts first apply on 4th try
+    assert.equal(await waitFor(() => appliedExprs.length === 1), true)
+    assert.equal(verifyAttempts, 4)
+
+    // 2. Concurrent set() while initial apply is in-flight must NOT be dropped
+    ctl.set({ lang: 'en', css: 'body{color:blue}' })
+    assert.equal(await waitFor(() => ctl.connected && appliedExprs.length >= 2), true)
+    assert.ok(appliedExprs[1].includes('guanlanChinese?.stop()'))
+    assert.ok(appliedExprs[1].includes('body{color:blue}'))
+    assert.equal(ctl.diagnostics.remoteReady, 1)
+    assert.equal(ctl.diagnostics.localReady, 0)
+
+    // 3. Hub daemon JSON appears late -> window is promoted to localHub and installs meter in-place
+    const beforePromote = appliedExprs.length
+    localPorts = new Set(['45123'])
+    assert.equal(await waitFor(() => ctl.diagnostics.localReady === 1 && appliedExprs.length > beforePromote), true)
+    assert.ok(appliedExprs[appliedExprs.length - 1].includes('zhiyun-capacity'))
+
+    // 4. DOM wiped (checkHealth returns false) -> automatic in-place self-heal increments heals
+    const beforeHeal = appliedExprs.length
+    healthy = false
+    assert.equal(await waitFor(() => ctl.diagnostics.heals >= 1 && appliedExprs.length > beforeHeal), true)
+    assert.equal(ctl.connected, true)
+  } finally {
+    ctl.close()
+  }
+})
+
+test('desktopAppearance heals missing meter during poll and drops on repeated poll timeouts', async () => {
+  let meterGone = false
+  let stallPoll = false
+  let applyCount = 0
+  let socketCount = 0
+  const targets = [{ type: 'page', id: 'dd04', url: 'http://127.0.0.1:5387/c/1' }]
+
+  class FakeWebSocket {
+    static OPEN = 1
+    static CLOSED = 3
+    constructor(url) {
+      this.url = url
+      this.readyState = 0
+      this.closed = false
+      socketCount++
+      queueMicrotask(() => {
+        if (this.closed) return
+        this.readyState = FakeWebSocket.OPEN
+        this.onopen?.()
+      })
+    }
+    send(raw) {
+      const msg = JSON.parse(raw)
+      const respond = payload => {
+        if (this.closed) return
+        this.onmessage?.({ data: JSON.stringify({ id: msg.id, ...payload }) })
+      }
+      if (msg.method === 'Page.getFrameTree') {
+        queueMicrotask(() => respond({ result: { frameTree: { frame: { id: 'f1', url: targets[0].url } } } }))
+      } else if (msg.method === 'Page.createIsolatedWorld') {
+        queueMicrotask(() => respond({ result: { executionContextId: 88 } }))
+      } else if (msg.method === 'Runtime.evaluate') {
+        const expr = msg.params.expression
+        if (expr.includes('window.zhiyunMeter?.state()')) {
+          if (stallPoll) return // Intentionally never reply to trigger requestTimeoutMs
+          const val = meterGone ? undefined : ['', 0]
+          if (meterGone) meterGone = false
+          queueMicrotask(() => respond({ result: { result: { value: val } } }))
+        } else if (expr.includes('needTheme')) {
+          queueMicrotask(() => respond({ result: { result: { value: true } } }))
+        } else {
+          applyCount++
+          // Confirm compound expression checks all steps together
+          assert.ok(expr.startsWith('(() => Boolean('))
+          queueMicrotask(() => respond({ result: { result: { value: true } } }))
+        }
+      }
+    }
+    close() {
+      if (this.closed) return
+      this.closed = true
+      this.readyState = FakeWebSocket.CLOSED
+      queueMicrotask(() => this.onclose?.())
+    }
+  }
+
+  const ctl = desktopAppearance({ lang: 'zh', css: 'body{}', remotes: [] }, {
+    readPort: () => ({ status: 'ok', port: '9222' }),
+    discoverPorts: () => new Set(['5387']),
+    fetchFn: async () => ({ ok: true, json: async () => targets }),
+    WebSocketCtor: FakeWebSocket,
+    discoverIntervalMs: 40,
+    pollIntervalMs: 25,
+    connectTimeoutMs: 100,
+    requestTimeoutMs: 40,
+    healCooldownMs: 0
+  })
+
+  try {
+    assert.equal(await waitFor(() => ctl.connected && applyCount >= 1), true)
+
+    // 1. poll() sees window.zhiyunMeter?.state() === undefined -> self-heals in-place
+    const prevApplies = applyCount
+    meterGone = true
+    assert.equal(await waitFor(() => ctl.diagnostics.heals >= 1 && applyCount > prevApplies), true)
+
+    // 2. Repeated poll timeouts drop the stuck socket and reconnect cleanly
+    const prevSockets = socketCount
+    stallPoll = true
+    assert.equal(await waitFor(() => ctl.diagnostics.reconnects >= 1 && socketCount > prevSockets, 2000), true)
+    stallPoll = false
+    assert.equal(await waitFor(() => ctl.connected), true)
+  } finally {
+    ctl.close()
+  }
+})
+
+test('createHubIndex skips dead ports during cooldown, probes new tokens immediately, and recovers after backoff', async () => {
+  let clock = 10_000
+  let clients = [
+    { host: '127.0.0.1', port: '40001', csrfToken: 'tok-live' },
+    { host: '127.0.0.1', port: '40002', csrfToken: 'tok-dead-1' },
+    { host: '127.0.0.1', port: '40003', csrfToken: 'tok-dead-2' }
+  ]
+  const alive = new Set(['40001:tok-live'])
+  const probeCounts = new Map()
+
+  const index = createHubIndex({
+    discoverFn: () => clients,
+    callFactory: client => async () => {
+      const k = client.port + ':' + client.csrfToken
+      probeCounts.set(k, (probeCounts.get(k) || 0) + 1)
+      if (!alive.has(k)) throw new Error('ECONNREFUSED')
+      return { trajectorySummaries: { 's-1': { stepCount: 3, lastModifiedTime: '2026-12-15T10:00:00Z' } } }
+    },
+    cacheTtlMs: 1000,
+    backoffMs: [5000, 15000],
+    now: () => clock
+  })
+
+  // Initial probe hits all 3 clients; dead ports enter cooldown
+  const r1 = await index()
+  assert.equal(r1.liveClients.length, 1)
+  assert.equal(index.deadCount, 2)
+  assert.equal(probeCounts.get('40002:tok-dead-1'), 1)
+  assert.equal(probeCounts.get('40003:tok-dead-2'), 1)
+
+  // After cache TTL (2s) but inside 5s cooldown, ONLY live port is probed
+  clock += 2000
+  const r2 = await index()
+  assert.equal(r2.liveClients.length, 1)
+  assert.equal(probeCounts.get('40001:tok-live'), 2)
+  assert.equal(probeCounts.get('40002:tok-dead-1'), 1)
+  assert.equal(probeCounts.get('40003:tok-dead-2'), 1)
+
+  // Reused port with a fresh csrfToken bypasses old dead entry immediately
+  clients = [
+    { host: '127.0.0.1', port: '40001', csrfToken: 'tok-live' },
+    { host: '127.0.0.1', port: '40002', csrfToken: 'tok-fresh' },
+    { host: '127.0.0.1', port: '40003', csrfToken: 'tok-dead-2' }
+  ]
+  alive.add('40002:tok-fresh')
+  clock += 1500
+  const r3 = await index()
+  assert.equal(r3.liveClients.length, 2)
+  assert.equal(probeCounts.get('40002:tok-fresh'), 1)
+  assert.equal(probeCounts.get('40003:tok-dead-2'), 1)
+
+  // After 5s cooldown expires on 40003 and it comes back alive, it recovers cleanly
+  alive.add('40003:tok-dead-2')
+  clock += 4000
+  const r4 = await index()
+  assert.equal(r4.liveClients.length, 3)
+  assert.equal(index.deadCount, 0)
+})
+
+test('scan prunes inactive transcripts outside time window and enforces bounded LRU cache', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agy-scan-prune-'))
+  try {
+    const brainDir = join(dir, 'brain')
+    const ledgerPath = join(dir, 'pricing_ledger_v1.json')
+    const now = Date.now()
+    const writeSession = (id, atMs, mtimeMs) => {
+      const logs = join(brainDir, id, '.system_generated', 'logs')
+      mkdirSync(logs, { recursive: true })
+      const file = join(logs, 'transcript_full.jsonl')
+      const line = JSON.stringify({
+        type: 'PLANNER_RESPONSE', step_index: 1, created_at: new Date(atMs).toISOString(),
+        model: 'gemini-4-neon-high', input_tokens: 100, cache_read_tokens: 900, output_tokens: 50
+      })
+      writeFileSync(file, line + '\n')
+      const sec = mtimeMs / 1000
+      utimesSync(file, sec, sec)
+      return file
+    }
+
+    const oldFile = writeSession('old-session-0001', now - 10 * 86_400_000, now - 10 * 86_400_000)
+    const ledgerRefOldFile = writeSession('ledger-ref-0002', now - 5 * 86_400_000, now - 5 * 86_400_000)
+    const freshA = writeSession('fresh-sess-0003', now - 60_000, now - 60_000)
+    const freshB = writeSession('fresh-sess-0004', now - 30_000, now - 30_000)
+    const freshC = writeSession('fresh-sess-0005', now - 10_000, now - 10_000)
+
+    // Ledger references ledger-ref-0002 provisionally today so it must NOT be skipped
+    writeFileSync(ledgerPath, JSON.stringify({
+      calls: {
+        c1: {
+          status: 'final', cascadeId: 'ledger-ref-0002', stepIndex: 1, timestamp: now - 5000,
+          model: 'gemini-4-neon-high', inputTokens: 100, cacheReadTokens: 900, outputTokens: 50,
+          dateIsProvisional: true, isPriced: true, costUSD: 0.002
+        }
+      }
+    }))
+
+    const readFiles = []
+    const cache = new Map()
+    const spyRead = (p, enc) => { readFiles.push(p); return readFileSync(p, enc) }
+    const since = now - 86_400_000
+
+    const res = scan(since, '', { ledgerPath, brainDir, fileCache: cache, maxCachedFiles: 3, readFile: spyRead })
+    assert.equal(res.hasSource, true)
+    // old-session-0001 was completely skipped from disk read!
+    assert.equal(readFiles.includes(oldFile), false)
+    // ledger-ref-0002 WAS read because ledger had a provisional call inside the window
+    assert.equal(readFiles.includes(ledgerRefOldFile), true)
+    assert.equal(readFiles.includes(freshA), true)
+    assert.equal(readFiles.includes(freshB), true)
+    assert.equal(readFiles.includes(freshC), true)
+    // Only the 3 fresh rows match >= since (ledger-ref merged native timestamp 5d ago)
+    assert.deepEqual(res.rows.map(r => r.session).sort(), ['fresh-sess-0003', 'fresh-sess-0004', 'fresh-sess-0005'])
+    // Bounded LRU cache kept size <= 3 and preserved ledgerPath
+    assert.ok(cache.size <= 3)
+    assert.equal(cache.has(ledgerPath), true)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

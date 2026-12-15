@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { conversationUsage, diagnoseUsage, fmtTok, pageLiveUsage, usageAsync } from './usage.mjs'
-import { desktopAppearance } from './desktop.mjs'
+import { desktopAppearance, diagnoseDesktop } from './desktop.mjs'
 
 const gemini = join(homedir(), '.gemini')
 const dataDir = process.env.PLUGIN_DATA || join(gemini, 'antigravity', 'plugin_data', 'agy-tools')
@@ -201,9 +201,14 @@ function writeJson(file, data) {
 }
 
 function viewSettings(prefs) {
+  const diag = desktop?.diagnostics
   return {
     theme: prefs.theme, panel: prefs.panel ?? 'auto', background: prefs.background ?? 'preset', opacity: prefs.opacity ?? 76,
-    lang: prefs.lang, canRestore: !!prefs.previous, desktopConnected: !!desktop?.connected
+    lang: prefs.lang, canRestore: !!prefs.previous, desktopConnected: !!desktop?.connected,
+    ...(diag ? { desktopStatus: {
+      state: diag.state, port: diag.port, ready: diag.ready, attached: diag.attached,
+      probing: diag.probing, heals: diag.heals, reconnects: diag.reconnects
+    } } : {})
   }
 }
 
@@ -551,7 +556,8 @@ export { themes, accents, windowTheme, preferences, configure, html, startBridge
 async function runCli(args) {
   const cmd = args[0]
   if (cmd === '--diagnose') {
-    console.log(JSON.stringify(await diagnoseUsage(), null, 2))
+    const [usageDiag, desktopDiag] = await Promise.all([diagnoseUsage(), diagnoseDesktop()])
+    console.log(JSON.stringify({ ...usageDiag, desktop: desktopDiag }, null, 2))
     return true
   }
   if (cmd === '--bridge-init') {

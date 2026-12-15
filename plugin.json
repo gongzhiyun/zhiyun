@@ -3,7 +3,7 @@
   "name": "agy-tools",
   "displayName": "Zhiyun",
   "description": "Vibrant live titlebar HUD (waveform, TTFT & cache hit rate), composer context window ring, Session -> Turn -> Step usage dashboard, Song-aesthetic themes, custom wallpapers, Remote SSH sync, and Simplified Chinese UI.",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "author": {
     "name": "gongzhiyun",
     "url": "https://github.com/gongzhiyun"

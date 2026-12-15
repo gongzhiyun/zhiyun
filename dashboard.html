@@ -1336,7 +1336,12 @@ const words = {
   retry:['重新连接中','Reconnecting'], refresh:['立即刷新','Refresh now'], appearance:['Antigravity 主题与语言','Antigravity theme and language'],
   lang:['切换到英文','Switch to 简体中文'], language:['界面语言','Language'], jade:['汝青','Celadon'], amber:['秋山','Autumn'], ink:['松烟','Pine ink'],
   languageLinked:['已同步主窗口','Synced'],
+  languageConnecting:['主窗口连接中','Connecting'],
   languageLocal:['仅面板','Panel only'],
+  diagConnecting:['正在连接主窗口，完成后自动同步主题、语言与顶栏监控。','Connecting to Antigravity window…'],
+  diagNoPort:['未检测到 DevToolsActivePort，请启用远程调试端口启动 Antigravity。','DevToolsActivePort not found; launch Antigravity with remote debugging enabled.'],
+  diagUnreachable:['CDP 端口暂不可达，等待 Antigravity 就绪后自动重连。','CDP port unreachable; will reconnect automatically.'],
+  diagNoWindow:['未发现可挂载的主窗口，等待窗口就绪后自动重连。','No Antigravity window found yet; retrying automatically.'],
   panelTheme:['知韫配色','Panel theme'], followHost:['跟随主窗口主题','Match app theme'], garden:['雨过天青','Morning mist'],
   autumn:['秋山暮霭','Golden haze'], night:['松烟月色','Moonlit lake'], skinError:['配色未保存，请重试。','Could not save the theme. Try again.'],
   hostTheme:['主窗口主题','App theme'], windowTitle:['Antigravity 主题','Antigravity theme'], close:['关闭','Close'],
@@ -1566,6 +1571,24 @@ function applySkin(settings) {
 let snapshot
 let query = { days:1, model:'', session:'', page:0, scope:'', sort:'latest', view:'tree' }
 let connected = false
+function desktopHint(settings) {
+  const d = settings.desktopStatus
+  if (!d) return ''
+  if (settings.desktopConnected) {
+    const parts = [
+      language === 'zh'
+        ? `已同步 ${d.ready} 个主窗口` + (d.port ? `（CDP ${d.port}）` : '')
+        : `${d.ready} window${d.ready === 1 ? '' : 's'} synced` + (d.port ? ` (CDP ${d.port})` : '')
+    ]
+    if (d.heals) parts.push(language === 'zh' ? `自愈 ${d.heals} 次` : `${d.heals} self-heals`)
+    if (d.reconnects) parts.push(language === 'zh' ? `重连 ${d.reconnects} 次` : `${d.reconnects} reconnects`)
+    return parts.join(' · ')
+  }
+  if (d.state === 'connecting') return t('diagConnecting')
+  if (d.state === 'no_devtools_port') return t('diagNoPort')
+  if (d.state === 'cdp_unreachable') return t('diagUnreachable')
+  return t('diagNoWindow')
+}
 function applySettings(settings) {
   language = settings.lang
   const root = document.documentElement
@@ -1579,9 +1602,13 @@ function applySettings(settings) {
   syncStaticDropdowns()
   applySkin(settings)
   for (const button of all('[data-lang]')) button.setAttribute('aria-pressed', button.dataset.lang === language)
-  $('language-status').textContent = t(settings.desktopConnected ? 'languageLinked' : 'languageLocal')
+  const isConnecting = !settings.desktopConnected && settings.desktopStatus?.state === 'connecting'
+  const hint = desktopHint(settings)
+  $('language-status').textContent = t(settings.desktopConnected ? 'languageLinked' : (isConnecting ? 'languageConnecting' : 'languageLocal'))
+  $('language-status').title = hint
   $('language-status').classList.toggle('is-local', !settings.desktopConnected)
   $('scope').textContent = t(settings.desktopConnected ? 'scope' : 'scopeOffline')
+  $('scope').title = hint
   if ($('settings').open) previewTheme()
   $('restore').hidden = !settings.canRestore
   $('live').textContent = connected ? t('live') : t('loading')
@@ -2305,7 +2332,7 @@ async function refresh() {
   try {
     if (!ready) {
       await rpc('ui/initialize', {
-        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.8.0' }, appCapabilities:{}
+        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.8.1' }, appCapabilities:{}
       })
       ready = true
       post({ method:'ui/notifications/initialized', params:{} })
