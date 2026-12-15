@@ -9,6 +9,7 @@ import {
   displayModel,
   fmtTok,
   modelKeyOf,
+  pageLiveUsage,
   parseTranscript,
   price,
   recordMetadata,
@@ -678,4 +679,177 @@ test('discoverDaemonClients resolves env vars and remote daemon JSON variants on
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('usage view=tree groups by session -> turn -> step with accurate rollups, sorting, filtering, and on-demand expand', () => {
+  const now = Date.now()
+  const sA = 'aaaaaaaa-1111-1111-1111-111111111111'
+  const sB = 'bbbbbbbb-2222-2222-2222-222222222222'
+  const scanned = {
+    hasSource: true,
+    partial: false,
+    rows: [
+      // Session A, Turn 1 (2 steps, 1 error)
+      {
+        session: sA, turn: 1, step: 2, at: now - 50000, model: 'Gemini 4 Neon (High)',
+        input: 1000, cache: 9000, output: 300, thinking: 100, response: 200,
+        duration: 4, cost: 0.02, source: 'ledger',
+        events: [{ tool: 'read_file', service: '', status: 'DONE', action: 'read', paths: ['/a.js'] }]
+      },
+      {
+        session: sA, turn: 1, step: 5, at: now - 40000, model: 'Gemini 4 Neon (High)',
+        input: 2000, cache: 8000, output: 500, thinking: 200, response: 300,
+        duration: 6, cost: 0.05, source: 'estimate',
+        events: [{ tool: 'fast_batch_search', service: 'agy-fast', status: 'ERROR', action: '', paths: [] }]
+      },
+      // Session A, Turn 2 (1 step, higher cost)
+      {
+        session: sA, turn: 2, step: 9, at: now - 20000, model: 'Gemini 4 Carbon (High)',
+        input: 4000, cache: 16000, output: 800, thinking: 300, response: 500,
+        duration: 15, cost: 0.12, source: 'estimate',
+        events: [{ tool: 'edit_file', service: '', status: 'DONE', action: 'edit', paths: ['/b.js'] }]
+      },
+      // Session B, Turn 0 (subagent initial) + ungrouped ledger row (turn undefined)
+      {
+        session: sB, turn: 0, step: 2, at: now - 10000, model: 'Gemini 4 Hydrogen (High)',
+        input: 500, cache: 4500, output: 150,
+        duration: 2, cost: 0.01, source: 'ledger',
+        events: []
+      },
+      {
+        session: sB, step: 6, at: now - 5000, model: 'Gemini 4 Hydrogen (High)',
+        input: 500, cache: 500, output: 100,
+        duration: 3, cost: 0.005, source: 'ledger'
+      }
+    ]
+  }
+
+  // Default latest sort: Session B (newest) -> Session A
+  const tree = usage({ days: 1, view: 'tree', sort: 'latest' }, scanned)
+  assert.equal(tree.view, 'tree')
+  assert.equal(tree.sessionCount, 2)
+  assert.equal(tree.turnCount, 4)
+  assert.equal(tree.matches, 5)
+  assert.deepEqual(tree.sessions.map(s => s.id), ['bbbbbbbb', 'aaaaaaaa'])
+
+  // Session B separates turn=0 and turn=null ('none')
+  const sessB = tree.sessions[0]
+  assert.equal(sessB.turnCount, 2)
+  assert.deepEqual(sessB.turns.map(t => ({ key: t.key, turn: t.turn })), [
+    { key: 'none', turn: null },
+    { key: '0', turn: 0 }
+  ])
+  assert.equal(sessB.thinking, null)
+  assert.equal(sessB.thinkingCount, 0)
+
+  // Session A rollups across turns and steps
+  const sessA = tree.sessions[1]
+  assert.equal(sessA.turnCount, 2)
+  assert.equal(sessA.count, 3)
+  assert.equal(sessA.input, 7000)
+  assert.equal(sessA.cache, 33000)
+  assert.equal(sessA.thinking, 600)
+  assert.equal(sessA.response, 1000)
+  assert.equal(sessA.duration, 25)
+  assert.equal(sessA.tools, 3)
+  assert.equal(sessA.mcp, 1)
+  assert.equal(sessA.errors, 1)
+  assert.ok(Math.abs(sessA.cost - 0.19) < 1e-12)
+  assert.equal(sessA.estimated, 2)
+  assert.deepEqual(sessA.models, ['Gemini 4 Neon (High)', 'Gemini 4 Carbon (High)'])
+  assert.deepEqual(sessA.turns.map(t => t.turn), [2, 1])
+  assert.deepEqual(sessA.turns[1].steps.map(st => st.step), [5, 2])
+
+  // Cost sort orders sessions, turns, and steps by aggregated cost descending
+  const byCost = usage({ days: 1, view: 'tree', sort: 'cost' }, scanned)
+  assert.deepEqual(byCost.sessions.map(s => s.id), ['aaaaaaaa', 'bbbbbbbb'])
+  assert.deepEqual(byCost.sessions[0].turns.map(t => t.turn), [2, 1])
+  assert.deepEqual(byCost.sessions[0].turns[1].steps.map(st => st.step), [5, 2])
+
+  // Oldest sort orders ascending at every tier
+  const byOldest = usage({ days: 1, view: 'tree', sort: 'oldest' }, scanned)
+  assert.deepEqual(byOldest.sessions.map(s => s.id), ['aaaaaaaa', 'bbbbbbbb'])
+  assert.deepEqual(byOldest.sessions[0].turns.map(t => t.turn), [1, 2])
+  assert.deepEqual(byOldest.sessions[0].turns[0].steps.map(st => st.step), [2, 5])
+
+  // Scope filter keeps only matching sessions/turns/steps and rolls up matched counts
+  const errOnly = usage({ days: 1, view: 'tree', scope: 'errors' }, scanned)
+  assert.equal(errOnly.sessionCount, 1)
+  assert.equal(errOnly.turnCount, 1)
+  assert.equal(errOnly.matches, 1)
+  assert.equal(errOnly.sessions[0].id, 'aaaaaaaa')
+  assert.equal(errOnly.sessions[0].turns[0].turn, 1)
+  assert.deepEqual(errOnly.sessions[0].turns[0].steps.map(st => st.step), [5])
+
+  // Large page (>120 steps) only inlines first turn unless explicitly requested via expand
+  const bigRows = []
+  for (let s = 0; s < 12; s++) {
+    const sid = String(s + 1).padStart(8, '0') + '-0000-0000-0000-000000000000'
+    for (let t = 1; t <= 2; t++) {
+      for (let k = 0; k < 10; k++) {
+        bigRows.push({
+          session: sid, turn: t, step: t * 100 + k, at: now - (12 - s) * 100000 + t * 1000 + k,
+          model: 'Gemini 4 Neon (High)', input: 100, cache: 900, output: 50, cost: 0.001, source: 'estimate', events: []
+        })
+      }
+    }
+  }
+  const bigPage0 = usage({ days: 1, view: 'tree', page: 0 }, { hasSource: true, partial: false, rows: bigRows })
+  assert.equal(bigPage0.sessionCount, 12)
+  assert.equal(bigPage0.pages, 2)
+  assert.equal(bigPage0.sessions.length, 10)
+  assert.equal(Array.isArray(bigPage0.sessions[0].turns[0].steps), true)
+  assert.equal(bigPage0.sessions[0].turns[1].steps, null)
+  assert.equal(bigPage0.sessions[1].turns[0].steps, null)
+
+  const targetKey = bigPage0.sessions[1].id + ':' + bigPage0.sessions[1].turns[0].key
+  const bigExpanded = usage({ days: 1, view: 'tree', page: 0, expand: [targetKey] }, { hasSource: true, partial: false, rows: bigRows })
+  assert.equal(bigExpanded.sessions[1].turns[0].steps.length, 10)
+
+  const bigPage1 = usage({ days: 1, view: 'tree', page: 1 }, { hasSource: true, partial: false, rows: bigRows })
+  assert.equal(bigPage1.sessions.length, 2)
+})
+
+test('dashboard.html inline script parses cleanly', () => {
+  const html = readFileSync(new URL('dashboard.html', import.meta.url), 'utf8')
+  const match = html.match(/<script>([\s\S]*?)<\/script>/)
+  assert.ok(match)
+  new Function(match[1])
+})
+
+test('pageLiveUsage computes full-session summary and per-turn totals across pages', () => {
+  const entries = [
+    // Turn 2 (2 steps on page 0)
+    { at: 1700000010000, step: 10, turn: 2, input: 1000, cache: 9000, output: 300, thinking: 100, response: 200, duration: 5, cost: 0.04, source: 'estimate', events: [{ tool: 'edit_file', service: '', status: 'DONE', files: ['a.js'] }] },
+    { at: 1700000009000, step: 9, turn: 2, input: 1000, cache: 4000, output: 200, thinking: 50, response: 150, duration: 3, cost: 0.02, source: 'ledger', events: [{ tool: 'fast_batch_search', service: 'agy-fast', status: 'ERROR', files: [] }] },
+    // Turn 1 (3 steps: 1 on page 0, 2 on page 1 when size=3)
+    { at: 1700000008000, step: 8, turn: 1, input: 500, cache: 4500, output: 100, thinking: 20, response: 80, duration: 2, cost: 0.01, source: 'ledger', events: [] },
+    { at: 1700000007000, step: 7, turn: 1, input: 500, cache: 4500, output: 100, thinking: 30, response: 70, duration: 4, cost: 0.01, source: 'ledger', events: [{ tool: 'read_file', service: '', status: 'DONE', files: ['b.js'] }] },
+    { at: 1700000006000, step: 6, turn: 1, input: 1000, cache: 0, output: 100, duration: 1, cost: 0.02, source: 'estimate', events: [] }
+  ]
+  const page0 = pageLiveUsage({ title: 'Demo', busy: true, started: 1700000010000, capacity: null, entries }, 0, 3)
+  assert.equal(page0.count, 5)
+  assert.equal(page0.pages, 2)
+  assert.equal(page0.entries.length, 3)
+  assert.equal(page0.summary.turns, 2)
+  assert.equal(page0.summary.input, 4000)
+  assert.equal(page0.summary.cache, 22000)
+  assert.equal(page0.summary.thinking, 200)
+  assert.equal(page0.summary.thinkingCount, 4)
+  assert.equal(page0.summary.response, 600)
+  assert.equal(page0.summary.duration, 15)
+  assert.equal(page0.summary.tools, 3)
+  assert.equal(page0.summary.mcp, 1)
+  assert.equal(page0.summary.errors, 1)
+  assert.ok(Math.abs(page0.summary.cost - 0.10) < 1e-12)
+  assert.equal(page0.summary.estimated, 2)
+  // Turn 1 spans pages, but turnTotals['1'] reflects all 3 steps of Turn 1
+  assert.equal(page0.turnTotals['2'].count, 2)
+  assert.equal(page0.turnTotals['1'].count, 3)
+  assert.ok(Math.abs(page0.turnTotals['1'].cost - 0.04) < 1e-12)
+  assert.equal(page0.turnTotals['1'].duration, 7)
+
+  const page1 = pageLiveUsage({ title: 'Demo', busy: false, started: 1700000010000, capacity: null, entries }, 1, 3)
+  assert.deepEqual(Object.keys(page1.turnTotals), ['1'])
+  assert.equal(page1.turnTotals['1'].count, 3)
 })

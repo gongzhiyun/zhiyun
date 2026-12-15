@@ -136,152 +136,284 @@ export function installMeter() {
         button:disabled { cursor:default; opacity:.34 }
         button:focus-visible,summary:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
 
-        /* Titlebar Telemetry Capsule */
+        /* Titlebar Telemetry Capsule — Matches Independent Multi-Tone HUD */
         #live {
           display:inline-flex; align-items:center; gap:0; height:26px; padding:0 9px 0 8px;
-          border-radius:999px; white-space:nowrap; font-size:11.5px;
-          background:color-mix(in srgb,var(--ink) 4.5%,transparent);
-          border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);
+          border-radius:999px; white-space:nowrap; font-size:11.5px; color:#f1f5f9;
+          background:
+            radial-gradient(90px 32px at 14% 0%,rgba(56,189,248,.22),transparent 72%),
+            radial-gradient(90px 32px at 88% 100%,rgba(192,132,252,.22),transparent 72%),
+            rgba(15,21,36,.92);
+          border:1px solid rgba(148,163,184,.28);
+          box-shadow:0 2px 10px rgba(4,8,20,.24),inset 0 1px 0 rgba(255,255,255,.12);
+          transition:background .16s ease,border-color .16s ease,box-shadow .16s ease
         }
         #live:hover,#live[aria-expanded=true] {
-          background:color-mix(in srgb,var(--accent) 9%,transparent);
-          border-color:color-mix(in srgb,var(--accent) 28%,transparent)
+          background:
+            radial-gradient(100px 34px at 16% 0%,rgba(56,189,248,.30),transparent 72%),
+            radial-gradient(100px 34px at 86% 100%,rgba(192,132,252,.30),transparent 72%),
+            rgba(20,28,48,.96);
+          border-color:rgba(56,189,248,.52);
+          box-shadow:0 3px 14px rgba(56,189,248,.18),inset 0 1px 0 rgba(255,255,255,.16)
         }
         #live.running {
-          background:color-mix(in srgb,var(--accent) 7.5%,transparent);
-          border-color:color-mix(in srgb,var(--accent) 32%,transparent)
+          border-color:rgba(52,211,153,.46);
+          box-shadow:0 2px 12px rgba(52,211,153,.18),inset 0 1px 0 rgba(255,255,255,.14)
         }
-        #live .seg { display:inline-flex; gap:4px; align-items:center; color:var(--muted); padding:0 8px; position:relative }
-        #live .seg:first-of-type { padding-left:6px }
+        #live:focus-visible { outline:2px solid #38bdf8; outline-offset:1px }
+        #live .seg { display:inline-flex; gap:4px; align-items:center; color:#cbd5e1; padding:0 7px; position:relative }
+        #live .seg:first-of-type,#live .elapsed[hidden]+.seg { padding-left:6px }
         #live .seg:not([hidden])~.seg::before {
           content:""; position:absolute; left:0; top:50%; transform:translateY(-50%);
-          width:1px; height:10px; background:var(--line)
+          width:1px; height:10px; background:rgba(148,163,184,.24)
         }
-        b { color:var(--ink); font-weight:570 }
-        em { font-style:normal; font-size:11px; color:var(--muted) }
-        #live svg,summary svg { width:12px; height:12px; fill:none; stroke:var(--muted); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; transition:transform .18s cubic-bezier(.22,1,.36,1) }
-        #live[aria-expanded=true] .chev { transform:rotate(180deg); stroke:var(--accent) }
+        b { color:#f1f5f9; font-weight:580 }
+        em { font-style:normal; font-size:11px; color:#94a3b8 }
+        #live svg,summary svg { width:12px; height:12px; fill:none; stroke:#94a3b8; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none; transition:transform .18s cubic-bezier(.22,1,.36,1),stroke .16s ease }
+        #live:hover .chev,#live[aria-expanded=true] .chev { stroke:#38bdf8 }
+        #live[aria-expanded=true] .chev { transform:rotate(180deg) }
         #live .beat { display:inline-flex; align-items:center; height:13px; gap:2px; padding:0 2px 0 1px }
-        .beat i { display:block; height:4px; width:2px; border-radius:2px; background:var(--accent); opacity:.8 }
-        .beat i:nth-child(2) { height:8px; animation-delay:-.4s }
-        .beat i:nth-child(3) { height:12px; animation-delay:-.2s }
-        .beat i:nth-child(4) { height:7px; animation-delay:-.65s }
-        .beat i:last-child { animation-delay:-.5s }
+        .beat i { display:block; height:4px; width:2px; border-radius:2px; background:#34d399; opacity:.88 }
+        .beat i:nth-child(2) { height:8px; background:#38bdf8; animation-delay:-.4s }
+        .beat i:nth-child(3) { height:12px; background:#c084fc; animation-delay:-.2s }
+        .beat i:nth-child(4) { height:7px; background:#f472b6; animation-delay:-.65s }
+        .beat i:last-child { background:#fbbf24; animation-delay:-.5s }
         #live.running .beat i { opacity:1; animation-name:wave; animation-timing-function:ease-in-out; animation-duration:.72s; animation-iteration-count:infinite; animation-direction:alternate }
-        #live .elapsed { color:var(--accent); font-weight:550 }
-        #live .rate b { color:var(--accent) }
-        #live .cost b { color:var(--ink) }
+        #live .elapsed { color:#6ee7b7; font-weight:580 }
+        #live .ttft b { color:#38bdf8 }
+        #live .rate b { color:#34d399 }
+        #live .rate.is-low b { color:#fb923c }
         #live.changed { animation:flash 1.1s ease-out }
         @keyframes wave { from { transform:scaleY(.38) } to { transform:scaleY(1.18) } }
-        @keyframes flash { from { background:color-mix(in srgb,var(--accent) 22%,transparent) } to { background:color-mix(in srgb,var(--ink) 4.5%,transparent) } }
+        @keyframes flash { from { box-shadow:0 0 0 2px rgba(56,189,248,.48),0 0 16px rgba(192,132,252,.36) } to { box-shadow:0 2px 10px rgba(4,8,20,.24) } }
 
-        /* Call-History Popover */
+        /* Call-History Popover — Independent Vibrant Multi-Tone Live HUD */
         section {
-          color:var(--ink);
-          background:color-mix(in srgb,var(--gl-surface,var(--popover,Canvas)) 96%,transparent);
-          backdrop-filter:blur(20px) saturate(1.15);
-          position:fixed; inset:auto; margin:0; width:min(584px,calc(100vw - 24px)); box-sizing:border-box;
-          border:1px solid var(--line); border-radius:16px;
-          box-shadow:0 16px 48px rgba(6,20,24,.22),0 2px 6px rgba(6,20,24,.08),inset 0 1px 0 var(--gl-spec,rgba(255,255,255,.12));
+          --hud-bg:rgba(15,21,36,.94);
+          --hud-ink:#f1f5f9;
+          --hud-muted:#cbd5e1;
+          --hud-sub:#8b9bb4;
+          --hud-line:rgba(148,163,184,.16);
+          --hud-cyan:#38bdf8;
+          --hud-mint:#34d399;
+          --hud-violet:#c084fc;
+          --hud-indigo:#818cf8;
+          --hud-amber:#fbbf24;
+          --hud-orange:#fb923c;
+          --hud-rose:#fb7185;
+          color:var(--hud-ink);
+          color-scheme:dark;
+          background:
+            radial-gradient(240px 120px at 8% 0%,rgba(56,189,248,.16),transparent 70%),
+            radial-gradient(240px 130px at 94% 4%,rgba(192,132,252,.17),transparent 72%),
+            radial-gradient(220px 100px at 55% 100%,rgba(52,211,153,.09),transparent 75%),
+            var(--hud-bg);
+          backdrop-filter:blur(24px) saturate(1.38);
+          position:fixed; inset:auto; margin:0; width:min(454px,calc(100vw - 24px)); box-sizing:border-box;
+          border:1px solid rgba(148,163,184,.24); border-radius:16px;
+          box-shadow:0 20px 56px rgba(4,8,20,.46),0 4px 14px rgba(4,8,20,.26),inset 0 1px 0 rgba(255,255,255,.14);
           padding:0; font:inherit; font-variant-numeric:tabular-nums; overflow:hidden; text-align:left; white-space:normal
         }
-        section:popover-open { animation:appear .14s cubic-bezier(.22,1,.36,1) }
-        @keyframes appear { from { opacity:.68; transform:translateY(-4px) scale(.99) } to { opacity:1; transform:none } }
-        header,footer { display:flex; align-items:center; gap:10px; padding:11px 16px }
-        header { border-bottom:1px solid var(--line) }
-        strong { font-weight:600; font-size:13.5px; color:var(--ink); flex:none }
-        #title { color:var(--muted); font-size:12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
-        .ico-btn { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:7px; color:var(--muted) }
-        .ico-btn svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round }
-        #close,#prev { margin-left:auto }
-        footer { border-top:1px solid var(--line); padding:8px 16px; color:var(--muted); font-size:11.5px; gap:6px }
-        footer .ico-btn { border:1px solid var(--line); width:24px; height:24px; border-radius:7px }
-        footer .ico-btn:hover:not(:disabled) { border-color:color-mix(in srgb,var(--accent) 36%,transparent); color:var(--accent) }
-        #page { padding:0 4px; color:var(--ink); font-weight:520 }
+        section::before {
+          content:""; position:absolute; left:0; right:0; top:0; height:2px; z-index:2; pointer-events:none;
+          background:linear-gradient(90deg,#34d399,#38bdf8,#a78bfa,#f472b6,#fbbf24,#34d399);
+          background-size:220% 100%;
+          opacity:.88
+        }
+        section.is-busy::before { animation:prismFlow 3.2s linear infinite; opacity:1 }
+        @keyframes prismFlow { from { background-position:0% 0 } to { background-position:220% 0 } }
+        section:popover-open { display:flex; flex-direction:column; animation:appear .16s cubic-bezier(.22,1,.36,1) }
+        @keyframes appear { from { opacity:.68; transform:translateY(-4px) scale(.985) } to { opacity:1; transform:none } }
+        section button:hover:not(:disabled),section summary:hover { background:rgba(148,163,184,.11) }
+        section button:focus-visible,section summary:focus-visible { outline:2px solid var(--hud-cyan); outline-offset:1px }
+        header,footer { display:flex; align-items:center; gap:8px; padding:11px 14px 10px; flex:none }
+        header { border-bottom:1px solid var(--hud-line) }
+        .head-beat { display:inline-flex; align-items:center; height:13px; gap:2px; flex:none }
+        .head-beat i { display:block; width:2.2px; height:5px; border-radius:2px; background:var(--hud-mint); opacity:.85 }
+        .head-beat i:nth-child(2) { height:10px; background:var(--hud-cyan); animation-delay:-.35s }
+        .head-beat i:nth-child(3) { height:13px; background:var(--hud-violet); animation-delay:-.15s }
+        .head-beat i:last-child { height:7px; background:var(--hud-amber); animation-delay:-.55s }
+        section.is-busy .head-beat i { opacity:1; animation:wave .66s ease-in-out infinite alternate }
+        #title { color:var(--hud-ink); font-weight:600; font-size:12.5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; flex:1 }
+        #live-pill {
+          display:inline-flex; align-items:center; gap:5px; flex:none; height:21px; padding:0 8.5px;
+          border-radius:999px; font-size:10.5px; font-weight:600; color:#6ee7b7;
+          background:linear-gradient(135deg,rgba(52,211,153,.20),rgba(56,189,248,.16));
+          border:1px solid rgba(52,211,153,.38);
+          box-shadow:0 0 12px rgba(52,211,153,.16)
+        }
+        #live-pill i {
+          width:5.5px; height:5.5px; border-radius:50%; background:#34d399;
+          box-shadow:0 0 6px #34d399; animation:dotPulse 1.3s ease-in-out infinite
+        }
+        @keyframes dotPulse { 0%,100% { opacity:1; transform:scale(1) } 50% { opacity:.35; transform:scale(.75) } }
+        .ico-btn { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:7px; color:var(--hud-sub); flex:none }
+        .ico-btn:hover:not(:disabled) { color:var(--hud-ink) }
+        .ico-btn svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+        #prev { margin-left:auto }
 
-        summary,#head { display:grid; align-items:center; grid-template-columns:1.02fr .66fr .78fr 180px .78fr; gap:6px; text-align:right; padding:10px 16px }
-        #head { color:var(--sub); font-size:11px; font-weight:530; padding-block:8px; background:color-mix(in srgb,var(--ink) 3.5%,transparent); border-bottom:1px solid var(--line) }
-        summary { list-style:none; cursor:pointer; transition:background .14s ease }
+        /* Compact Vibrant Summary Ribbon */
+        #hero {
+          position:relative; flex:none; padding:10px 14px 11px;
+          background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012));
+          border-bottom:1px solid var(--hud-line);
+          display:flex; flex-direction:column; gap:8px
+        }
+        .hero-top { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0 }
+        .hero-model {
+          display:inline-flex; align-items:center; padding:2px 8px; border-radius:7px;
+          background:linear-gradient(135deg,rgba(139,92,246,.24),rgba(56,189,248,.18));
+          border:1px solid rgba(167,139,250,.32);
+          color:#e9d5ff; font-weight:580; font-size:11px; max-width:62%;
+          overflow:hidden; white-space:nowrap; text-overflow:ellipsis
+        }
+        .hero-rate { font-size:11px; color:var(--hud-sub); white-space:nowrap; flex:none }
+        .hero-rate b { font-weight:600 }
+        .hero-rate .r-ttft { color:var(--hud-cyan) }
+        .hero-rate .r-spd { color:var(--hud-mint) }
+        .hero-stats { display:grid; grid-template-columns:1.58fr .76fr .86fr; gap:8px; align-items:end }
+        .stat { min-width:0; display:flex; flex-direction:column; gap:1.5px }
+        .stat.is-right { text-align:right; align-items:flex-end }
+        .stat-k { font-size:10px; color:var(--hud-sub); font-weight:520; letter-spacing:.02em }
+        .stat-v { font-size:14px; font-weight:640; color:var(--hud-ink); line-height:1.22; white-space:nowrap }
+        .stat-v.is-hit { color:var(--hud-mint) }
+        .stat-v.is-cost { color:var(--hud-amber) }
+        .stat-trio { display:inline-flex; align-items:baseline; gap:3.5px; font-size:13px }
+        .stat-trio i { font-style:normal; font-size:10.5px; color:var(--hud-sub); opacity:.42; font-weight:400 }
+        .stat-trio .t-in { color:var(--hud-cyan) }
+        .stat-trio .t-think { color:var(--hud-violet) }
+        .stat-trio .t-out { color:var(--hud-ink) }
+        .hero-bar {
+          position:relative; height:3.5px; width:100%; border-radius:999px; overflow:hidden;
+          background:rgba(148,163,184,.16)
+        }
+        .hero-bar i {
+          display:block; height:100%; border-radius:999px;
+          background:linear-gradient(90deg,#34d399,#38bdf8 55%,#c084fc);
+          transition:width .35s cubic-bezier(.22,1,.36,1)
+        }
+        section.is-busy .hero-bar::after {
+          content:""; position:absolute; inset:0; width:36%; border-radius:999px;
+          background:linear-gradient(90deg,transparent,rgba(255,255,255,.78),transparent);
+          animation:glide 1.3s cubic-bezier(.4,0,.2,1) infinite
+        }
+        @keyframes glide { from { transform:translateX(-110%) } to { transform:translateX(290%) } }
+
+        /* Compact Colorful Activity Stream */
+        #list { flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:rgba(148,163,184,.34) transparent; padding:3px 0 }
+        details { position:relative; transition:background .14s ease }
+        details+details { border-top:1px solid rgba(148,163,184,.11) }
+        details.is-fresh { animation:rowFresh 1.4s ease-out }
+        @keyframes rowFresh { from { background:linear-gradient(90deg,rgba(52,211,153,.22),rgba(192,132,252,.18)) } to { background:transparent } }
+        details[open] {
+          background:linear-gradient(90deg,rgba(56,189,248,.11),rgba(139,92,246,.08) 55%,rgba(251,191,36,.04));
+        }
+        details[open]::before {
+          content:""; position:absolute; left:0; top:0; bottom:0; width:2.5px;
+          background:linear-gradient(180deg,#34d399,#38bdf8,#c084fc,#fbbf24)
+        }
+        summary {
+          list-style:none; cursor:pointer; display:grid; align-items:center;
+          grid-template-columns:1fr 142px 44px 68px; gap:6px;
+          padding:7.5px 14px; font-size:11.5px; text-align:right
+        }
         summary::-webkit-details-marker { display:none }
-        summary span:first-child,#head span:first-child { text-align:left; display:flex; gap:6px; align-items:center }
-        #head span:first-child { padding-left:18px }
-        summary .ts { display:inline-flex; flex-direction:column; line-height:1.25 }
-        summary .ts-line { display:inline-flex; align-items:center; gap:3px }
-        summary .approx { color:var(--sub); font-size:10.5px }
-        summary span:last-child { color:var(--accent); font-weight:580 }
-        summary svg { transform:rotate(-90deg) }
-        details[open] { background:var(--folio); box-shadow:inset 2.5px 0 0 var(--accent) }
-        details[open] summary svg { transform:none; stroke:var(--accent) }
-        details+details { border-top:1px solid var(--line) }
-
-        /* Expanded Folio Micro-Hierarchy */
-        .detail-body { padding:2px 16px 13px 34px; display:flex; flex-direction:column; gap:8px }
-        .meta { display:flex; align-items:center; flex-wrap:wrap; gap:5px 12px; color:var(--muted); font-size:11.5px }
-        .model-tag {
-          display:inline-flex; align-items:center; padding:2px 8px; border-radius:6px;
-          background:color-mix(in srgb,var(--accent) 11%,transparent);
-          color:var(--accent); font-weight:570; font-size:11.5px
+        summary>span:first-child { display:flex; align-items:center; gap:5px; text-align:left; min-width:0 }
+        summary svg { width:11px; height:11px; stroke:var(--hud-sub); transform:rotate(-90deg); opacity:.8 }
+        details[open] summary svg { transform:none; stroke:var(--hud-cyan); opacity:1 }
+        .turn-pill {
+          flex:none; font-size:10px; font-weight:600; padding:0.5px 5.5px; border-radius:5px;
+          color:#7dd3fc; background:rgba(56,189,248,.16);
+          border:1px solid rgba(56,189,248,.34)
         }
-        .tok-bar {
-          display:flex; height:3.5px; width:100%; border-radius:999px; overflow:hidden;
-          background:color-mix(in srgb,var(--ink) 8%,transparent); gap:1.5px
+        .turn-pill.is-aux { color:#c4b5fd; background:rgba(139,92,246,.16); border-color:rgba(167,139,250,.30) }
+        .step-num { font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:10.5px; color:var(--hud-sub); flex:none }
+        .ts-txt { font-size:11.5px; color:var(--hud-ink); white-space:nowrap }
+        .approx { color:var(--hud-sub); font-size:10px; margin-left:1px }
+        .row-tools {
+          font-size:10px; font-weight:600; color:#c4b5fd; padding:0 5px; height:16px; line-height:16px;
+          border-radius:999px; background:rgba(139,92,246,.18);
+          border:1px solid rgba(167,139,250,.32); flex:none
         }
-        .tok-bar i { display:block; height:100%; border-radius:999px }
-        .tok-bar .t-cache { background:var(--accent) }
-        .tok-bar .t-input { background:var(--gold) }
+        .row-tools.is-err { color:#fda4af; background:rgba(251,113,133,.20); border-color:rgba(251,113,133,.42) }
         .trio {
-          display:inline-grid; grid-template-columns:48px 14px 42px 14px 44px;
-          align-items:baseline; justify-items:center; justify-self:center
+          display:inline-grid; grid-template-columns:44px 10px 36px 10px 38px;
+          align-items:baseline; justify-items:center; justify-self:end
         }
-        .trio i { font-style:normal; font-size:10.5px; color:var(--sub); opacity:.34; justify-self:center }
-        .trio .t-in { color:var(--muted) }
-        .trio .t-think { color:color-mix(in srgb,var(--accent) 44%,var(--ink)); font-weight:500 }
-        .trio .t-out { color:var(--ink); font-weight:570 }
-        .dim { opacity:.44 }
-        .kv { display:inline-flex; align-items:baseline; gap:4px }
-        .kv em { font-size:11px; color:var(--sub) }
-        .kv b { font-size:11.5px; font-weight:540; color:var(--ink) }
-        .tools-list { display:flex; flex-wrap:wrap; gap:5px }
+        .trio i { font-style:normal; font-size:9.5px; color:var(--hud-sub); opacity:.36 }
+        .trio .t-in { color:#7dd3fc }
+        .trio .t-think { color:#d8b4fe; font-weight:520 }
+        .trio .t-out { color:#f8fafc; font-weight:580 }
+        .dim { opacity:.36 }
+        .col-hit { font-size:11px; color:var(--hud-mint); font-weight:560 }
+        .col-hit.is-low { color:var(--hud-orange) }
+        .col-cost { font-size:11.5px; color:var(--hud-amber); font-weight:600; white-space:nowrap }
+        .col-cost .dim { color:var(--hud-sub); font-weight:400 }
+        .tilde { color:rgba(251,191,36,.6); font-weight:400; margin-right:.5px }
+
+        /* Lightweight Colorful Inline Micro-Detail */
+        .detail-body { padding:2px 14px 9px 30px; display:flex; flex-direction:column; gap:6px }
+        .meta { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; color:var(--hud-muted); font-size:11px }
+        .kv { display:inline-flex; align-items:baseline; gap:3.5px }
+        .kv em { font-size:10.5px; color:var(--hud-sub) }
+        .kv b { font-size:11px; font-weight:580; color:var(--hud-ink) }
+        .kv.k-ttft b { color:var(--hud-cyan) }
+        .kv.k-dur b { color:#d8b4fe }
+        .kv.k-spd b { color:var(--hud-mint) }
+        .kv.k-new b { color:var(--hud-orange) }
+        .cancel-tag {
+          font-size:10px; font-weight:600; color:#fda4af; padding:0.5px 6px; border-radius:999px;
+          background:rgba(251,113,133,.18); border:1px solid rgba(251,113,133,.38)
+        }
+        .tools-list { display:flex; flex-wrap:wrap; gap:4.5px }
         .tool-chip {
-          display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px 5px; padding:2px 7px; border-radius:6px;
-          background:color-mix(in srgb,var(--ink) 4.5%,transparent);
-          border:1px solid var(--line); font-size:11px; color:var(--ink); max-width:100%; overflow-wrap:anywhere
+          display:inline-flex; align-items:center; gap:4px; padding:2px 6.5px; border-radius:6px;
+          background:rgba(30,41,59,.78);
+          border:1px solid rgba(129,140,248,.28); font-size:10.5px; color:var(--hud-ink); max-width:100%; overflow-wrap:anywhere
         }
-        .tool-chip.is-err {
-          color:var(--err); background:color-mix(in srgb,var(--err) 10%,transparent);
-          border-color:color-mix(in srgb,var(--err) 26%,transparent)
+        .tool-chip.is-err { color:#fda4af; background:rgba(251,113,133,.16); border-color:rgba(251,113,133,.40) }
+        .tool-chip .mcp-tag { font-size:9.5px; font-weight:650; color:var(--hud-cyan) }
+        .tool-chip code { font:520 10.5px/1.3 ui-monospace,"SF Mono",Menlo,monospace; color:#e2e8f0 }
+        .tool-chip .files { color:var(--hud-amber); font-size:10px; opacity:.92 }
+
+        footer {
+          border-top:1px solid var(--hud-line); padding:7.5px 14px; color:var(--hud-sub); font-size:11px; gap:6px;
+          background:rgba(255,255,255,.02)
         }
-        .tool-chip .mcp-tag { font-size:10px; font-weight:600; color:var(--accent); opacity:.9 }
-        .tool-chip code { font:500 11px/1.3 ui-monospace,"SF Mono",Menlo,monospace }
-        .tool-chip .files { color:var(--muted); font-size:10.5px }
-        #list { overflow:auto; max-height:clamp(140px,100dvh - 205px,500px); scrollbar-width:thin }
-        #empty { text-align:center; padding:26px; color:var(--muted) }
-        .day { font-size:10px; color:var(--sub); display:block }
-        @media(max-width:1230px) { #live .cost { display:none } }
-        @media(max-width:1090px) { #live .speed { display:none } }
-        @media(max-width:880px) { #live .seg { padding:0 6px } #live em { display:none } }
-        @media(max-width:650px) { #live .seg { display:none } }
-        @media(max-width:460px) {
-          summary,#head { font-size:11px; padding-inline:10px; gap:2px; grid-template-columns:1fr .62fr .74fr 136px .82fr }
-          .trio { grid-template-columns:42px 10px 36px 10px 38px }
+        footer .ico-btn { border:1px solid rgba(148,163,184,.22); width:22px; height:22px; border-radius:6px; color:var(--hud-muted) }
+        footer .ico-btn:hover:not(:disabled) { border-color:rgba(56,189,248,.5); color:var(--hud-cyan); background:rgba(56,189,248,.12) }
+        #page { padding:0 4px; color:var(--hud-ink); font-weight:560 }
+        #empty { text-align:center; padding:24px; color:var(--hud-sub); font-size:12px }
+
+        @media(max-width:520px) { #live .seg { display:none } }
+        @media(max-width:440px) {
+          summary { padding-inline:10px; gap:4px; grid-template-columns:1fr 122px 58px }
+          summary>.col-hit { display:none }
+          .trio { grid-template-columns:38px 8px 32px 8px 34px }
+          .detail-body { padding-left:22px }
         }
-        @media(prefers-reduced-motion:reduce) { *,#live.running .beat i,#live.changed,section:popover-open { animation:none; transition:none } }
+        @media(prefers-reduced-motion:reduce) {
+          *,#live.running .beat i,#live.changed,section.is-busy::before,section.is-busy .head-beat i,#live-pill i,section.is-busy .hero-bar::after,details.is-fresh,section:popover-open {
+            animation:none; transition:none
+          }
+        }
       </style>
       <button id="live" type="button" aria-expanded="false" aria-controls="calls" popovertarget="calls">
         <span class="beat" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         <span class="seg elapsed" hidden></span>
-        <span class="seg ttft"><em></em><b></b></span>
-        <span class="seg rate"><em></em><b></b></span>
-        <span class="seg speed"><b></b><em>tok/s</em></span>
-        <span class="seg cost"><b></b></span>
+        <span class="seg ttft"><b></b></span>
+        <span class="seg rate"><b></b></span>
         <svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
       </button>
       <section popover="auto" id="calls">
         <header>
-          <strong></strong><span id="title"></span>
+          <span class="head-beat" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span id="title"></span>
+          <span id="live-pill" hidden><i></i><span></span></span>
           <button type="button" class="ico-btn" id="close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg></button>
         </header>
-        <div id="head"></div><div id="list"></div><div id="empty" hidden></div>
+        <div id="hero" hidden></div>
+        <div id="list"></div><div id="empty" hidden></div>
         <footer>
           <span id="count"></span>
           <button type="button" class="ico-btn" id="prev"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3.5-4.5 4.5L10 12.5"/></svg></button>
@@ -293,11 +425,11 @@ export function installMeter() {
     const trigger = get('#live')
     const calls = get('#calls')
     const list = get('#list')
-    let page = 0, renderedPage = 0, key, lastStep, openStep, tick
+    let page = 0, renderedPage = 0, key, lastStep, openStep = null, tick
     function position() {
       const r = trigger.getBoundingClientRect()
       calls.style.top = (r.bottom + 8) + 'px'
-      calls.style.maxHeight = (innerHeight - r.bottom - 20) + 'px'
+      calls.style.maxHeight = Math.max(200, Math.min(520, innerHeight - r.bottom - 20)) + 'px'
       calls.style.left = Math.max(10,Math.min(innerWidth - calls.offsetWidth - 10,r.right - calls.offsetWidth)) + 'px'
     }
     trigger.onclick = event => event.stopPropagation()
@@ -309,7 +441,7 @@ export function installMeter() {
     get('#close').onclick = () => calls.hidePopover()
     function turn(delta) {
       page += delta
-      openStep = undefined
+      openStep = null
       get('#prev').disabled = get('#next').disabled = true
       get('#page').textContent = '…'
     }
@@ -343,69 +475,136 @@ export function installMeter() {
       const txt = (cn,en) => zh ? cn : en
       const fmt = n => n.toLocaleString('en-US')
       const fmtTok = n => n == null ? '—' : n >= 999950 ? (n / 1e6).toFixed(n >= 9995000 ? 1 : 2) + 'M' : n >= 1000 ? (n / 1e3).toFixed(1) + 'k' : String(n)
-      const seconds = n => n == null ? '—' : n < 1 ? Math.round(n * 1000) + 'ms' : +n.toFixed(2) + 's'
-      const cost = row => row?.cost == null ? '—' : (row.source === 'ledger' ? '' : '~') + '$' + row.cost.toFixed(row.cost > 0 && row.cost < 1e-4 ? 6 : 4)
-      const rate = row => row && (row.cache + row.input) ? (row.cache * 100 / (row.cache + row.input)).toFixed(2) + '%' : '—'
+      const seconds = n => {
+        if (n == null) return '—'
+        if (n < 1) return Math.round(n * 1000) + 'ms'
+        if (n < 59.95) return +n.toFixed(n < 10 ? 2 : 1) + 's'
+        const total = Math.round(n)
+        if (total < 3600) return Math.floor(total / 60) + 'm ' + (total % 60) + 's'
+        return Math.floor(total / 3600) + 'h ' + Math.floor((total % 3600) / 60) + 'm'
+      }
+      const moneyVal = (n, digits = 4) => '$' + n.toFixed(n > 0 && n < 10 ** -digits ? 6 : digits)
+      const cost = row => row?.cost == null ? '—' : (row.source === 'ledger' ? '' : '~') + moneyVal(row.cost)
+      const rateNum = row => row && (row.cache + row.input) ? row.cache * 100 / (row.cache + row.input) : null
+      const rate = row => { const n = rateNum(row); return n == null ? '—' : n.toFixed(2) + '%' }
       const speed = row => row?.speed == null ? '—' : row.speed.toFixed(1)
+      const unitTxt = (n, cn, en, en1 = en) => fmt(n) + (zh ? ' ' + cn : ' ' + (n === 1 ? en1 : en))
       const first = txt('首字','TTFT'), hit = txt('命中','Hit')
       const row = data.latest
-      if (lastStep != null && row && lastStep !== row.step) {
+      const stepped = lastStep != null && row && lastStep !== row.step
+      if (stepped) {
         trigger.classList.remove('changed')
         void trigger.offsetWidth
         trigger.classList.add('changed')
       }
       lastStep = row?.step
       trigger.classList.toggle('running',data.busy)
+      calls.classList.toggle('is-busy',data.busy)
       get('.elapsed').hidden = !data.busy
+      get('#live-pill').hidden = !data.busy
       clearInterval(tick)
       if (data.busy) {
         const started = data.started
         const elapsed = () => {
-          get('.elapsed').textContent = txt('运行中','Running') + (started ? ' ' + Math.max(0,Math.floor((Date.now() - started)/1000)) + 's' : '')
+          const text = txt('运行中','Running') + (started ? ' ' + Math.max(0,Math.floor((Date.now() - started)/1000)) + 's' : '')
+          get('.elapsed').textContent = text
+          get('#live-pill span').textContent = text
         }
         elapsed()
         tick = setInterval(elapsed,1000)
       }
-      get('.ttft em').textContent = first
       get('.ttft b').textContent = seconds(row?.ttft)
-      get('.rate em').textContent = hit
       get('.rate b').textContent = rate(row)
-      get('.speed b').textContent = speed(row)
-      get('.cost b').textContent = cost(row)
+      const latestHit = rateNum(row)
+      get('.rate').classList.toggle('is-low', latestHit != null && latestHit < 40)
       const heading = txt('调用明细','Call history')
       trigger.title = [txt('最近调用','Latest call'),txt('首 Token 延迟','TTFT') + ' ' + seconds(row?.ttft),txt('缓存命中率','Cache hit') + ' ' + rate(row),speed(row) + ' tok/s',cost(row)].join(' · ')
       trigger.setAttribute('aria-label',txt('知韫','Zhiyun') + ' · ' + heading + ' · ' + trigger.title)
-      get('strong').textContent = heading
-      get('#title').textContent = get('#title').title = data.title || txt('当前会话','Current chat')
+      get('#title').textContent = get('#title').title = data.title || heading
       get('#close').setAttribute('aria-label',txt('关闭','Close'))
-      const head = get('#head')
-      head.replaceChildren()
-      for (const title of [txt('时间','Time'),txt('首字','TTFT'),txt('命中率','Hit')]) add(head,'span',title)
-      const headTrio = add(head,'span','','trio')
-      add(headTrio,'span',txt('输入','In'))
-      add(headTrio,'i','/')
-      add(headTrio,'span',txt('思考','Think'))
-      add(headTrio,'i','/')
-      add(headTrio,'span',txt('输出','Out'))
-      add(head,'span',txt('费用','Cost'))
+
+      // Compact Dynamic Summary Hero
+      const hero = get('#hero')
+      const sum = data.summary
+      hero.hidden = !(sum && data.count > 0)
+      if (!hero.hidden) {
+        hero.replaceChildren()
+        const top = add(hero,'div','','hero-top')
+        const rawModel = row?.model || txt(row?.checkpoint ? '上下文压缩' : '模型调用', row?.checkpoint ? 'Checkpoint' : 'Model call')
+        const modelText = zh && window.guanlanChinese ? window.guanlanChinese.model(rawModel) : rawModel
+        const mTag = add(top,'span',modelText,'hero-model')
+        mTag.title = modelText
+        const liveMeta = add(top,'span','','hero-rate')
+        const liveBits = []
+        if (row?.ttft != null) liveBits.push([first + ' ', seconds(row.ttft), 'r-ttft'])
+        if (row?.speed != null) liveBits.push(['', speed(row) + ' tok/s', 'r-spd'])
+        liveBits.forEach(([k, v, cls], i) => {
+          if (i > 0) liveMeta.append(' · ')
+          if (k) liveMeta.append(k)
+          add(liveMeta,'b',v,cls)
+        })
+
+        const stats = add(hero,'div','','hero-stats')
+        const sIn = sum.input + sum.cache
+        const c1 = add(stats,'div','','stat')
+        add(c1,'span',txt('输入 / 思考 / 输出','In / Think / Out'),'stat-k')
+        const st = add(c1,'div','','stat-v stat-trio')
+        add(st,'span',fmtTok(sIn),sIn ? 't-in' : 't-in dim')
+        add(st,'i','/')
+        add(st,'span',sum.thinking != null ? fmtTok(sum.thinking) : '—',sum.thinking ? 't-think' : 't-think dim')
+        add(st,'i','/')
+        add(st,'span',fmtTok(sum.response),sum.response ? 't-out' : 't-out dim')
+        st.title = [txt('未缓存 ','Uncached ') + fmt(sum.input),txt('缓存 ','Cached ') + fmt(sum.cache),txt('思考 ','Think ') + (sum.thinking != null ? fmt(sum.thinking) : '—'),txt('输出 ','Out ') + fmt(sum.response)].join(' · ')
+
+        const c2 = add(stats,'div','','stat is-right')
+        add(c2,'span',txt('缓存命中','Cache hit'),'stat-k')
+        const hitN = rateNum(sum)
+        add(c2,'div',hitN == null ? '—' : hitN.toFixed(1) + '%','stat-v is-hit')
+
+        const c3 = add(stats,'div','','stat is-right')
+        add(c3,'span',txt('累计费用','Total cost'),'stat-k')
+        const costDiv = add(c3,'div','','stat-v is-cost')
+        if (sum.priced) {
+          if (sum.estimated) add(costDiv,'span','~','tilde')
+          costDiv.append(moneyVal(sum.cost, sum.cost >= 1 ? 2 : 4))
+        } else costDiv.textContent = '—'
+
+        const bar = add(hero,'div','','hero-bar')
+        if (hitN != null && hitN > 0) add(bar,'i','').style.width = hitN.toFixed(2) + '%'
+      }
+
       const scroll = list.scrollTop
       list.replaceChildren()
+      let prevTurn = null
       for (const record of data.entries) {
         const line = add(list,'details','')
+        if (stepped && page === 0 && record === data.entries[0]) line.classList.add('is-fresh')
         const label = add(line,'summary','')
         const date = new Date(record.at)
-        const clock = add(label,'span','')
-        clock.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>'
-        const tsWrap = add(clock,'span','','ts')
-        const tsLine = add(tsWrap,'span','','ts-line')
-        add(tsLine,'time',date.toLocaleTimeString('en-GB'))
-        if (record.provisional) add(tsLine,'span','≈','approx')
-        if (date.toDateString() !== new Date().toDateString()) {
-          add(tsWrap,'small',(date.getMonth() + 1) + '/' + date.getDate(),'day')
+        const left = add(label,'span','')
+        left.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>'
+
+        const turnId = Number.isInteger(record.turn) && record.turn >= 0 ? String(record.turn) : 'none'
+        if (turnId !== prevTurn) {
+          prevTurn = turnId
+          const isNum = Number.isInteger(record.turn) && record.turn > 0
+          const tText = isNum ? (zh ? '轮' + record.turn : 'T' + record.turn) : (record.turn === 0 ? txt('初始','Init') : '—')
+          add(left,'span',tText,'turn-pill' + (isNum ? '' : ' is-aux'))
         }
-        clock.title = date.toLocaleString()
-        add(label,'span',seconds(record.ttft))
-        add(label,'span',rate(record))
+        add(left,'span','#' + record.step,'step-num')
+        const ts = add(left,'time',date.toLocaleTimeString('en-GB'),'ts-txt')
+        if (record.provisional) add(ts,'span','≈','approx')
+        const toolCount = record.events?.length || 0
+        if (toolCount > 0) {
+          const hasErr = record.events.some(ev => ev.status === 'ERROR')
+          add(left,'span',String(toolCount),'row-tools' + (hasErr ? ' is-err' : ''))
+        }
+        left.title = [
+          Number.isInteger(record.turn) && record.turn > 0 ? (zh ? '第 ' + record.turn + ' 轮' : 'Turn ' + record.turn) : '',
+          txt('步骤 #','Step #') + record.step,
+          date.toLocaleString()
+        ].filter(Boolean).join(' · ')
+
         const inputAll = record.input + record.cache
         const thinkVal = record.thinking
         const respVal = record.response != null ? record.response : (thinkVal != null ? Math.max(0, record.output - thinkVal) : record.output)
@@ -415,42 +614,36 @@ export function installMeter() {
         add(trio,'span',thinkVal != null ? fmtTok(thinkVal) : '—',thinkVal ? 't-think' : 't-think dim')
         add(trio,'i','/')
         add(trio,'span',fmtTok(respVal),respVal ? 't-out' : 't-out dim')
-        trio.title = [
-          txt('输入 ','Input ') + fmt(inputAll) + ' (' + txt('未缓存 ','Uncached ') + fmt(record.input) + ' · ' + txt('缓存 ','Cached ') + fmt(record.cache) + ')',
-          txt('思考 ','Thinking ') + (thinkVal != null ? fmt(thinkVal) : '—'),
-          txt('输出 ','Output ') + fmt(respVal)
-        ].join(' / ')
-        const price = add(label,'span',cost(record))
+        trio.title = [txt('输入 ','In ') + fmt(inputAll),txt('思考 ','Think ') + (thinkVal != null ? fmt(thinkVal) : '—'),txt('输出 ','Out ') + fmt(respVal)].join(' / ')
+
+        const hitN = rateNum(record)
+        add(label,'span',hitN == null ? '—' : hitN.toFixed(0) + '%',hitN == null ? 'col-hit dim' : ('col-hit' + (hitN < 40 ? ' is-low' : '')))
+
+        const price = add(label,'span','','col-cost')
+        if (record.cost == null) {
+          add(price,'span','—','dim')
+        } else {
+          if (record.source !== 'ledger') add(price,'span','~','tilde')
+          price.append(moneyVal(record.cost, record.cost >= 1 ? 2 : 4))
+        }
         price.title = record.cost == null
           ? txt('未计价','Unpriced')
           : record.source === 'ledger' ? txt('本机账本','Local ledger') : txt('参考费用，~ 表示估算','Reference cost, ~ estimated')
 
         const body = add(line,'div','','detail-body')
-        const modelRow = add(body,'div','','meta')
-        const name = record.model || txt(record.checkpoint ? '上下文压缩' : '模型调用', record.checkpoint ? 'Checkpoint' : 'Model call')
-        add(modelRow,'span',zh && window.guanlanChinese ? window.guanlanChinese.model(name) : name,'model-tag')
-        const durKv = add(modelRow,'span','','kv')
-        add(durKv,'em',txt('耗时','Duration')); add(durKv,'b',seconds(record.duration))
-        const spdKv = add(modelRow,'span','','kv')
-        add(spdKv,'b',speed(record)); add(spdKv,'em','tok/s')
-
-        if (inputAll > 0) {
-          const bar = add(body,'div','','tok-bar')
-          if (record.cache) add(bar,'i','','t-cache').style.width = (record.cache * 100 / inputAll).toFixed(2) + '%'
-          if (record.input) add(bar,'i','','t-input').style.width = (record.input * 100 / inputAll).toFixed(2) + '%'
-        }
-
-        const tokens = add(body,'div','','meta')
-        for (const [k, v, tip] of [
-          [txt('输入/思考/输出','In/Think/Out'), [fmtTok(inputAll), thinkVal != null ? fmtTok(thinkVal) : '—', fmtTok(respVal)].join(' / '), [fmt(inputAll), thinkVal != null ? fmt(thinkVal) : '—', fmt(respVal)].join(' / ')],
-          [txt('未缓存','Uncached'), fmtTok(record.input), fmt(record.input)],
-          [txt('缓存','Cached'), fmtTok(record.cache), fmt(record.cache)]
+        const metaRow = add(body,'div','','meta')
+        if (record.canceled) add(metaRow,'span',txt('已取消','Canceled'),'cancel-tag')
+        for (const [k, v, cls] of [
+          [first, seconds(record.ttft), 'k-ttft'],
+          [txt('耗时','Dur'), seconds(record.duration), 'k-dur'],
+          ['', speed(record) + ' tok/s', 'k-spd'],
+          [txt('未缓存','New'), fmtTok(record.input), 'k-new']
         ]) {
-          const kv = add(tokens,'span','','kv')
-          kv.title = tip
-          add(kv,'em',k); add(kv,'b',v)
+          if (v === '—' || v === '— tok/s') continue
+          const kv = add(metaRow,'span','','kv ' + cls)
+          if (k) add(kv,'em',k)
+          add(kv,'b',v)
         }
-
         if (record.events?.length) {
           const tools = add(body,'div','','tools-list')
           for (const event of record.events) {
@@ -458,10 +651,10 @@ export function installMeter() {
             if (event.service) add(chip,'span','MCP','mcp-tag')
             add(chip,'code',event.tool)
             if (event.files.length) add(chip,'span',event.files.join(', '),'files')
-            if (event.status === 'ERROR') add(chip,'span',txt('失败','Failed'))
+            if (event.status === 'ERROR') add(chip,'span',txt('失败','Err'))
           }
         }
-        line.open = openStep === undefined ? record === data.entries[0] : openStep === record.step
+        line.open = openStep === record.step
         label.onclick = event => {
           event.preventDefault()
           const close = line.open
@@ -473,7 +666,14 @@ export function installMeter() {
       list.scrollTop = newPage ? 0 : scroll
       get('#empty').hidden = !!data.entries.length
       get('#empty').textContent = txt('等待本次调用返回数据','Waiting for usage data')
-      get('#count').textContent = fmt(data.count) + txt(' 次调用',' calls')
+      const countText = sum?.turns
+        ? unitTxt(sum.turns,'轮','turns','turn') + ' · ' + unitTxt(data.count,'步','steps','step')
+        : unitTxt(data.count,'次调用','calls','call')
+      const countEl = get('#count')
+      countEl.textContent = countText
+      if (sum) {
+        countEl.title = [countText, sum.duration != null ? seconds(sum.duration) : '', sum.logged ? txt('工具 ','Tools ') + sum.tools : ''].filter(Boolean).join(' · ')
+      }
       get('#page').textContent = (page + 1) + ' / ' + data.pages
       get('#prev').disabled = !page
       get('#prev').title = txt('上一页','Previous page')
@@ -485,7 +685,8 @@ export function installMeter() {
       clearInterval(tick)
       if (calls.matches(':popover-open')) calls.hidePopover()
       strip.remove()
-      key = lastStep = openStep = undefined
+      key = lastStep = undefined
+      openStep = null
       page = renderedPage = 0
     }
     return { update, clear, get page() { return page } }

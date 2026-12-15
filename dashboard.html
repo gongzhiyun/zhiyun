@@ -82,6 +82,7 @@ body {
   font-variant-numeric:tabular-nums;
 }
 button,select { font:inherit; color:inherit; cursor:pointer; border:0; background:none; padding:0 }
+select,option { background-color:var(--card); color:var(--ink) }
 button { display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:9px; transition:background .16s var(--ease),color .16s var(--ease),border-color .16s var(--ease),box-shadow .16s var(--ease),transform .14s var(--ease) }
 button:hover:not(:disabled) { background:var(--light); color:var(--accent) }
 button:active:not(:disabled) { transform:scale(.985) }
@@ -523,22 +524,50 @@ main { padding-top:20px; padding-bottom:32px }
 .period-tabs { height:34px; padding:3px; border-radius:10px }
 .period-tabs button { height:26px; padding:0 11px; font-size:12px }
 .filter {
-  position:relative; display:inline-flex; align-items:center; gap:6px;
-  height:34px; padding:0 10px 0 11px; min-width:0; max-width:250px;
+  position:relative; display:inline-flex; align-items:center;
+  height:34px; min-width:0; max-width:250px;
   background:var(--card); border:1px solid var(--line); border-radius:10px;
-  color:var(--muted); cursor:pointer;
+  color:var(--muted);
   transition:border-color .16s var(--ease),background .16s var(--ease),color .16s var(--ease),box-shadow .16s var(--ease);
 }
 .filter:hover { border-color:var(--line-strong); color:var(--ink) }
-.filter:focus-within { border-color:var(--graph); box-shadow:0 0 0 2px color-mix(in srgb,var(--graph) 22%,transparent); color:var(--ink) }
+.filter:focus-within,.filter.is-open { border-color:var(--graph); box-shadow:0 0 0 2px color-mix(in srgb,var(--graph) 22%,transparent); color:var(--ink) }
 .filter.is-active {
   background:var(--tint); border-color:color-mix(in srgb,var(--accent) 34%,transparent);
   color:var(--accent); font-weight:530;
 }
 .filter.is-active .ico { color:var(--accent) }
-.filter span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-.filter .ico { width:14px; height:14px; color:var(--sub) }
-.filter select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; appearance:none }
+.filter-btn {
+  display:flex; align-items:center; justify-content:flex-start; gap:6px;
+  width:100%; height:100%; padding:0 10px 0 11px; min-width:0; border-radius:9px;
+  text-align:left; font-weight:inherit; color:inherit;
+}
+.filter-btn:hover:not(:disabled) { background:none; color:inherit }
+.filter-btn:active:not(:disabled) { transform:none }
+.filter-btn span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:1 }
+.filter .ico { width:14px; height:14px; color:var(--sub); flex:none }
+.filter .down { margin-left:auto }
+.filter.is-open .down { transform:rotate(180deg); color:var(--accent) }
+.filter-menu {
+  position:absolute; top:calc(100% + 6px); left:0; z-index:30;
+  min-width:max(100%,180px); max-width:min(340px,calc(100vw - 24px));
+  max-height:min(320px,56vh); overflow-y:auto; scrollbar-width:thin;
+  padding:5px; border-radius:13px;
+  border:1px solid var(--line); background:var(--card); color:var(--ink);
+  box-shadow:var(--shadow),inset 0 1px 0 var(--spec);
+  animation:rise .15s var(--ease);
+}
+.filter-menu.is-right { left:auto; right:0 }
+.filter-opt {
+  display:flex; align-items:center; justify-content:flex-start; gap:8px;
+  width:100%; min-height:32px; padding:6px 9px; border-radius:8px;
+  font-size:12.5px; font-weight:460; color:var(--ink); text-align:left;
+}
+.filter-opt span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1 }
+.filter-opt:hover:not(:disabled) { background:var(--light); color:var(--accent) }
+.filter-opt[aria-selected=true] { background:var(--tint); color:var(--accent); font-weight:560 }
+.filter-opt .check-ico { width:13px; height:13px; color:var(--accent); opacity:0; flex:none }
+.filter-opt[aria-selected=true] .check-ico { opacity:1 }
 .filter-session { flex:0 1 250px; min-width:110px }
 .filter-model { flex:0 1 200px; min-width:100px }
 .refine { margin-left:auto; display:flex; align-items:center; gap:8px; flex:none }
@@ -582,10 +611,17 @@ th {
   border-bottom:1px solid var(--line);
 }
 td { font-family:var(--number); font-variant-numeric:tabular-nums }
-td:first-child,th:first-child { padding-left:18px; text-align:left }
-td:nth-child(2),th:nth-child(2) { text-align:left; font-family:var(--sans) }
+td:first-child,th:first-child { padding-left:18px; text-align:left; font-family:var(--sans) }
 td:last-child,th:last-child { padding-right:18px }
 .col-sub { color:var(--muted) }
+
+.tree-head { display:flex; align-items:center; gap:10px }
+.tree-toggle-btn {
+  height:22px; padding:0 8px; border-radius:6px; font-size:11px; font-weight:500;
+  color:var(--sub); background:var(--card); border:1px solid var(--line);
+}
+.tree-toggle-btn:hover:not(:disabled) { border-color:var(--graph); color:var(--accent); background:var(--tint) }
+
 .trio {
   display:inline-grid; grid-template-columns:54px 16px 48px 16px 46px;
   align-items:baseline; justify-items:center; font-family:var(--number);
@@ -598,32 +634,154 @@ td:last-child,th:last-child { padding-right:18px }
 .trio-head .slash { opacity:.4 }
 .is-zero { color:var(--sub); opacity:.48 }
 
-.callRow { cursor:pointer; transition:background .15s var(--ease) }
-.callRow>td { border-bottom:1px solid var(--line) }
-tbody tr.callRow:nth-last-child(2)>td { border-bottom-color:transparent }
-.callRow:hover { background:var(--light) }
-.callRow.is-open { background:var(--folio) }
-.callRow.is-open>td { border-bottom-color:transparent }
-.callRow.is-open>td:first-child { box-shadow:inset 3px 0 0 var(--graph) }
-.callRow.fresh { animation:fresh 1.5s var(--ease) }
+/* Three-tier Tree Rows: Session -> Turn -> Step */
+.tree-row { cursor:pointer; transition:background .15s var(--ease) }
+.tree-row.fresh { animation:fresh 1.5s var(--ease) }
 @keyframes fresh { from { background:var(--shade) } to { background:transparent } }
+
+.row-session { background:var(--card) }
+.row-session>td { padding-block:12px }
+.tree-row+.row-session>td,.expanded+.row-session>td { border-top:1px solid var(--line) }
+.row-session:hover { background:var(--light) }
+.row-session.is-open { background:color-mix(in srgb,var(--accent) 4.5%,var(--card)) }
+.row-session.is-open>td:first-child { box-shadow:inset 3px 0 0 var(--graph) }
+
+.row-turn { background:var(--folio); font-size:12.5px }
+.row-turn>td { padding-block:9.5px; border-top:1px solid color-mix(in srgb,var(--line) 82%,transparent) }
+.row-turn>td:first-child {
+  position:relative; padding-left:38px;
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--graph) 56%,transparent);
+}
+.row-turn>td:first-child::before {
+  content:""; position:absolute; left:24px; top:0; bottom:0; width:1px;
+  background:var(--line-strong); pointer-events:none;
+}
+.row-turn>td:first-child::after {
+  content:""; position:absolute; left:24px; top:50%; width:10px; height:1px;
+  background:var(--line-strong); pointer-events:none;
+}
+.row-turn.is-last-turn:not(.is-open)>td:first-child::before { bottom:50% }
+.row-turn:hover { background:color-mix(in srgb,var(--accent) 8.5%,var(--folio)) }
+.row-turn.is-open { background:color-mix(in srgb,var(--accent) 6.5%,var(--folio)) }
+
+.row-step { background:color-mix(in srgb,var(--tray) 40%,var(--card)); font-size:12.5px }
+.row-step>td { padding-block:8.5px; border-top:1px solid color-mix(in srgb,var(--line) 58%,transparent) }
+.row-step>td:first-child {
+  position:relative; padding-left:58px;
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--graph) 30%,transparent);
+}
+.row-step>td:first-child::before {
+  content:""; position:absolute; left:24px; top:0; bottom:0; width:1px;
+  background:color-mix(in srgb,var(--line-strong) 55%,transparent); pointer-events:none;
+}
+.row-step.is-in-last-turn>td:first-child::before { display:none }
+.row-step>td:first-child::after {
+  content:""; position:absolute; left:44px; top:0; bottom:0; width:1px;
+  background:var(--line-strong); pointer-events:none;
+}
+.row-step.is-last-step>td:first-child::after { bottom:50% }
+.row-step:hover { background:var(--light) }
+.row-step.is-open { background:color-mix(in srgb,var(--accent) 8.5%,var(--folio)) }
+.row-step.is-open>td:first-child { box-shadow:inset 3px 0 0 var(--graph) }
+
+.row-loading>td {
+  position:relative; padding:10px 18px 10px 58px; text-align:left; font-family:var(--sans);
+  font-size:12px; color:var(--sub); font-style:italic;
+  background:color-mix(in srgb,var(--tray) 34%,var(--card));
+  border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--graph) 30%,transparent);
+}
 
 td time { font-size:12px; color:var(--muted); display:block; font-family:var(--number) }
 td time .approx-mark { color:var(--sub); margin-right:2px }
 td time small { display:block; color:var(--sub); font-size:10.5px; margin-top:1px }
 
-.model {
-  display:grid; grid-template-columns:14px minmax(0,1fr); align-items:center;
-  justify-content:start; gap:1px 9px; text-align:left;
-  max-width:clamp(260px,34vw,490px); border-radius:6px;
+.tree-cell {
+  position:relative; display:flex; align-items:center; gap:8px; min-width:0;
+  max-width:clamp(240px,34vw,500px);
 }
-.model:hover:not(:disabled) { background:none; color:inherit }
-.model strong,.model small { overflow:hidden; text-overflow:ellipsis; line-height:1.42 }
-.model strong { font-weight:560; font-size:13.5px; color:var(--ink) }
-.model small { font-size:11.5px; color:var(--sub) }
-.model svg { grid-row:span 2; width:13px; height:13px; transition:transform .2s var(--ease),color .16s var(--ease); transform:rotate(-90deg); color:var(--sub) }
-.model[aria-expanded=true] svg { transform:none; color:var(--accent) }
-.model[aria-expanded=true] strong { color:var(--accent) }
+.tree-cell.is-step::before {
+  content:""; position:absolute; left:-14px; top:50%; width:10px; height:1px;
+  background:var(--line-strong); pointer-events:none;
+}
+
+.tree-btn {
+  display:grid; grid-template-columns:14px minmax(0,1fr); align-items:center;
+  justify-content:start; gap:2px 8px; text-align:left; min-width:0; flex:1;
+  border-radius:6px;
+}
+.tree-btn:hover:not(:disabled) { background:none; color:inherit }
+.tree-btn .tree-chev {
+  grid-row:span 2; width:13px; height:13px; color:var(--sub);
+  transform:rotate(-90deg); transition:transform .2s var(--ease),color .16s var(--ease);
+}
+.row-turn .tree-chev { width:12px; height:12px }
+.row-step .tree-chev { width:11px; height:11px }
+.tree-btn[aria-expanded=true] .tree-chev { transform:none; color:var(--accent) }
+.tree-btn[aria-expanded=true] .node-title { color:var(--accent) }
+
+.tree-title { display:flex; align-items:center; gap:6px; min-width:0 }
+.node-title {
+  overflow:hidden; text-overflow:ellipsis; font-weight:570; font-size:13.5px;
+  color:var(--ink); line-height:1.38;
+}
+.tree-sub {
+  display:flex; align-items:center; gap:6px; min-width:0;
+  font-size:11.5px; color:var(--sub); line-height:1.35;
+}
+.node-meta { overflow:hidden; text-overflow:ellipsis; min-width:0 }
+
+.count-chip {
+  flex:none; display:inline-flex; align-items:center; padding:1px 6px; border-radius:5px;
+  font-size:10.5px; font-weight:540; font-family:var(--number);
+  color:var(--muted); background:var(--tray); border:1px solid var(--line);
+}
+.count-chip.is-soft { background:color-mix(in srgb,var(--card) 72%,var(--tray)) }
+.turn-tag {
+  flex:none; display:inline-flex; align-items:center; padding:1px 8px; border-radius:6px;
+  font-size:11.5px; font-weight:570; color:var(--accent);
+  background:var(--tint); border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);
+}
+.turn-tag.is-aux {
+  color:var(--muted); background:var(--tray); border-color:var(--line);
+}
+.step-num {
+  flex:none; font-family:var(--mono); font-size:11px; font-weight:560;
+  color:var(--muted); padding:1px 5px; border-radius:5px;
+  background:color-mix(in srgb,var(--card) 75%,var(--tray)); border:1px solid var(--line);
+}
+.step-model {
+  overflow:hidden; text-overflow:ellipsis; font-size:12.5px; font-weight:520; color:var(--ink);
+}
+.step-model.is-checkpoint { color:var(--sub); font-style:italic }
+.node-badge {
+  flex:none; font-size:10px; font-weight:560; padding:1px 6px; border-radius:999px;
+  color:var(--out); background:color-mix(in srgb,var(--out) 11%,transparent);
+  border:1px solid color-mix(in srgb,var(--out) 22%,transparent);
+}
+.node-badge.is-err {
+  color:var(--error); background:color-mix(in srgb,var(--error) 10%,transparent);
+  border-color:color-mix(in srgb,var(--error) 24%,transparent);
+}
+.node-badge.is-mcp {
+  color:var(--out); background:color-mix(in srgb,var(--out) 10%,var(--card));
+}
+.step-tools-preview { display:inline-flex; align-items:center; gap:4px; min-width:0; overflow:hidden }
+.mini-tool {
+  font-family:var(--mono); font-size:10.5px; color:var(--muted);
+  padding:0 5px; border-radius:4px; background:color-mix(in srgb,var(--card) 78%,var(--tray));
+  border:1px solid var(--line); overflow:hidden; text-overflow:ellipsis; max-width:130px;
+}
+.mini-tool.is-err { color:var(--error); border-color:color-mix(in srgb,var(--error) 26%,transparent) }
+.mini-more { font-family:var(--number); font-size:10.5px; color:var(--sub); flex:none }
+
+.focus-btn {
+  flex:none; width:24px; height:24px; border-radius:7px; color:var(--sub);
+  opacity:0; transition:opacity .15s var(--ease),background .15s var(--ease),color .15s var(--ease);
+}
+.row-session:hover .focus-btn,.focus-btn:focus-visible { opacity:1 }
+.focus-btn:hover:not(:disabled) { background:var(--tint); color:var(--accent) }
+.focus-btn .ico { width:13px; height:13px }
 
 .hit { color:var(--accent); display:inline-flex; gap:9px; align-items:center; justify-content:flex-end }
 .hit.is-low { color:var(--gold) }
@@ -644,19 +802,21 @@ td time small { display:block; color:var(--sub); font-size:10.5px; margin-top:1p
 }
 .tool-pill.has-error::before { content:""; width:5px; height:5px; border-radius:50%; background:var(--error) }
 
-.callRow td:last-child,.amount { color:var(--cost); font-weight:600 }
+.row-session td:last-child,.amount { color:var(--cost); font-weight:620 }
+.row-turn td:last-child { color:var(--cost); font-weight:560 }
+.row-step td:last-child { color:var(--cost); font-weight:520 }
 .tilde { color:var(--sub); font-weight:400; margin-right:1px }
 
 /* Cohesive Folio Expanded Drawer */
 .expanded>td:first-child {
   padding:0; white-space:normal; font-weight:400; text-align:left; font-family:var(--sans);
-  color:var(--ink); background:var(--folio);
-  border-bottom:1px solid var(--line);
+  color:var(--ink); background:color-mix(in srgb,var(--accent) 4.5%,var(--folio));
   box-shadow:inset 3px 0 0 var(--graph);
 }
-tbody tr.expanded:last-child>td:first-child { border-bottom-color:transparent }
-.callItem { padding:6px var(--pad) 18px calc(var(--pad) + 18px); font-size:12.5px; animation:appear .16s var(--ease) }
-.callHeader { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; padding-bottom:11px; border-bottom:1px dashed var(--line) }
+.callItem { padding:8px var(--pad) 16px calc(var(--pad) + 52px); font-size:12.5px; animation:appear .16s var(--ease) }
+.callHeader { display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; padding-bottom:10px; border-bottom:1px dashed var(--line) }
+.crumb-sep { color:var(--sub); opacity:.5; font-size:11.5px }
+.crumb-tag { font-size:12px; color:var(--muted); font-weight:520 }
 .sessionLink {
   display:inline-flex; align-items:center; gap:6px; max-width:100%; text-align:left;
   overflow-wrap:anywhere; padding:3px 9px 3px 8px; border-radius:8px;
@@ -672,7 +832,7 @@ tbody tr.expanded:last-child>td:first-child { border-bottom-color:transparent }
   background:var(--tray); border:1px solid var(--line);
 }
 .canceled-badge {
-  font-size:11px; font-weight:550; color:var(--error); padding:2px 8px; border-radius:999px;
+  font-size:10.5px; font-weight:550; color:var(--error); padding:1px 7px; border-radius:999px;
   background:color-mix(in srgb,var(--error) 11%,transparent); border:1px solid color-mix(in srgb,var(--error) 24%,transparent);
 }
 
@@ -754,16 +914,20 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   .hit i { display:none }
   th,td { padding-inline:8px; font-size:12.5px }
   .trio { grid-template-columns:50px 14px 44px 14px 42px }
-  .model { max-width:32vw }
-  .model strong { font-size:13px }
-  .model small { font-size:11px }
+  .tree-cell { max-width:30vw }
+  .node-title { font-size:13px }
+  .tree-sub { font-size:11px }
 }
 @media(max-width:999px) {
   #palette-name,#appearance .down { display:none }
   .tool-pill#appearance { padding:0; width:32px }
-  .model { max-width:28vw }
+  .tree-cell { max-width:26vw }
   th,td { padding-inline:6px }
   td:first-child,th:first-child { padding-left:12px }
+  .row-turn>td:first-child { padding-left:32px }
+  .row-turn>td:first-child::before,.row-turn>td:first-child::after,.row-step>td:first-child::before { left:18px }
+  .row-step>td:first-child,.row-loading>td { padding-left:52px }
+  .row-step>td:first-child::after { left:38px }
   td:last-child,th:last-child { padding-right:12px }
   footer { flex-wrap:wrap }
   .paginator { margin-left:auto }
@@ -777,32 +941,51 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   .kpi:nth-child(3)::before { display:none }
   .kpi:nth-child(3),.kpi:nth-child(4) { border-top:1px solid var(--line) }
   thead { display:none }
-  #callsTable,tbody,.expanded,.expanded>td { display:block }
-  .callRow {
-    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 8px;
-    padding:14px 16px 15px; border-bottom:1px solid var(--line);
+  #callsTable,tbody,.expanded,.expanded>td,.row-loading,.row-loading>td { display:block }
+  .tree-row {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px 8px;
+    padding:13px 16px;
   }
-  .callRow.is-open { border-bottom:0; padding-bottom:12px; box-shadow:inset 3px 0 0 var(--graph) }
-  .callRow.is-open>td:first-child { box-shadow:none }
-  .callRow>td,.callRow>td:first-child,.callRow>td:last-child {
-    min-width:0; border:0; padding:0; font-size:12.5px; text-align:left;
+  .tree-row+.row-session,.expanded+.row-session { border-top:1px solid var(--line) }
+  .row-session.is-open { box-shadow:inset 3px 0 0 var(--graph) }
+  .row-turn {
+    padding:11px 16px 11px 28px;
+    border-top:1px solid color-mix(in srgb,var(--line) 82%,transparent);
+    box-shadow:inset 3px 0 0 color-mix(in srgb,var(--graph) 56%,transparent);
   }
-  .callRow>td:first-child { grid-area:1/4/2/5; text-align:right }
-  .callRow>td:nth-child(2) { grid-area:1/1/2/4 }
-  /* Row 2: Input/Think/Output spans cols 1-3, Hit rate col 4 right */
-  .callRow>td:nth-child(3) { grid-column:1 / 4 }
-  .callRow>td:nth-child(3) .trio { display:inline-flex; justify-content:flex-start; gap:5px }
-  .callRow>td:nth-child(4) { grid-column:4 / 5; text-align:right }
-  .callRow>td:nth-child(4) .hit { justify-content:flex-end }
+  .row-step {
+    padding:10px 16px 10px 40px;
+    border-top:1px solid color-mix(in srgb,var(--line) 58%,transparent);
+    box-shadow:inset 3px 0 0 color-mix(in srgb,var(--graph) 30%,transparent);
+  }
+  .row-step.is-open { box-shadow:inset 3px 0 0 var(--graph) }
+  .row-loading>td { padding:10px 16px 10px 40px }
+  .tree-row>td,.tree-row>td:first-child,.tree-row>td:last-child,
+  .row-session.is-open>td:first-child,.row-turn>td:first-child,
+  .row-step>td:first-child,.row-step.is-open>td:first-child {
+    min-width:0; border:0; padding:0; font-size:12.5px; text-align:left; box-shadow:none;
+  }
+  .row-turn>td:first-child::before,.row-turn>td:first-child::after,
+  .row-step>td:first-child::before,.row-step>td:first-child::after { display:none }
+  /* Row 1: Tree label cols 1-3, Time col 4 right */
+  .tree-row>td:first-child { grid-area:1/1/2/4 }
+  .tree-row>td:nth-child(2) { grid-area:1/4/2/5; text-align:right }
+  /* Row 2: Input/Think/Output cols 1-3, Hit rate col 4 right */
+  .tree-row>td:nth-child(3) { grid-column:1 / 4 }
+  .tree-row>td:nth-child(3) .trio { display:inline-flex; justify-content:flex-start; gap:5px }
+  .tree-row>td:nth-child(4) { grid-column:4 / 5; text-align:right }
+  .tree-row>td:nth-child(4) .hit { justify-content:flex-end }
   /* Row 3: Duration col 1, Tools col 2, Cost cols 3-4 right */
-  .callRow>td:nth-child(7) { grid-column:3 / 5; text-align:right }
-  .callRow .tool-pill { padding:0 6px; min-width:20px; height:19px; margin-left:-2px }
+  .tree-row>td:nth-child(7) { grid-column:3 / 5; text-align:right }
+  .tree-row .tool-pill { padding:0 6px; min-width:20px; height:19px; margin-left:-2px }
   td[data-label]::before { content:attr(data-label); display:block; color:var(--sub); font-family:var(--sans); font-size:10.5px; font-weight:450; margin-bottom:2px }
-  .model { max-width:100%; width:100%; gap:1px 7px }
-  .model strong { font-size:13.5px }
-  .model small { font-size:11.5px }
+  .tree-cell { max-width:100%; width:100%; padding-left:0!important }
+  .tree-cell::before,.tree-cell::after { display:none }
+  .focus-btn { opacity:.68 }
+  .node-title { font-size:13.5px }
+  .tree-sub { font-size:11.5px }
   .hit span { min-width:0 }
-  .callItem { padding:4px 16px 16px 19px }
+  .callItem { padding:6px 16px 15px 40px }
   #skin-name { display:none }
 }
 @media(max-width:665px) {
@@ -825,8 +1008,11 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   .refine .filter { max-width:none; width:100% }
   #reset-filters { grid-column:1 / -1; justify-self:start }
   .studio-row { flex-wrap:wrap; gap:8px 10px }
-  .callRow { padding:13px 14px }
-  .callRow>td { font-size:12px; overflow-wrap:anywhere }
+  .row-session { padding:12px 14px }
+  .row-turn { padding:10px 14px 10px 24px }
+  .row-step { padding:9px 14px 9px 34px }
+  .callItem { padding:6px 14px 14px 34px }
+  .tree-row>td { font-size:12px; overflow-wrap:anywhere }
   .callHeader { gap:6px 10px }
   .cost-group { margin-left:0 }
   .event { margin-inline:10px; padding-left:14px }
@@ -845,10 +1031,13 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   .kpi { padding:10px 10px }
   .kpi-val { font-size:15.5px }
   .kpi-sub { font-size:10.5px }
-  .model strong { font-size:13px }
-  .model small,td time { font-size:11px }
+  .node-title { font-size:13px }
+  .tree-sub,td time { font-size:11px }
   td[data-label]::before { font-size:10px }
-  .callRow { padding:12px; gap:8px 5px }
+  .row-session { padding:11px 12px; gap:8px 5px }
+  .row-turn { padding:9px 12px 9px 20px; gap:7px 5px }
+  .row-step { padding:8px 12px 8px 28px; gap:7px 5px }
+  .callItem { padding:5px 12px 12px 28px }
   .brand .section-title:lang(en) { display:none }
 }
 @media(max-width:365px) {
@@ -857,7 +1046,7 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   .choices { gap:6px }
   .choice { font-size:11.5px }
   .choice-dots { display:none }
-  .callRow>td { font-size:11.5px }
+  .tree-row>td { font-size:11.5px }
 }
 @media(prefers-reduced-motion:reduce){ *,*::before,*::after { animation:none!important; transition:none!important } }
 </style>
@@ -1073,38 +1262,40 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
       <button type="button" data-days="7" data-t="week" aria-pressed="false"></button>
       <button type="button" data-days="30" data-t="month" aria-pressed="false"></button>
     </div>
-    <label class="filter filter-session" id="session-wrap">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16H7.5A2.5 2.5 0 0 1 5 13.5Z"/></svg>
-      <span id="session-label" data-t="allSessions"></span>
-      <svg class="ico down" aria-hidden="true"><use href="#chevron"/></svg>
-      <select id="session" data-label="filterSessions"></select>
-    </label>
-    <label class="filter filter-model" id="model-wrap">
-      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 7.2v9.6L12 21l7.5-4.2V7.2Z"/><path d="M4.5 7.2 12 11.4l7.5-4.2M12 11.4V21"/></svg>
-      <span id="filter-label" data-t="all"></span>
-      <svg class="ico down" aria-hidden="true"><use href="#chevron"/></svg>
-      <select id="model" data-label="filterModels"></select>
-    </label>
+    <div class="filter filter-session" id="session-wrap">
+      <button type="button" class="filter-btn" id="session" data-label="filterSessions" aria-haspopup="listbox" aria-expanded="false" aria-controls="session-menu">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16H7.5A2.5 2.5 0 0 1 5 13.5Z"/></svg>
+        <span id="session-label" data-t="allSessions"></span>
+        <svg class="ico down" aria-hidden="true"><use href="#chevron"/></svg>
+      </button>
+      <div class="filter-menu" id="session-menu" role="listbox" hidden></div>
+    </div>
+    <div class="filter filter-model" id="model-wrap">
+      <button type="button" class="filter-btn" id="model" data-label="filterModels" aria-haspopup="listbox" aria-expanded="false" aria-controls="model-menu">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 7.2v9.6L12 21l7.5-4.2V7.2Z"/><path d="M4.5 7.2 12 11.4l7.5-4.2M12 11.4V21"/></svg>
+        <span id="filter-label" data-t="all"></span>
+        <svg class="ico down" aria-hidden="true"><use href="#chevron"/></svg>
+      </button>
+      <div class="filter-menu" id="model-menu" role="listbox" hidden></div>
+    </div>
     <button type="button" id="reset-filters" data-t="resetFilters" hidden></button>
     <div class="refine">
-      <label class="filter" id="scope-wrap">
-        <svg class="ico" aria-hidden="true"><use href="#funnel"/></svg>
-        <span id="scope-label" data-t="any"></span>
-        <svg class="ico down" aria-hidden="true"><use href="#chevron"/></svg>
-        <select id="scopeFilter" data-label="filterEvents">
-          <option value="" data-t="any"></option><option value="mcp" data-t="onlyMCP"></option>
-          <option value="writes" data-t="onlyWrite"></option><option value="errors" data-t="onlyErrors"></option>
-        </select>
-      </label>
-      <label class="filter" id="order-wrap">
-        <svg class="ico" aria-hidden="true"><use href="#sort"/></svg>
-        <span id="order-label" data-t="byTime"></span>
-        <svg class="ico down" aria-hidden="true"><use href="#chevron"/></svg>
-        <select id="order" data-label="order">
-          <option value="latest" data-t="byTime"></option><option value="oldest" data-t="oldest"></option>
-          <option value="cost" data-t="byCost"></option><option value="duration" data-t="byDuration"></option>
-        </select>
-      </label>
+      <div class="filter" id="scope-wrap">
+        <button type="button" class="filter-btn" id="scopeFilter" data-label="filterEvents" aria-haspopup="listbox" aria-expanded="false" aria-controls="scope-menu">
+          <svg class="ico" aria-hidden="true"><use href="#funnel"/></svg>
+          <span id="scope-label" data-t="any"></span>
+          <svg class="ico down" aria-hidden="true"><use href="#chevron"/></svg>
+        </button>
+        <div class="filter-menu" id="scope-menu" role="listbox" hidden></div>
+      </div>
+      <div class="filter" id="order-wrap">
+        <button type="button" class="filter-btn" id="order" data-label="order" aria-haspopup="listbox" aria-expanded="false" aria-controls="order-menu">
+          <svg class="ico" aria-hidden="true"><use href="#sort"/></svg>
+          <span id="order-label" data-t="byTime"></span>
+          <svg class="ico down" aria-hidden="true"><use href="#chevron"/></svg>
+        </button>
+        <div class="filter-menu" id="order-menu" role="listbox" hidden></div>
+      </div>
     </div>
   </div>
 
@@ -1113,7 +1304,8 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   <section class="ledger" id="ledger">
     <table id="callsTable" data-label="history" hidden>
       <thead><tr>
-        <th data-t="time"></th><th data-t="model"></th>
+        <th><div class="tree-head"><span data-t="hierarchy"></span><button type="button" id="toggle-all" class="tree-toggle-btn"></button></div></th>
+        <th data-t="time"></th>
         <th><span class="trio trio-head"><span data-t="inputCol"></span><i class="slash">/</i><span data-t="thinkingCol"></span><i class="slash">/</i><span data-t="output"></span></span></th>
         <th data-t="hitRate"></th><th data-t="duration"></th><th data-t="toolsCount"></th><th data-t="usd"></th>
       </tr></thead>
@@ -1167,6 +1359,13 @@ const words = {
   read:['读取','read'], write:['写入','write'], edit:['编辑','edit'], toolsCount:['工具','Tools'],
   toolsActivity:['工具调用','Tool activity'], builtin:['内置','Built-in'], resetFilters:['重置筛选','Reset'],
   callsUnit:['次调用','calls','call'], filesUnit:['个文件','files','file'], errorsUnit:['次失败','errors','error'],
+  sessionsUnit:['个会话','sessions','session'], turnsUnit:['轮','turns','turn'], stepsUnit:['步','steps','step'],
+  hierarchy:['会话 / 轮次 / 步骤','Session / Turn / Step'],
+  initialTurn:['初始执行','Initial'], ungroupedTurn:['未分轮次','Ungrouped'],
+  expandAll:['展开会话','Expand'], collapseAll:['全部收起','Collapse'],
+  loadingSteps:['正在加载步骤…','Loading steps…'], focusSession:['仅看此会话','Filter this session'],
+  mixedPricing:['含部分估算','Incl. estimates'], pricedSteps:['已计价','Priced'],
+  withDuration:['含耗时','With duration'], withThinking:['步含思考拆分','with thinking'],
   cachedShort:['缓存','Cached'], uncachedShort:['未缓存','Uncached'],
   thinkingHint:['本条日志未单独记录思考 Token','Thinking tokens are not separated in this log'],
   inclThinking:['含思考（未细分）','Incl. thinking'],
@@ -1226,7 +1425,113 @@ for (const button of all('[data-skin-choice]')) {
   if (value !== 'auto') button.querySelector('img').src = presetImage(value)
   button.onclick = () => save('panel',value)
 }
+const dropdowns = []
+function closeDropdowns(except = null) {
+  for (const dd of dropdowns) if (dd !== except) dd.setOpen(false)
+}
+function createDropdown({ wrapId, btnId, menuId, labelId, onSelect }) {
+  const wrap = $(wrapId), btn = $(btnId), menu = $(menuId), label = $(labelId)
+  let current = '', items = []
+  function setOpen(open) {
+    if (open) {
+      closeDropdowns(api)
+      setPicker(false)
+    }
+    menu.hidden = !open
+    wrap.classList.toggle('is-open', open)
+    btn.setAttribute('aria-expanded', open)
+    if (open) {
+      menu.classList.remove('is-right')
+      const rect = menu.getBoundingClientRect()
+      if (rect.right > innerWidth - 12) {
+        menu.classList.add('is-right')
+        if (menu.getBoundingClientRect().left < 12) menu.classList.remove('is-right')
+      }
+      const active = menu.querySelector('[aria-selected="true"]')
+      active?.scrollIntoView({ block: 'nearest' })
+    }
+  }
+  function setOptions(nextItems) {
+    items = nextItems
+    menu.replaceChildren()
+    for (const item of items) {
+      const opt = document.createElement('button')
+      opt.type = 'button'
+      opt.className = 'filter-opt'
+      opt.setAttribute('role', 'option')
+      opt.dataset.value = item.value
+      opt.title = item.label
+      opt.setAttribute('aria-selected', item.value === current)
+      const txt = document.createElement('span')
+      txt.textContent = item.label
+      opt.append(txt)
+      opt.insertAdjacentHTML('beforeend', '<svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg>')
+      opt.onclick = () => {
+        setOpen(false)
+        btn.focus()
+        if (item.value !== current) onSelect(item.value)
+      }
+      menu.append(opt)
+    }
+  }
+  function setValue(val, fallbackLabel = '') {
+    current = val
+    let matched = fallbackLabel
+    for (const opt of menu.children) {
+      const selected = opt.dataset.value === val
+      opt.setAttribute('aria-selected', selected)
+      if (selected) matched = opt.title
+    }
+    label.textContent = matched
+    btn.title = matched
+  }
+  btn.onclick = () => setOpen(menu.hidden)
+  btn.onkeydown = event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (menu.hidden) setOpen(true)
+      const opts = [...menu.children]
+      if (!opts.length) return
+      const idx = opts.findIndex(o => o.getAttribute('aria-selected') === 'true')
+      const target = opts[idx >= 0 ? idx : 0]
+      target?.focus()
+    }
+  }
+  menu.onkeydown = event => {
+    const opts = [...menu.children]
+    const idx = opts.indexOf(document.activeElement)
+    if (event.key === 'ArrowDown') { event.preventDefault(); opts[(idx + 1) % opts.length]?.focus() }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); opts[(idx - 1 + opts.length) % opts.length]?.focus() }
+    else if (event.key === 'Home') { event.preventDefault(); opts[0]?.focus() }
+    else if (event.key === 'End') { event.preventDefault(); opts[opts.length - 1]?.focus() }
+    else if (event.key === 'Escape') { event.preventDefault(); setOpen(false); btn.focus() }
+  }
+  wrap.addEventListener('focusout', event => {
+    if (event.relatedTarget && !wrap.contains(event.relatedTarget)) setOpen(false)
+  })
+  const api = { setOpen, setOptions, setValue, isOpen: () => !menu.hidden, focus: () => btn.focus() }
+  dropdowns.push(api)
+  return api
+}
+const sessionDD = createDropdown({ wrapId:'session-wrap', btnId:'session', menuId:'session-menu', labelId:'session-label', onSelect: v => changeRange({ session:v }) })
+const modelDD = createDropdown({ wrapId:'model-wrap', btnId:'model', menuId:'model-menu', labelId:'filter-label', onSelect: v => changeRange({ model:v }) })
+const scopeDD = createDropdown({ wrapId:'scope-wrap', btnId:'scopeFilter', menuId:'scope-menu', labelId:'scope-label', onSelect: v => explore({ scope:v }) })
+const orderDD = createDropdown({ wrapId:'order-wrap', btnId:'order', menuId:'order-menu', labelId:'order-label', onSelect: v => explore({ sort:v }) })
+function syncStaticDropdowns() {
+  scopeDD.setOptions([
+    { value:'', label:t('any') }, { value:'mcp', label:t('onlyMCP') },
+    { value:'writes', label:t('onlyWrite') }, { value:'errors', label:t('onlyErrors') }
+  ])
+  orderDD.setOptions([
+    { value:'latest', label:t('byTime') }, { value:'oldest', label:t('oldest') },
+    { value:'cost', label:t('byCost') }, { value:'duration', label:t('byDuration') }
+  ])
+  scopeDD.setValue(query.scope, t('any'))
+  orderDD.setValue(query.sort, t('byTime'))
+}
+
 function setPicker(open) {
+  if (open) closeDropdowns()
   skinMenu.hidden = !open
   skinToggle.setAttribute('aria-expanded',open)
   $('skin-error').hidden = true
@@ -1237,11 +1542,17 @@ document.querySelector('.skin-picker').addEventListener('focusout',event => {
 })
 document.addEventListener('click',event => {
   if (!event.target.closest('.skin-picker')) setPicker(false)
+  if (!event.target.closest('.filter')) closeDropdowns()
 })
 document.addEventListener('keydown',event => {
-  if (event.key === 'Escape' && !skinMenu.hidden) {
-    setPicker(false)
-    skinToggle.focus()
+  if (event.key === 'Escape') {
+    if (!skinMenu.hidden) {
+      setPicker(false)
+      skinToggle.focus()
+    }
+    for (const dd of dropdowns) {
+      if (dd.isOpen()) { dd.setOpen(false); dd.focus() }
+    }
   }
 })
 function applySkin(settings) {
@@ -1253,7 +1564,7 @@ function applySkin(settings) {
 }
 
 let snapshot
-let query = { days:1, model:'', session:'', page:0, scope:'', sort:'latest' }
+let query = { days:1, model:'', session:'', page:0, scope:'', sort:'latest', view:'tree' }
 let connected = false
 function applySettings(settings) {
   language = settings.lang
@@ -1265,6 +1576,7 @@ function applySettings(settings) {
     el.title = t(el.dataset.label)
     el.setAttribute('aria-label', el.title)
   }
+  syncStaticDropdowns()
   applySkin(settings)
   for (const button of all('[data-lang]')) button.setAttribute('aria-pressed', button.dataset.lang === language)
   $('language-status').textContent = t(settings.desktopConnected ? 'languageLinked' : 'languageLocal')
@@ -1276,7 +1588,9 @@ function applySettings(settings) {
 }
 
 let sessionLabels = new Map()
+let sessionMeta = new Map()
 function sessionNames(options) {
+  sessionMeta = new Map(options.map(s => [s.id, s]))
   const names = options.map(s => s.title || (s.parent ? s.parent + ' · ' + (s.agent || t('subagent')) : s.agent))
   return new Map(options.map((s,i) => {
     const name = names[i]
@@ -1365,35 +1679,28 @@ function renderSummary(data) {
 function render(data) {
   const prev = snapshot
   snapshot = data
-  query = { ...query, days:data.days, model:data.selected, session:data.session, page:data.page, scope:data.scope }
+  query = { ...query, days:data.days, model:data.selected, session:data.session, page:data.page, scope:data.scope, sort:data.sort, view:'tree' }
   const changed = !prev || JSON.stringify(data.settings) !== JSON.stringify(prev.settings)
   if (changed) applySettings(data.settings)
   if (changed || JSON.stringify(prev.models) !== JSON.stringify(data.models)) {
-    $('model').replaceChildren(new Option(t('all'), ''), ...data.models.map(m => new Option(modelName(m), m)))
+    modelDD.setOptions([{ value:'', label:t('all') }, ...data.models.map(m => ({ value:m, label:modelName(m) }))])
   }
   const namesChanged = changed || JSON.stringify(prev.sessionOptions) !== JSON.stringify(data.sessionOptions)
   if (namesChanged) {
     sessionLabels = sessionNames(data.sessionOptions)
-    $('session').replaceChildren(new Option(t('allSessions'), ''), ...data.sessionOptions.map(s =>
-      new Option(sessionLabels.get(s.id), s.id)))
+    sessionDD.setOptions([{ value:'', label:t('allSessions') }, ...data.sessionOptions.map(s => ({ value:s.id, label:sessionLabels.get(s.id) }))])
   }
   for (const btn of all('[data-days]')) btn.setAttribute('aria-pressed', +btn.dataset.days === data.days)
-  $('session').value = data.session
-  $('session-label').textContent = sessionLabels.get(data.session) || t('allSessions')
-  $('session').title = $('session-label').textContent
+  sessionDD.setValue(data.session, sessionLabels.get(data.session) || t('allSessions'))
   $('session-wrap').classList.toggle('is-active', !!data.session)
 
-  $('model').value = data.selected
-  $('filter-label').textContent = data.selected ? modelName(data.selected) : t('all')
-  $('model').title = $('filter-label').textContent
+  modelDD.setValue(data.selected, data.selected ? modelName(data.selected) : t('all'))
   $('model-wrap').classList.toggle('is-active', !!data.selected)
 
-  $('scopeFilter').value = data.scope
-  $('scope-label').textContent = $('scopeFilter').selectedOptions[0]?.textContent || t('any')
+  scopeDD.setValue(data.scope, t('any'))
   $('scope-wrap').classList.toggle('is-active', !!data.scope)
 
-  $('order').value = data.sort
-  $('order-label').textContent = $('order').selectedOptions[0]?.textContent || t('byTime')
+  orderDD.setValue(data.sort, t('byTime'))
   $('order-wrap').classList.toggle('is-active', data.sort !== 'latest')
 
   $('reset-filters').hidden = !(data.session || data.selected || data.scope || data.sort !== 'latest')
@@ -1407,7 +1714,10 @@ function render(data) {
 
   renderSummary(data)
 
-  $('matches').textContent = unit(data.matches, 'records')
+  const sessions = data.sessions || []
+  const sessionCount = data.sessionCount ?? sessions.length
+  const turnCount = data.turnCount ?? 0
+  $('matches').textContent = [unit(sessionCount, 'sessionsUnit'), unit(turnCount, 'turnsUnit'), unit(data.matches, 'stepsUnit')].join(' · ')
   $('page').textContent = data.page + 1 + ' / ' + data.pages
   $('prev').disabled = !data.page
   $('next').disabled = data.page >= data.pages - 1
@@ -1417,25 +1727,56 @@ function render(data) {
   $('callsTable').hidden = !data.matches
   $('ledger').hidden = !data.matches && !showEmpty
   $('pages').hidden = !data.matches
-  $('timing').hidden = !data.entries.some(item => item.provisional)
-  $('estimates').hidden = !data.entries.some(item => item.cost != null && item.source !== 'ledger')
+  $('timing').hidden = !sessions.some(s => s.provisional > 0)
+  $('estimates').hidden = !sessions.some(s => s.estimated > 0)
   const sameList = prev && ['days','session','selected','scope','sort','page'].every(k => prev[k] === data[k])
-  if (namesChanged || !sameList || JSON.stringify(prev.entries) !== JSON.stringify(data.entries)) {
-    const oldKeys = sameList ? new Set(prev.entries.map(keyOf)) : null
-    renderTable(data,oldKeys)
+  if (!sameList) {
+    touched = false
+    openSessions.clear()
+    openTurns.clear()
+    openSteps.clear()
+  }
+  ensureDefaultOpen(data)
+  if (namesChanged || !sameList || JSON.stringify(prev.sessions) !== JSON.stringify(sessions)) {
+    const oldState = sameList ? collectKeys(prev.sessions || []) : null
+    renderTable(data, oldState)
+  } else {
+    updateToggleAll(sessions)
   }
 }
 
 const money = (cost, digits = 4) => cost == null ? '—' :
   '$' + cost.toFixed(cost > 0 && cost < 10 ** -digits ? 6 : digits)
-const seconds = n => n == null ? '—' : n.toFixed(n < 10 ? 2 : 1) + 's'
+function seconds(n) {
+  if (n == null) return '—'
+  if (n < 10) return n.toFixed(2) + 's'
+  if (n < 59.95) return n.toFixed(1) + 's'
+  const total = Math.round(n)
+  if (total < 3600) {
+    const m = Math.floor(total / 60), s = total % 60
+    return m + 'm ' + s + 's'
+  }
+  const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60)
+  return h + 'h ' + m + 'm'
+}
 const efforts = { xhigh:'极高', 'extra high':'极高', high:'高', medium:'中', low:'低', minimal:'最低', max:'最高' }
 function modelName(name) {
   if (language !== 'zh') return name
   return name.replace(/ \(?(XHigh|Extra High|High|Medium|Low|Minimal|Max)\)?$/i, (_, level) => ' · ' + efforts[level.toLowerCase()])
 }
 const modelLabel = item => item.model ? modelName(item.model) : t(item.checkpoint ? 'checkpoint' : 'unknown')
-const keyOf = item => item.session + '.' + item.step
+function modelsSummary(models, checkpoints, count) {
+  if (!models?.length) return t(checkpoints && checkpoints === count ? 'checkpoint' : 'unknown')
+  const first = modelName(models[0])
+  return models.length > 1 ? first + ' +' + (models.length - 1) : first
+}
+function turnTitle(turn) {
+  if (turn.turn > 0) return language === 'zh' ? '第 ' + turn.turn + ' 轮' : t('turn') + ' ' + turn.turn
+  if (turn.turn === 0) return t('initialTurn')
+  return t('ungroupedTurn')
+}
+const turnIdOf = (sid, key) => sid + ':' + key
+const stepIdOf = (sid, step) => sid + '.' + step
 function node(tag, cls, value) {
   const el = document.createElement(tag)
   if (cls) el.className = cls
@@ -1443,74 +1784,145 @@ function node(tag, cls, value) {
   return el
 }
 
-let expanded = ''
-function renderTable(data,oldKeys) {
-  const body = $('history')
-  body.replaceChildren()
-  for (const item of data.entries) {
-    const tr = body.insertRow()
-    const key = keyOf(item)
-    tr.className = 'callRow'
-    const when = tr.insertCell()
-    if (oldKeys && !oldKeys.has(key)) tr.classList.add('fresh')
-    const clock = node('time')
-    if (item.provisional) clock.append(node('span','approx-mark','≈'))
-    clock.append(document.createTextNode(time(item.at)))
-    if (data.days !== 1) clock.append(node('small','',date(item.at)))
-    when.append(clock)
-    if (item.provisional) when.title = t('approx')
+const openSessions = new Set()
+const openTurns = new Set()
+const openSteps = new Set()
+let touched = false
 
-    const model = tr.insertCell()
-    model.innerHTML = '<button class="model"><svg class="ico down" aria-hidden="true"><use href="#chevron"/></svg></button>'
-    const button = model.firstChild
-    const title = sessionLabels.get(item.session)
-    button.title = title + ' · ' + modelLabel(item) + ' · ' + t('inspect')
-    button.append(node('strong','',title),node('small','',modelLabel(item)))
-
-    function cell(label, text, cls = '') {
-      const el = tr.insertCell()
-      el.dataset.label = t(label)
-      if (cls) el.className = cls
-      if (text !== undefined) el.textContent = text
-      return el
+function ensureDefaultOpen(data) {
+  if (touched) return
+  const sessions = data.sessions || []
+  if (!sessions.length) return
+  if (data.session || data.scope) {
+    for (const sess of sessions.slice(0, 3)) {
+      openSessions.add(sess.id)
+      const turns = sess.turns || []
+      if (turns.length) {
+        const limit = data.session && sess.count <= 30 ? Math.min(2, turns.length) : 1
+        for (const tr of turns.slice(0, limit)) {
+          if (Array.isArray(tr.steps)) openTurns.add(turnIdOf(sess.id, tr.key))
+        }
+      }
     }
-    const inputAll = item.input + item.cache
-    const outVal = rowOutput(item)
-    const trioCell = cell('tokenTrio', undefined)
-    const trioBox = node('div', 'trio')
-    trioBox.append(trioNodes(inputAll, item.thinking, outVal))
-    trioCell.append(trioBox)
-    trioCell.title = [
-      t('uncached') + ' ' + fmt(item.input),
-      t('cached') + ' ' + fmt(item.cache),
-      t('thinkingCol') + ' ' + (item.thinking == null ? '— (' + t('thinkingHint') + ')' : fmt(item.thinking)),
-      t('output') + ' ' + fmt(outVal) + (item.thinking == null && outVal > 0 ? ' (' + t('inclThinking') + ')' : '')
-    ].join(' · ')
+    return
+  }
+  const first = sessions[0]
+  openSessions.add(first.id)
+  const firstTurn = first.turns?.[0]
+  if (firstTurn && Array.isArray(firstTurn.steps) && (firstTurn.count <= 12 || (sessions.length === 1 && firstTurn.count <= 24))) {
+    openTurns.add(turnIdOf(first.id, firstTurn.key))
+  }
+}
 
-    const hitVal = rateNum(item)
-    const ratio = cell('hitRate', undefined)
-    if (hitVal == null) {
-      ratio.append(node('span','is-zero','—'))
-    } else {
-      ratio.innerHTML = '<div class="hit"><i></i><span></span></div>'
-      const box = ratio.firstChild
-      if (hitVal < 40) box.classList.add('is-low')
-      box.style.setProperty('--ratio', hitVal.toFixed(2) + '%')
-      box.querySelector('span').textContent = hitVal.toFixed(2) + '%'
+function collectKeys(sessions) {
+  const sessIds = new Set()
+  const turnIds = new Set()
+  const loadedTurns = new Set()
+  const stepIds = new Set()
+  for (const s of sessions) {
+    sessIds.add(s.id)
+    for (const tr of s.turns || []) {
+      const tid = turnIdOf(s.id, tr.key)
+      turnIds.add(tid)
+      if (Array.isArray(tr.steps)) {
+        loadedTurns.add(tid)
+        for (const st of tr.steps) stepIds.add(stepIdOf(s.id, st.step))
+      }
     }
+  }
+  return { sessIds, turnIds, loadedTurns, stepIds }
+}
 
-    cell('duration', seconds(item.duration), item.duration == null ? 'col-sub is-zero' : 'col-sub')
+function activeExpandKeys() {
+  if (!snapshot?.sessions?.length) return [...openTurns].slice(0, 64)
+  const visible = new Set(snapshot.sessions.filter(s => openSessions.has(s.id)).map(s => s.id))
+  return [...openTurns].filter(k => visible.has(k.slice(0, k.indexOf(':')))).slice(0, 64)
+}
 
-    const toolsCell = cell('toolsCount', undefined)
-    const toolCount = item.events?.length
-    if (toolCount == null || toolCount === 0) {
-      toolsCell.append(node('span','is-zero',toolCount == null ? '—' : '0'))
-    } else {
-      const hasErr = item.events.some(ev => ev.status === 'ERROR')
-      toolsCell.append(node('span','tool-pill' + (hasErr ? ' has-error' : ''), String(toolCount)))
-    }
+function updateToggleAll(sessions) {
+  const btn = $('toggle-all')
+  if (!btn) return
+  const anyOpen = sessions.some(s => openSessions.has(s.id))
+  btn.textContent = t(anyOpen ? 'collapseAll' : 'expandAll')
+  btn.title = btn.textContent
+}
 
-    const amount = cell('usd', undefined)
+function appendMetricsCells(tr, data, item, isStep) {
+  const when = tr.insertCell()
+  when.dataset.label = t('time')
+  const showAt = !isStep && data.sort === 'oldest' ? item.firstAt : item.at
+  const clock = node('time')
+  if (item.provisional) clock.append(node('span','approx-mark','≈'))
+  clock.append(document.createTextNode(time(showAt)))
+  if (data.days !== 1) clock.append(node('small','',date(showAt)))
+  when.append(clock)
+  const timeTips = []
+  if (!isStep && item.firstAt != null && item.lastAt != null && item.firstAt !== item.lastAt) {
+    timeTips.push(date(item.firstAt) + ' ' + time(item.firstAt) + ' – ' + time(item.lastAt))
+  }
+  if (item.provisional) timeTips.push(t('approx'))
+  if (timeTips.length) when.title = timeTips.join(' · ')
+
+  function cell(label, text, cls = '') {
+    const el = tr.insertCell()
+    el.dataset.label = t(label)
+    if (cls) el.className = cls
+    if (text !== undefined) el.textContent = text
+    return el
+  }
+
+  const inputAll = item.input + item.cache
+  const outVal = isStep ? rowOutput(item) : item.response
+  const thinkVal = isStep ? item.thinking : (item.thinkingCount > 0 ? item.thinking : null)
+  const trioCell = cell('tokenTrio', undefined)
+  const trioBox = node('div', 'trio')
+  trioBox.append(trioNodes(inputAll, thinkVal, outVal))
+  trioCell.append(trioBox)
+  const thinkTip = thinkVal == null
+    ? '— (' + t('thinkingHint') + ')'
+    : fmt(thinkVal) + (!isStep && item.thinkingCount < item.count ? ' (' + item.thinkingCount + '/' + item.count + ' ' + t('withThinking') + ')' : '')
+  trioCell.title = [
+    t('uncached') + ' ' + fmt(item.input),
+    t('cached') + ' ' + fmt(item.cache),
+    t('thinkingCol') + ' ' + thinkTip,
+    t('output') + ' ' + fmt(outVal) + (thinkVal == null && outVal > 0 ? ' (' + t('inclThinking') + ')' : '')
+  ].join(' · ')
+
+  const hitVal = rateNum(item)
+  const ratio = cell('hitRate', undefined)
+  if (hitVal == null) {
+    ratio.append(node('span','is-zero','—'))
+  } else {
+    ratio.innerHTML = '<div class="hit"><i></i><span></span></div>'
+    const box = ratio.firstChild
+    if (hitVal < 40) box.classList.add('is-low')
+    box.style.setProperty('--ratio', hitVal.toFixed(2) + '%')
+    box.querySelector('span').textContent = hitVal.toFixed(2) + '%'
+  }
+
+  const durCell = cell('duration', seconds(item.duration), item.duration == null ? 'col-sub is-zero' : 'col-sub')
+  if (item.duration != null) {
+    const tips = [item.duration.toFixed(2) + 's']
+    if (!isStep && item.durationCount < item.count) tips.push(t('withDuration') + ' ' + item.durationCount + '/' + item.count)
+    durCell.title = tips.join(' · ')
+  }
+
+  const toolsCell = cell('toolsCount', undefined)
+  const toolCount = isStep ? item.events?.length : (item.logged > 0 ? item.tools : null)
+  if (toolCount == null || toolCount === 0) {
+    toolsCell.append(node('span','is-zero',toolCount == null ? '—' : '0'))
+  } else {
+    const errCount = isStep ? item.events.filter(ev => ev.status === 'ERROR').length : item.errors
+    const mcpCount = isStep ? item.events.filter(ev => ev.service).length : item.mcp
+    toolsCell.append(node('span','tool-pill' + (errCount > 0 ? ' has-error' : ''), String(toolCount)))
+    const tips = [fmt(toolCount) + ' ' + t('toolsCount')]
+    if (mcpCount) tips.push('MCP ' + fmt(mcpCount))
+    if (errCount) tips.push(unit(errCount, 'errorsUnit'))
+    toolsCell.title = tips.join(' · ')
+  }
+
+  const amount = cell('usd', undefined)
+  if (isStep) {
     amount.title = t(item.source || 'unpriced')
     if (item.cost == null) {
       amount.append(node('span','is-zero','—'))
@@ -1518,33 +1930,263 @@ function renderTable(data,oldKeys) {
       if (item.source !== 'ledger') amount.append(node('span','tilde','~'))
       amount.append(document.createTextNode(money(item.cost)))
     }
-
-    const detail = body.insertRow()
-    detail.className = 'expanded'
-    const content = detail.insertCell()
-    content.colSpan = 7
-    function toggle(open) {
-      tr.classList.toggle('is-open', open)
-      button.setAttribute('aria-expanded',open)
-      detail.hidden = !open
-      if (open && !content.firstChild) content.append(callDetails(item))
-    }
-    toggle(key === expanded)
-    tr.onclick = () => {
-      const prev = body.querySelector('.model[aria-expanded="true"]')
-      if (prev && prev !== button) {
-        const prevRow = prev.closest('tr')
-        prevRow.classList.remove('is-open')
-        prev.setAttribute('aria-expanded',false)
-        prevRow.nextElementSibling.hidden = true
-      }
-      expanded = expanded === key ? '' : key
-      toggle(key === expanded)
+  } else {
+    if (!item.priced) {
+      amount.title = t('unpriced')
+      amount.append(node('span','is-zero','—'))
+    } else {
+      const tips = [item.estimated ? t('mixedPricing') : t('ledger')]
+      if (item.priced < item.count) tips.push(t('pricedSteps') + ' ' + item.priced + '/' + item.count)
+      amount.title = tips.join(' · ')
+      if (item.estimated) amount.append(node('span','tilde','~'))
+      amount.append(document.createTextNode(money(item.cost)))
     }
   }
 }
 
-function callDetails(item) {
+function renderTable(data, oldState) {
+  const body = $('history')
+  body.replaceChildren()
+  const sessions = data.sessions || []
+  const sessionRows = new Map()
+  const turnRows = new Map()
+  const stepDetailRows = new Map()
+
+  function syncSession(sid) {
+    const sOpen = openSessions.has(sid)
+    const sEntry = sessionRows.get(sid)
+    if (!sEntry) return
+    sEntry.tr.classList.toggle('is-open', sOpen)
+    sEntry.btn.setAttribute('aria-expanded', sOpen)
+    for (const tid of sEntry.turnIds) {
+      const tEntry = turnRows.get(tid)
+      if (!tEntry) continue
+      const tOpen = sOpen && openTurns.has(tid)
+      tEntry.tr.hidden = !sOpen
+      tEntry.tr.classList.toggle('is-open', tOpen)
+      tEntry.btn.setAttribute('aria-expanded', tOpen)
+      if (tEntry.loadingTr) tEntry.loadingTr.hidden = !tOpen
+      for (const st of tEntry.stepRows) {
+        st.tr.hidden = !tOpen
+        const dOpen = tOpen && openSteps.has(st.id)
+        st.tr.classList.toggle('is-open', dOpen)
+        st.btn.setAttribute('aria-expanded', dOpen)
+        st.detailTr.hidden = !dOpen
+        if (dOpen && !st.content.firstChild) st.content.append(callDetails(st.item, st.turn))
+      }
+    }
+  }
+
+  for (const sess of sessions) {
+    const sid = sess.id
+    const sTr = body.insertRow()
+    sTr.className = 'tree-row row-session'
+    if (oldState && !oldState.sessIds.has(sid)) sTr.classList.add('fresh')
+
+    const sMain = sTr.insertCell()
+    const sWrap = node('div', 'tree-cell is-session')
+    const sBtn = node('button', 'tree-btn')
+    sBtn.type = 'button'
+    sBtn.innerHTML = '<svg class="ico tree-chev" aria-hidden="true"><use href="#chevron"/></svg>'
+
+    const sTitle = sessionLabels.get(sid) || sid
+    const meta = sessionMeta.get(sid)
+    const sTitleRow = node('div', 'tree-title')
+    sTitleRow.append(node('strong', 'node-title', sTitle))
+    if (meta?.agent || meta?.parent) sTitleRow.append(node('span', 'node-badge', t('subagent')))
+
+    const sSubRow = node('div', 'tree-sub')
+    sSubRow.append(node('span', 'count-chip', unit(sess.turnCount, 'turnsUnit') + ' · ' + unit(sess.count, 'stepsUnit')))
+    const sModelsText = modelsSummary(sess.models, sess.checkpoints, sess.count)
+    const sMetaEl = node('span', 'node-meta', sModelsText)
+    if (sess.models?.length > 1) sMetaEl.title = sess.models.map(modelName).join(' · ')
+    sSubRow.append(sMetaEl)
+    if (sess.canceled) sSubRow.append(node('span', 'canceled-badge', t('CANCELED')))
+
+    sBtn.append(sTitleRow, sSubRow)
+    sBtn.title = sTitle + ' · ' + unit(sess.turnCount, 'turnsUnit') + ' · ' + unit(sess.count, 'stepsUnit')
+    sWrap.append(sBtn)
+
+    if (!data.session) {
+      const focusBtn = node('button', 'focus-btn')
+      focusBtn.type = 'button'
+      focusBtn.title = t('focusSession')
+      focusBtn.setAttribute('aria-label', t('focusSession'))
+      focusBtn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#funnel"/></svg>'
+      focusBtn.onclick = event => {
+        event.stopPropagation()
+        changeRange({ session: sid })
+      }
+      sWrap.append(focusBtn)
+    }
+    sMain.append(sWrap)
+    appendMetricsCells(sTr, data, sess, false)
+
+    const sTurnIds = []
+    sessionRows.set(sid, { tr: sTr, btn: sBtn, turnIds: sTurnIds })
+
+    sTr.onclick = () => {
+      touched = true
+      let needFetch = false
+      if (openSessions.has(sid)) {
+        openSessions.delete(sid)
+      } else {
+        openSessions.add(sid)
+        for (const tid of sTurnIds) {
+          if (openTurns.has(tid) && turnRows.get(tid)?.needsLoad) needFetch = true
+        }
+      }
+      syncSession(sid)
+      updateToggleAll(sessions)
+      if (needFetch) refresh()
+    }
+
+    const turnsList = sess.turns || []
+    for (let ti = 0; ti < turnsList.length; ti++) {
+      const turn = turnsList[ti]
+      const isLastTurn = ti === turnsList.length - 1
+      const tid = turnIdOf(sid, turn.key)
+      sTurnIds.push(tid)
+      const tTr = body.insertRow()
+      tTr.className = 'tree-row row-turn' + (isLastTurn ? ' is-last-turn' : '')
+      if (oldState && oldState.sessIds.has(sid) && !oldState.turnIds.has(tid)) tTr.classList.add('fresh')
+
+      const tMain = tTr.insertCell()
+      const tWrap = node('div', 'tree-cell is-turn')
+      const tBtn = node('button', 'tree-btn')
+      tBtn.type = 'button'
+      tBtn.innerHTML = '<svg class="ico tree-chev" aria-hidden="true"><use href="#chevron"/></svg>'
+
+      const tLabel = turnTitle(turn)
+      const tTitleRow = node('div', 'tree-title')
+      tTitleRow.append(
+        node('span', 'turn-tag' + (turn.turn > 0 ? '' : ' is-aux'), tLabel),
+        node('span', 'count-chip is-soft', unit(turn.count, 'stepsUnit'))
+      )
+      if (turn.canceled) tTitleRow.append(node('span', 'canceled-badge', t('CANCELED')))
+
+      const tSubRow = node('div', 'tree-sub')
+      const tModelText = modelsSummary(turn.models, turn.checkpoints, turn.count)
+      const tModelEl = node('span', 'node-meta', tModelText)
+      if (turn.models?.length > 1) tModelEl.title = turn.models.map(modelName).join(' · ')
+      tSubRow.append(tModelEl)
+      if (turn.mcp) tSubRow.append(node('span', 'node-badge is-mcp', 'MCP ×' + turn.mcp))
+      if (turn.errors) tSubRow.append(node('span', 'node-badge is-err', unit(turn.errors, 'errorsUnit')))
+
+      tBtn.append(tTitleRow, tSubRow)
+      tBtn.title = tLabel + ' · ' + unit(turn.count, 'stepsUnit') + ' · ' + tModelText
+      tWrap.append(tBtn)
+      tMain.append(tWrap)
+      appendMetricsCells(tTr, data, turn, false)
+
+      const stepRows = []
+      let loadingTr = null
+      const needsLoad = !Array.isArray(turn.steps)
+
+      if (needsLoad) {
+        loadingTr = body.insertRow()
+        loadingTr.className = 'row-loading'
+        const td = loadingTr.insertCell()
+        td.colSpan = 7
+        td.textContent = t('loadingSteps')
+      } else {
+        const wasLoaded = oldState?.loadedTurns.has(tid)
+        for (let si = 0; si < turn.steps.length; si++) {
+          const step = turn.steps[si]
+          const isLastStep = si === turn.steps.length - 1
+          const stId = stepIdOf(sid, step.step)
+          const stTr = body.insertRow()
+          stTr.className = 'tree-row row-step' + (isLastTurn ? ' is-in-last-turn' : '') + (isLastStep ? ' is-last-step' : '')
+          if (wasLoaded && !oldState.stepIds.has(stId)) stTr.classList.add('fresh')
+
+          const stMain = stTr.insertCell()
+          const stWrap = node('div', 'tree-cell is-step')
+          const stBtn = node('button', 'tree-btn')
+          stBtn.type = 'button'
+          stBtn.innerHTML = '<svg class="ico tree-chev" aria-hidden="true"><use href="#chevron"/></svg>'
+
+          const stTitleRow = node('div', 'tree-title')
+          stTitleRow.append(
+            node('span', 'step-num', '#' + step.step),
+            node('span', 'step-model' + (!step.model && step.checkpoint ? ' is-checkpoint' : ''), modelLabel(step))
+          )
+          if (step.canceled) stTitleRow.append(node('span', 'canceled-badge', t('CANCELED')))
+
+          const stSubRow = node('div', 'tree-sub')
+          if (step.events?.length) {
+            const preview = node('span', 'step-tools-preview')
+            for (const ev of step.events.slice(0, 2)) {
+              const name = ev.service ? ev.service + ':' + ev.tool : ev.tool
+              preview.append(node('span', 'mini-tool' + (ev.status === 'ERROR' ? ' is-err' : ''), name))
+            }
+            if (step.events.length > 2) preview.append(node('span', 'mini-more', '+' + (step.events.length - 2)))
+            stSubRow.append(preview)
+          } else {
+            const extras = []
+            if (step.ttft != null) extras.push(t('ttft') + ' ' + seconds(step.ttft))
+            if (step.speed != null) extras.push(step.speed.toFixed(1) + ' tok/s')
+            stSubRow.append(node('span', 'node-meta', extras.length ? extras.join(' · ') : t(step.events ? 'noEvents' : 'noTools')))
+          }
+
+          stBtn.append(stTitleRow, stSubRow)
+          stBtn.title = t('step') + ' #' + step.step + ' · ' + modelLabel(step) + ' · ' + t('inspect')
+          stWrap.append(stBtn)
+          stMain.append(stWrap)
+          appendMetricsCells(stTr, data, step, true)
+
+          const detailTr = body.insertRow()
+          detailTr.className = 'expanded'
+          const content = detailTr.insertCell()
+          content.colSpan = 7
+
+          const entry = { id: stId, tr: stTr, btn: stBtn, detailTr, content, item: step, turn }
+          stepRows.push(entry)
+          stepDetailRows.set(stId, entry)
+
+          stTr.onclick = () => {
+            touched = true
+            if (openSteps.has(stId)) openSteps.delete(stId)
+            else openSteps.add(stId)
+            syncSession(sid)
+          }
+        }
+      }
+
+      turnRows.set(tid, { tr: tTr, btn: tBtn, stepRows, loadingTr, needsLoad })
+
+      tTr.onclick = () => {
+        touched = true
+        if (openTurns.has(tid)) {
+          openTurns.delete(tid)
+          syncSession(sid)
+        } else {
+          openTurns.add(tid)
+          syncSession(sid)
+          if (needsLoad) refresh()
+        }
+      }
+    }
+
+    syncSession(sid)
+  }
+
+  updateToggleAll(sessions)
+  $('toggle-all').onclick = () => {
+    touched = true
+    const anyOpen = sessions.some(s => openSessions.has(s.id))
+    if (anyOpen) {
+      openSessions.clear()
+      openTurns.clear()
+      openSteps.clear()
+    } else {
+      for (const s of sessions) openSessions.add(s.id)
+    }
+    for (const s of sessions) syncSession(s.id)
+    updateToggleAll(sessions)
+  }
+}
+
+function callDetails(item, turn) {
   const box = node('article','callItem')
   const header = node('div','callHeader')
   const session = node('button','sessionLink')
@@ -1554,6 +2196,10 @@ function callDetails(item) {
   session.title = t('filterSessions')
   session.onclick = () => changeRange({ session:item.session })
   header.append(session)
+  if (turn) {
+    header.append(node('span','crumb-sep','/'), node('span','crumb-tag',turnTitle(turn)))
+  }
+  header.append(node('span','crumb-sep','/'), node('span','crumb-tag',t('step') + ' #' + item.step))
   if (item.canceled) header.append(node('span','canceled-badge',t('CANCELED')))
   const costGroup = node('div','cost-group')
   costGroup.title = t('costHint')
@@ -1572,8 +2218,6 @@ function callDetails(item) {
   }
   const inputAll = item.input + item.cache
   const outVal = rowOutput(item)
-  if (item.turn) metric('turn', item.turn)
-  metric('step', item.step)
   metric(
     'tokenTrio',
     [fmtTok(inputAll), item.thinking != null ? fmtTok(item.thinking) : '—', fmtTok(outVal)].join(' / '),
@@ -1666,7 +2310,9 @@ async function refresh() {
       ready = true
       post({ method:'ui/notifications/initialized', params:{} })
     }
-    const data = await invoke('read_usage',query)
+    const expand = activeExpandKeys()
+    const payload = expand.length ? { ...query, expand } : query
+    const data = await invoke('read_usage', payload)
     if (!queued && !saving) {
       connected = true
       render(data)
@@ -1867,7 +2513,10 @@ $('apply').onclick = () => save('apply')
 $('restore').onclick = () => save('restore')
 $('refresh').onclick = refresh
 function explore(patch) {
-  expanded = ''
+  touched = false
+  openSessions.clear()
+  openTurns.clear()
+  openSteps.clear()
   query = { ...query, page:0, ...patch }
   refresh()
 }
@@ -1880,10 +2529,6 @@ for (const btn of all('[data-days]')) btn.onclick = () => {
   const days = +btn.dataset.days
   if (days !== query.days) changeRange({ days })
 }
-$('model').onchange = event => changeRange({ model:event.target.value })
-$('session').onchange = event => changeRange({ session:event.target.value })
-$('scopeFilter').onchange = event => explore({ scope:event.target.value })
-$('order').onchange = event => explore({ sort:event.target.value })
 $('reset-filters').onclick = () => explore({ session:'', model:'', scope:'', sort:'latest' })
 applySettings({theme:'jade',lang:'zh'})
 refresh()

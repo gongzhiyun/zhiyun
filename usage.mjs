@@ -179,15 +179,65 @@ function hubClient(port, timeoutMs = 2000) {
   return match ? makeHubCall(match, timeoutMs) : null
 }
 
+function rollupEntries(entries) {
+  let input = 0, cache = 0, thinking = 0, thinkingCount = 0, response = 0
+  let cost = 0, priced = 0, estimated = 0, duration = 0, durationCount = 0
+  let tools = 0, mcp = 0, errors = 0, logged = 0
+  for (const row of entries) {
+    input += row.input || 0
+    cache += row.cache || 0
+    if (row.thinking != null) { thinking += row.thinking; thinkingCount++ }
+    response += row.response != null ? row.response : (row.thinking != null ? Math.max(0, (row.output || 0) - row.thinking) : (row.output || 0))
+    if (row.cost != null) {
+      cost += row.cost
+      priced++
+      if (row.source !== 'ledger') estimated++
+    }
+    if (row.duration != null) { duration += row.duration; durationCount++ }
+    if (row.events) {
+      logged++
+      for (const ev of row.events) {
+        tools++
+        if (ev.service) mcp++
+        if (ev.status === 'ERROR') errors++
+      }
+    }
+  }
+  return {
+    count: entries.length, input, cache,
+    thinking: thinkingCount ? thinking : null, thinkingCount, response,
+    cost: priced ? cost : null, priced, estimated,
+    duration: durationCount ? duration : null, durationCount,
+    tools, mcp, errors, logged
+  }
+}
+
+const liveTurnKey = row => Number.isInteger(row.turn) && row.turn >= 0 ? String(row.turn) : 'none'
+
 // Only the active chat's numeric metrics and scrubbed call rows go to the UI.
 export function pageLiveUsage(live, page = 0, size = 8) {
   if (!live) return null
-  const pages = Math.max(1, Math.ceil(live.entries.length / size))
+  const all = live.entries || []
+  const pages = Math.max(1, Math.ceil(all.length / size))
   const current = Number.isSafeInteger(page) && page >= 0 ? Math.min(page, pages - 1) : 0
+  const entries = all.slice(current * size, (current + 1) * size)
+  const byTurn = new Map()
+  for (const row of all) {
+    const k = liveTurnKey(row)
+    let arr = byTurn.get(k)
+    if (!arr) { arr = []; byTurn.set(k, arr) }
+    arr.push(row)
+  }
+  const summary = { ...rollupEntries(all), turns: byTurn.size }
+  const turnTotals = {}
+  for (const row of entries) {
+    const k = liveTurnKey(row)
+    if (!Object.hasOwn(turnTotals, k)) turnTotals[k] = rollupEntries(byTurn.get(k))
+  }
   return {
     title: live.title, busy: live.busy, started: live.started, capacity: live.capacity,
-    latest: live.entries[0], page: current, pages,
-    count: live.entries.length, entries: live.entries.slice(current * size, (current + 1) * size)
+    latest: all[0], page: current, pages,
+    count: all.length, summary, turnTotals, entries
   }
 }
 
@@ -608,7 +658,128 @@ export async function usageAsync(args = {}) {
   return usage(args, scanned)
 }
 
-export function usage({ days = 1, model = '', session = '', page = 0, scope = '', sort = 'latest' } = {}, scanned = scan(sinceDay(days))) {
+const rowDuration = row => timings.get(row.session + '#' + row.step)?.duration ?? row.duration
+
+const emptyGroup = () => ({
+  ...empty(),
+  firstAt: null, lastAt: null,
+  duration: 0, durationCount: 0,
+  tools: 0, mcp: 0, errors: 0, logged: 0,
+  canceled: 0, checkpoints: 0,
+  modelStats: new Map()
+})
+
+function addGroupMetrics(bucket, row) {
+  add(bucket, row)
+  if (bucket.firstAt == null || row.at < bucket.firstAt) bucket.firstAt = row.at
+  if (bucket.lastAt == null || row.at > bucket.lastAt) bucket.lastAt = row.at
+  const dur = rowDuration(row)
+  if (dur != null) {
+    bucket.duration += dur
+    bucket.durationCount++
+  }
+  if (row.canceled) bucket.canceled++
+  if (row.checkpoint) bucket.checkpoints++
+  if (row.model) {
+    const stat = bucket.modelStats.get(row.model) || { count: 0, lastAt: -Infinity }
+    stat.count++
+    if (row.at > stat.lastAt) stat.lastAt = row.at
+    bucket.modelStats.set(row.model, stat)
+  }
+  if (row.events) {
+    bucket.logged++
+    for (const event of row.events) {
+      bucket.tools++
+      if (event.service) bucket.mcp++
+      if (failed(event)) bucket.errors++
+    }
+  }
+}
+
+function serializeGroup(g) {
+  const models = [...g.modelStats.entries()]
+    .sort((a, b) => b[1].count - a[1].count || b[1].lastAt - a[1].lastAt)
+    .map(([name]) => name)
+  return {
+    at: g.lastAt, firstAt: g.firstAt, lastAt: g.lastAt, models, count: g.count,
+    input: g.input, cache: g.cache, output: g.output,
+    thinking: g.thinkingCount ? g.thinking : null, thinkingCount: g.thinkingCount, response: g.response,
+    cost: g.priced ? g.cost : null, priced: g.priced, estimated: g.estimated, provisional: g.provisional,
+    duration: g.durationCount ? g.duration : null, durationCount: g.durationCount,
+    tools: g.tools, mcp: g.mcp, errors: g.errors, logged: g.logged,
+    canceled: g.canceled, checkpoints: g.checkpoints
+  }
+}
+
+function compareGroups(a, b, sort) {
+  if (sort === 'oldest') return (a.firstAt - b.firstAt) || ((a.order ?? 0) - (b.order ?? 0))
+  if (sort === 'cost') {
+    const ac = a.priced ? a.cost : -1
+    const bc = b.priced ? b.cost : -1
+    return (bc - ac) || (b.lastAt - a.lastAt) || ((b.order ?? 0) - (a.order ?? 0))
+  }
+  if (sort === 'duration') {
+    const ad = a.durationCount ? a.duration : -1
+    const bd = b.durationCount ? b.duration : -1
+    return (bd - ad) || (b.lastAt - a.lastAt) || ((b.order ?? 0) - (a.order ?? 0))
+  }
+  return (b.lastAt - a.lastAt) || ((b.order ?? 0) - (a.order ?? 0))
+}
+
+function compareSteps(a, b, sort) {
+  if (sort === 'oldest') return (a.at - b.at) || (a.step - b.step)
+  if (sort === 'cost') return ((b.cost ?? -1) - (a.cost ?? -1)) || (b.at - a.at) || (b.step - a.step)
+  if (sort === 'duration') return ((rowDuration(b) ?? -1) - (rowDuration(a) ?? -1)) || (b.at - a.at) || (b.step - a.step)
+  return (b.at - a.at) || (b.step - a.step)
+}
+
+function buildTree(list, { sort, page, expand, targets }) {
+  const sessionMap = new Map()
+  let turnCount = 0
+  for (const row of list) {
+    let sess = sessionMap.get(row.session)
+    if (!sess) {
+      sess = { ...emptyGroup(), id: shortId(row), turns: new Map() }
+      sessionMap.set(row.session, sess)
+    }
+    addGroupMetrics(sess, row)
+    const hasTurn = Number.isInteger(row.turn) && row.turn >= 0
+    const turnKey = hasTurn ? String(row.turn) : 'none'
+    let turn = sess.turns.get(turnKey)
+    if (!turn) {
+      turn = { ...emptyGroup(), key: turnKey, turn: hasTurn ? row.turn : null, order: hasTurn ? row.turn : -1, rows: [] }
+      sess.turns.set(turnKey, turn)
+      turnCount++
+    }
+    addGroupMetrics(turn, row)
+    turn.rows.push(row)
+  }
+
+  const allSessions = [...sessionMap.values()].sort((a, b) => compareGroups(a, b, sort))
+  const size = 10
+  const pages = Math.max(1, Math.ceil(allSessions.length / size))
+  const currentPage = Math.min(page, pages - 1)
+  const slice = allSessions.slice(currentPage * size, (currentPage + 1) * size)
+  const pageSteps = slice.reduce((sum, s) => sum + s.count, 0)
+  const inlineAll = pageSteps <= 120
+  const expandSet = new Set(Array.isArray(expand) ? expand : [])
+
+  const sessions = slice.map((sess, si) => {
+    const turns = [...sess.turns.values()].sort((a, b) => compareGroups(a, b, sort)).map((turn, ti) => {
+      const fullKey = sess.id + ':' + turn.key
+      const includeSteps = inlineAll || expandSet.has(fullKey) || (si === 0 && ti === 0 && (slice.length === 1 || turn.rows.length <= 80))
+      const steps = includeSteps
+        ? turn.rows.slice().sort((a, b) => compareSteps(a, b, sort)).map(row => detail(row, targets))
+        : null
+      return { key: turn.key, turn: turn.turn, ...serializeGroup(turn), steps }
+    })
+    return { id: sess.id, ...serializeGroup(sess), turnCount: turns.length, turns }
+  })
+
+  return { page: currentPage, pages, sessionCount: allSessions.length, turnCount, sessions }
+}
+
+export function usage({ days = 1, model = '', session = '', page = 0, scope = '', sort = 'latest', view = 'flat', expand = [] } = {}, scanned = scan(sinceDay(days))) {
   const { rows: calls, partial, hasSource } = scanned
   const models = [...new Set(calls.map(row => row.model).filter(Boolean))].sort()
   const selected = models.includes(model) ? model : ''
@@ -628,19 +799,23 @@ export function usage({ days = 1, model = '', session = '', page = 0, scope = ''
   if (scope === 'mcp') list = list.filter(row => row.events?.some(event => event.service))
   if (scope === 'errors') list = list.filter(row => row.events?.some(failed))
   if (scope === 'writes') list = list.filter(row => row.events?.some(event => event.paths.length && event.action !== 'read'))
+  const base = {
+    asOf: Date.now(), days, selected, models, ...totals, session,
+    sessionOptions: [...sessions.values()].sort((a, b) => b.at - a.at), partial, hasSource, stats,
+    scope, sort, matches: list.length
+  }
+  if (view === 'tree') {
+    const tree = buildTree(list, { sort, page, expand, targets })
+    return { ...base, view: 'tree', ...tree, entries: [] }
+  }
   if (sort === 'oldest') list.reverse()
   if (sort === 'cost') list.sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1))
-  if (sort === 'duration') {
-    const dur = row => timings.get(row.session + '#' + row.step)?.duration ?? row.duration ?? -1
-    list.sort((a, b) => dur(b) - dur(a))
-  }
+  if (sort === 'duration') list.sort((a, b) => (rowDuration(b) ?? -1) - (rowDuration(a) ?? -1))
   const size = 12
   const pages = Math.max(1, Math.ceil(list.length / size))
   page = Math.min(page, pages - 1)
   return {
-    asOf: Date.now(), days, selected, models, ...totals, session,
-    sessionOptions: [...sessions.values()].sort((a, b) => b.at - a.at), partial, hasSource, stats,
-    scope, sort, page, pages, matches: list.length,
+    ...base, view: 'flat', page, pages,
     entries: list.slice(page * size, (page + 1) * size).map(row => detail(row, targets))
   }
 }

@@ -294,7 +294,8 @@ const appOnly = { ui: { visibility: ['app'] } }
 const readOnly = { readOnlyHint: true }
 const filters = {
   scope: ['', 'mcp', 'errors', 'writes'],
-  sort: ['latest', 'oldest', 'cost', 'duration']
+  sort: ['latest', 'oldest', 'cost', 'duration'],
+  view: ['flat', 'tree']
 }
 const tools = [
   {
@@ -316,7 +317,9 @@ const tools = [
       days: { type: 'integer', enum: [1, 7, 30] }, model: { type: 'string' },
       page: { type: 'integer', minimum: 0 }, session: { type: 'string' },
       scope: { type: 'string', enum: filters.scope },
-      sort: { type: 'string', enum: filters.sort }
+      sort: { type: 'string', enum: filters.sort },
+      view: { type: 'string', enum: filters.view },
+      expand: { type: 'array', items: { type: 'string', maxLength: 32 }, maxItems: 64 }
     }, additionalProperties: false }
   },
   {
@@ -371,9 +374,10 @@ async function callTool(tool, args) {
       referenceUSD: priced ? cost : null, priced, estimated, stats })
   }
   if (tool === 'read_usage') {
-    const { days = 1, page = 0, model = '', session = '' } = args
+    const { days = 1, page = 0, model = '', session = '', expand } = args
     if (![1, 7, 30].includes(days) || !Number.isSafeInteger(page) || page < 0 ||
         ![model, session].every(value => typeof value === 'string') ||
+        (expand !== undefined && (!Array.isArray(expand) || expand.length > 64 || !expand.every(v => typeof v === 'string' && v.length <= 32))) ||
         Object.entries(filters).some(([key, values]) => key in args && !values.includes(args[key]))) {
       throw new Error('Invalid query')
     }
