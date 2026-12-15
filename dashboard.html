@@ -513,8 +513,195 @@ main { padding-top:20px; padding-bottom:32px }
   color:var(--error); background:color-mix(in srgb,var(--error) 11%,transparent);
   border:1px solid color-mix(in srgb,var(--error) 22%,transparent); gap:4px;
 }
-.kpi-err-btn:hover:not(:disabled) { background:color-mix(in srgb,var(--error) 18%,transparent); color:var(--error) }
+.kpi-err-btn:hover:not(:disabled),.kpi-err-btn.is-active { background:color-mix(in srgb,var(--error) 18%,transparent); color:var(--error); border-color:color-mix(in srgb,var(--error) 38%,transparent) }
 .kpi-err-btn::before { content:""; width:5px; height:5px; border-radius:50%; background:var(--error) }
+.kpi-warn-btn {
+  padding:1px 7px; height:20px; border-radius:999px; font-size:11px; font-weight:550;
+  color:var(--gold); background:color-mix(in srgb,var(--gold) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--gold) 28%,transparent); gap:4px;
+}
+.kpi-warn-btn:hover:not(:disabled),.kpi-warn-btn.is-active { background:color-mix(in srgb,var(--gold) 21%,transparent); color:var(--gold); border-color:color-mix(in srgb,var(--gold) 44%,transparent) }
+.kpi-warn-btn::before { content:""; width:5px; height:5px; border-radius:50%; background:var(--gold) }
+.kpi-delta {
+  font-family:var(--number); font-variant-numeric:tabular-nums; font-size:10.5px; font-weight:560;
+  padding:1px 6px; border-radius:999px; white-space:nowrap; letter-spacing:0;
+  background:var(--tray); color:var(--muted); border:1px solid var(--line);
+}
+.kpi-delta.is-good { color:var(--accent); background:var(--tint); border-color:color-mix(in srgb,var(--accent) 24%,transparent) }
+.kpi-delta.is-warn { color:var(--gold); background:color-mix(in srgb,var(--gold) 11%,transparent); border-color:color-mix(in srgb,var(--gold) 28%,transparent) }
+
+/* Song-Scroll Trend Ribbon (7d / 30d Daily + Today Hourly) */
+.trend-bar {
+  background:var(--card); border:1px solid var(--line); border-radius:15px;
+  box-shadow:var(--card-shadow),inset 0 1px 0 var(--spec);
+  margin-bottom:14px; overflow:hidden;
+}
+.trend-summary {
+  list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px 12px;
+  padding:8px 16px; min-height:36px; flex-wrap:wrap; user-select:none;
+  transition:background .16s var(--ease);
+}
+.trend-summary::-webkit-details-marker { display:none }
+.trend-summary:hover { background:color-mix(in srgb,var(--accent) 4%,transparent) }
+.trend-title { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--ink); flex:none }
+.trend-title .ico { width:14px; height:14px; color:var(--accent) }
+.trend-legend { display:none; align-items:center; gap:10px; font-size:11px; color:var(--sub); flex:none }
+.trend-bar[open] .trend-legend { display:inline-flex }
+.trend-leg { display:inline-flex; align-items:center; gap:4px; white-space:nowrap }
+.trend-leg i { display:block; flex:none }
+.trend-leg.is-bar i { width:8px; height:8px; border-radius:2px; background:color-mix(in srgb,var(--gold) 76%,transparent) }
+.trend-leg.is-line i { width:11px; height:2px; border-radius:2px; background:var(--graph) }
+.trend-leg.is-dot i { width:6px; height:6px; border-radius:50%; border:1.5px solid var(--gold) }
+.trend-readout {
+  font-family:var(--number); font-variant-numeric:tabular-nums; font-size:11.5px; color:var(--muted);
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; flex:1; min-width:0; justify-content:flex-end;
+}
+.trend-readout b { font-weight:600; color:var(--ink) }
+.trend-readout .r-cost { color:var(--cost) }
+.trend-readout .r-hit { color:var(--accent) }
+.trend-readout .r-br { color:var(--gold) }
+.trend-readout .r-sep { color:var(--sub); opacity:.4 }
+.trend-toggle { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--sub); flex:none }
+.trend-toggle .ico { width:13px; height:13px; transition:transform .18s var(--ease) }
+.trend-bar[open] .trend-toggle .ico { transform:rotate(180deg); color:var(--accent) }
+.trend-body {
+  border-top:1px solid var(--line); padding:10px 16px 10px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 2.2%,var(--card)),var(--card));
+  animation:appear .16s var(--ease);
+}
+.trend-svg { display:block; width:100%; height:112px; overflow:visible }
+.trend-grid { stroke:var(--line); stroke-width:1; stroke-dasharray:2.5 3.5 }
+.trend-axis { fill:var(--sub); font:10px/1 var(--number); font-variant-numeric:tabular-nums }
+.trend-axis.is-cost { fill:var(--cost); opacity:.82 }
+.trend-area { opacity:.18 }
+.trend-line { fill:none; stroke:var(--graph); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+.trend-pt { fill:var(--card); stroke:var(--graph); stroke-width:1.6; transition:r .12s ease }
+.trend-bar-rect { fill:url(#trCostGrad); transition:opacity .12s ease }
+.trend-break-dot { fill:var(--card); stroke:var(--gold); stroke-width:1.6 }
+.trend-guide { stroke:var(--line-strong); stroke-width:1; stroke-dasharray:2 2; opacity:0; transition:opacity .12s ease; pointer-events:none }
+.trend-col.is-hot .trend-guide { opacity:1 }
+.trend-col.is-hot .trend-bar-rect { fill:var(--gold); opacity:.92 }
+.trend-col.is-hot .trend-pt { fill:var(--graph) }
+.trend-hit-area { fill:transparent; cursor:pointer }
+.trend-hit-area:focus { outline:none }
+
+/* Collapsible Diagnostics & Hotspots Ribbon — Seamless Song-Scroll Architecture */
+.insights-bar {
+  background:var(--card); border:1px solid var(--line); border-radius:15px;
+  box-shadow:var(--card-shadow),inset 0 1px 0 var(--spec);
+  margin-bottom:14px; overflow:hidden;
+}
+.insights-summary {
+  list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px 10px;
+  padding:9px 16px; min-height:38px; flex-wrap:wrap; user-select:none;
+  transition:background .16s var(--ease);
+}
+.insights-summary::-webkit-details-marker { display:none }
+.insights-summary:hover { background:color-mix(in srgb,var(--accent) 4%,transparent) }
+.ins-title { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--ink); flex:none }
+.ins-title .ico { width:14px; height:14px; color:var(--accent) }
+.ins-chips { display:flex; align-items:center; flex-wrap:wrap; gap:6px; flex:1; min-width:0; transition:opacity .16s var(--ease) }
+.insights-bar[open] .ins-chips { display:none }
+.ins-open-sub { display:none; font-size:11.5px; color:var(--sub); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.insights-bar[open] .ins-open-sub { display:block }
+.ins-chip {
+  display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 9px;
+  border-radius:999px; font-size:11px; font-weight:530; white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  background:var(--tray); border:1px solid var(--line); color:var(--muted);
+}
+.ins-chip i { width:5px; height:5px; border-radius:50%; flex:none; background:var(--sub) }
+.ins-chip.is-warn { color:var(--gold); background:color-mix(in srgb,var(--gold) 10%,transparent); border-color:color-mix(in srgb,var(--gold) 26%,transparent) }
+.ins-chip.is-warn i { background:var(--gold) }
+.ins-chip.is-err { color:var(--error); background:color-mix(in srgb,var(--error) 9%,transparent); border-color:color-mix(in srgb,var(--error) 24%,transparent) }
+.ins-chip.is-err i { background:var(--error) }
+.ins-chip.is-mcp { color:var(--out); background:color-mix(in srgb,var(--out) 9%,transparent); border-color:color-mix(in srgb,var(--out) 22%,transparent) }
+.ins-chip.is-mcp i { background:var(--out) }
+.ins-toggle { display:inline-flex; align-items:center; gap:4px; margin-left:auto; font-size:11.5px; color:var(--sub); flex:none }
+.ins-toggle .ico { width:13px; height:13px; transition:transform .18s var(--ease) }
+.insights-bar[open] .ins-toggle .ico { transform:rotate(180deg); color:var(--accent) }
+.insights-body {
+  border-top:1px solid var(--line);
+  display:grid; grid-template-columns:1.05fr 1.22fr 1fr;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 2.6%,var(--card)),var(--card));
+  animation:appear .16s var(--ease);
+}
+.insights-body[data-cols="2"] { grid-template-columns:1fr 1.15fr }
+.insights-body[data-cols="1"] { grid-template-columns:1fr }
+.ins-col {
+  position:relative; padding:14px 18px 15px;
+  display:flex; flex-direction:column; gap:10px; min-width:0;
+}
+.ins-col+.ins-col::before {
+  content:""; position:absolute; left:0; top:16px; bottom:16px; width:1px; background:var(--line);
+}
+.ins-card-head { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:22px }
+.ins-card-title { font-size:12px; font-weight:600; letter-spacing:.02em; color:var(--ink) }
+.ins-head-sub { font-family:var(--number); font-size:11px; color:var(--sub); white-space:nowrap }
+.ins-action {
+  height:22px; padding:0 9px; border-radius:999px; font-size:11px; font-weight:550;
+  color:var(--accent); background:var(--tint); border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);
+  transition:background .15s var(--ease),border-color .15s var(--ease);
+}
+.ins-action:hover:not(:disabled) { background:color-mix(in srgb,var(--accent) 16%,transparent) }
+.ins-action.is-warn { color:var(--gold); background:color-mix(in srgb,var(--gold) 11%,transparent); border-color:color-mix(in srgb,var(--gold) 28%,transparent) }
+.ins-action.is-warn:hover:not(:disabled) { background:color-mix(in srgb,var(--gold) 19%,transparent); border-color:color-mix(in srgb,var(--gold) 44%,transparent) }
+.ins-action.is-err { color:var(--error); background:color-mix(in srgb,var(--error) 10%,transparent); border-color:color-mix(in srgb,var(--error) 25%,transparent) }
+.ins-action.is-err:hover:not(:disabled) { background:color-mix(in srgb,var(--error) 18%,transparent); border-color:color-mix(in srgb,var(--error) 42%,transparent) }
+.ins-meta {
+  font-size:11.5px; color:var(--sub); display:flex; align-items:baseline; flex-wrap:wrap;
+  gap:4px 9px; line-height:1.35; font-variant-numeric:tabular-nums;
+}
+.ins-meta b { font-family:var(--number); font-weight:620; color:var(--ink) }
+.ins-meta b.is-warn { color:var(--gold); font-size:13px }
+.ins-meta b.is-err { color:var(--error); font-size:13px }
+.ins-meta .legend-dot { display:inline-flex; align-items:center; gap:4px }
+.ins-meta .legend-dot i { width:6px; height:6px; border-radius:50%; flex:none }
+.ins-meta .legend-dot.is-w i { background:var(--gold) }
+.ins-meta .legend-dot.is-r i { background:var(--graph) }
+.ins-stack-bar {
+  display:flex; height:4px; gap:2px; border-radius:999px; overflow:hidden; background:var(--tray);
+  margin-top:-2px;
+}
+.ins-stack-bar i { display:block; height:100%; border-radius:999px; min-width:4px }
+.ins-rows { display:flex; flex-direction:column; gap:8px; margin-top:2px }
+.ins-row { display:grid; align-items:center; gap:10px; font-size:11.5px; min-height:19px }
+.ins-row.is-break { grid-template-columns:minmax(0,1fr) 62px 84px }
+.ins-row.is-tool { grid-template-columns:minmax(0,1fr) 62px 44px }
+.ins-row.is-file { grid-template-columns:minmax(0,1fr) 62px 66px }
+.ins-row-name { display:flex; align-items:center; gap:5px; min-width:0; color:var(--ink) }
+.ins-row-name>span:not(.ins-mini-tag):not(.ins-err-tag),.ins-row-name code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
+.ins-row-name code { font-family:var(--mono); font-size:11px; color:var(--ink) }
+.ins-reason-dot { width:6px; height:6px; border-radius:50%; flex:none }
+.ins-mini-tag {
+  flex:none; font-size:9.5px; font-weight:600; padding:0 5px; height:16px; line-height:16px;
+  border-radius:4px; color:var(--out); background:color-mix(in srgb,var(--out) 11%,transparent);
+  border:1px solid color-mix(in srgb,var(--out) 22%,transparent);
+}
+.ins-bar-track { display:flex; height:5px; gap:1.5px; border-radius:999px; background:var(--tray); overflow:hidden }
+.ins-bar-fill { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,var(--graph),var(--celadon)) }
+.ins-bar-fill.is-warn { background:linear-gradient(90deg,var(--gold),color-mix(in srgb,var(--gold) 65%,var(--celadon))) }
+.ins-bar-fill.is-err { background:var(--error) }
+.ins-bar-fill.is-w { background:var(--gold) }
+.ins-bar-fill.is-r { background:var(--graph) }
+.ins-row-val {
+  display:flex; align-items:baseline; justify-content:flex-end; gap:6px;
+  font-family:var(--number); font-variant-numeric:tabular-nums; font-size:11px; color:var(--sub); white-space:nowrap;
+}
+.ins-row-val b { font-weight:590; color:var(--ink) }
+.ins-row-val .v-sub { min-width:44px; text-align:right; color:var(--sub) }
+.ins-row-val .v-w { color:var(--gold); font-weight:550 }
+.ins-row-val .v-r { color:var(--muted) }
+.ins-err-tag {
+  flex:none; font-size:9.5px; font-weight:600; padding:0 5px; height:16px; line-height:16px; border-radius:999px;
+  color:var(--error); background:color-mix(in srgb,var(--error) 11%,transparent);
+  border:1px solid color-mix(in srgb,var(--error) 26%,transparent);
+}
+.ins-empty { font-size:11.5px; color:var(--sub); margin:2px 0 0; line-height:1.5 }
+.ins-services-foot {
+  display:flex; align-items:center; flex-wrap:wrap; gap:5px;
+  margin-top:auto; padding-top:8px; border-top:1px dashed var(--line); font-size:11px; color:var(--sub);
+}
 
 /* Unified Filter & Sort Control Deck */
 .selectors {
@@ -566,6 +753,7 @@ main { padding-top:20px; padding-bottom:32px }
 .filter-opt span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1 }
 .filter-opt:hover:not(:disabled) { background:var(--light); color:var(--accent) }
 .filter-opt[aria-selected=true] { background:var(--tint); color:var(--accent); font-weight:560 }
+.filter-opt.is-child { padding-left:22px; font-size:12px; color:var(--muted) }
 .filter-opt .check-ico { width:13px; height:13px; color:var(--accent); opacity:0; flex:none }
 .filter-opt[aria-selected=true] .check-ico { opacity:1 }
 .filter-session { flex:0 1 250px; min-width:110px }
@@ -646,6 +834,57 @@ td:last-child,th:last-child { padding-right:18px }
 .row-session.is-open { background:color-mix(in srgb,var(--accent) 4.5%,var(--card)) }
 .row-session.is-open>td:first-child { box-shadow:inset 3px 0 0 var(--graph) }
 
+.row-subgroup { background:color-mix(in srgb,var(--out) 4.2%,var(--folio)); font-size:12.5px }
+.row-subgroup>td { padding-block:9.5px; border-top:1px solid color-mix(in srgb,var(--line) 82%,transparent) }
+.row-subgroup>td:first-child {
+  position:relative; padding-left:38px;
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 62%,transparent);
+}
+.row-subgroup>td:first-child::before {
+  content:""; position:absolute; left:24px; top:0; bottom:0; width:1px;
+  background:var(--line-strong); pointer-events:none;
+}
+.row-subgroup>td:first-child::after {
+  content:""; position:absolute; left:24px; top:50%; width:10px; height:1px;
+  background:var(--line-strong); pointer-events:none;
+}
+.row-subgroup.is-last-branch:not(.is-open)>td:first-child::before { bottom:50% }
+.row-subgroup:hover { background:color-mix(in srgb,var(--out) 8.5%,var(--folio)) }
+.row-subgroup.is-open { background:color-mix(in srgb,var(--out) 6.5%,var(--folio)) }
+
+.row-subagent { background:color-mix(in srgb,var(--out) 2.2%,var(--card)); font-size:12.5px }
+.row-subagent>td { padding-block:9px; border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent) }
+.row-subagent.is-sub-l1>td:first-child {
+  position:relative; padding-left:38px;
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 54%,transparent);
+}
+.row-subagent.is-sub-l1>td:first-child::before {
+  content:""; position:absolute; left:24px; top:0; bottom:0; width:1px;
+  background:var(--line-strong); pointer-events:none;
+}
+.row-subagent.is-sub-l1>td:first-child::after {
+  content:""; position:absolute; left:24px; top:50%; width:10px; height:1px;
+  background:var(--line-strong); pointer-events:none;
+}
+.row-subagent.is-sub-l1.is-last-branch:not(.is-open)>td:first-child::before { bottom:50% }
+.row-subagent.is-sub-l2>td:first-child {
+  position:relative; padding-left:58px;
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 38%,transparent);
+}
+.row-subagent.is-sub-l2>td:first-child::before {
+  content:""; position:absolute; left:24px; top:0; bottom:0; width:1px;
+  background:color-mix(in srgb,var(--line-strong) 55%,transparent); pointer-events:none;
+}
+.row-subagent.is-sub-l2.is-in-last-branch>td:first-child::before { display:none }
+.row-subagent.is-sub-l2>td:first-child::after {
+  content:""; position:absolute; left:44px; top:0; bottom:0; width:1px;
+  background:var(--line-strong); pointer-events:none;
+}
+.row-subagent.is-sub-l2.is-last-sub:not(.is-open)>td:first-child::after { bottom:50% }
+.row-subagent:hover { background:color-mix(in srgb,var(--out) 7%,var(--card)) }
+.row-subagent.is-open { background:color-mix(in srgb,var(--out) 5.5%,var(--folio)) }
+.row-subagent:hover .focus-btn { opacity:1 }
+
 .row-turn { background:var(--folio); font-size:12.5px }
 .row-turn>td { padding-block:9.5px; border-top:1px solid color-mix(in srgb,var(--line) 82%,transparent) }
 .row-turn>td:first-child {
@@ -661,6 +900,22 @@ td:last-child,th:last-child { padding-right:18px }
   background:var(--line-strong); pointer-events:none;
 }
 .row-turn.is-last-turn:not(.is-open)>td:first-child::before { bottom:50% }
+.row-turn.is-in-sub-l1>td:first-child {
+  padding-left:58px;
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 36%,transparent);
+}
+.row-turn.is-in-sub-l1>td:first-child::before { background:color-mix(in srgb,var(--line-strong) 55%,transparent) }
+.row-turn.is-in-sub-l1.is-in-last-branch>td:first-child::before { display:none }
+.row-turn.is-in-sub-l1>td:first-child::after { left:44px; top:0; bottom:0; width:1px; height:auto }
+.row-turn.is-in-sub-l1.is-last-turn:not(.is-open)>td:first-child::after { bottom:50% }
+.row-turn.is-in-sub-l2>td:first-child {
+  padding-left:78px;
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 28%,transparent);
+}
+.row-turn.is-in-sub-l2>td:first-child::before { background:color-mix(in srgb,var(--line-strong) 55%,transparent) }
+.row-turn.is-in-sub-l2.is-in-last-branch>td:first-child::before { display:none }
+.row-turn.is-in-sub-l2>td:first-child::after { left:64px; top:0; bottom:0; width:1px; height:auto }
+.row-turn.is-in-sub-l2.is-last-turn:not(.is-open)>td:first-child::after { bottom:50% }
 .row-turn:hover { background:color-mix(in srgb,var(--accent) 8.5%,var(--folio)) }
 .row-turn.is-open { background:color-mix(in srgb,var(--accent) 6.5%,var(--folio)) }
 
@@ -674,12 +929,22 @@ td:last-child,th:last-child { padding-right:18px }
   content:""; position:absolute; left:24px; top:0; bottom:0; width:1px;
   background:color-mix(in srgb,var(--line-strong) 55%,transparent); pointer-events:none;
 }
-.row-step.is-in-last-turn>td:first-child::before { display:none }
+.row-step.is-in-last-turn>td:first-child::before,.row-step.is-in-last-branch>td:first-child::before { display:none }
 .row-step>td:first-child::after {
   content:""; position:absolute; left:44px; top:0; bottom:0; width:1px;
   background:var(--line-strong); pointer-events:none;
 }
 .row-step.is-last-step>td:first-child::after { bottom:50% }
+.row-step.is-in-sub-l1>td:first-child {
+  padding-left:78px;
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 22%,transparent);
+}
+.row-step.is-in-sub-l1>td:first-child::after { left:64px }
+.row-step.is-in-sub-l2>td:first-child {
+  padding-left:98px;
+  box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 18%,transparent);
+}
+.row-step.is-in-sub-l2>td:first-child::after { left:84px }
 .row-step:hover { background:var(--light) }
 .row-step.is-open { background:color-mix(in srgb,var(--accent) 8.5%,var(--folio)) }
 .row-step.is-open>td:first-child { box-shadow:inset 3px 0 0 var(--graph) }
@@ -691,6 +956,8 @@ td:last-child,th:last-child { padding-right:18px }
   border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);
   box-shadow:inset 3px 0 0 color-mix(in srgb,var(--graph) 30%,transparent);
 }
+.row-loading.is-in-sub-l1>td { padding-left:78px }
+.row-loading.is-in-sub-l2>td { padding-left:98px }
 
 td time { font-size:12px; color:var(--muted); display:block; font-family:var(--number) }
 td time .approx-mark { color:var(--sub); margin-right:2px }
@@ -700,7 +967,7 @@ td time small { display:block; color:var(--sub); font-size:10.5px; margin-top:1p
   position:relative; display:flex; align-items:center; gap:8px; min-width:0;
   max-width:clamp(240px,34vw,500px);
 }
-.tree-cell.is-step::before {
+.tree-cell.is-step::before,.tree-cell.is-subagent.is-sub-l2::before,.tree-cell.is-turn.is-in-sub::before {
   content:""; position:absolute; left:-14px; top:50%; width:10px; height:1px;
   background:var(--line-strong); pointer-events:none;
 }
@@ -715,7 +982,7 @@ td time small { display:block; color:var(--sub); font-size:10.5px; margin-top:1p
   grid-row:span 2; width:13px; height:13px; color:var(--sub);
   transform:rotate(-90deg); transition:transform .2s var(--ease),color .16s var(--ease);
 }
-.row-turn .tree-chev { width:12px; height:12px }
+.row-turn .tree-chev,.row-subgroup .tree-chev,.row-subagent .tree-chev { width:12px; height:12px }
 .row-step .tree-chev { width:11px; height:11px }
 .tree-btn[aria-expanded=true] .tree-chev { transform:none; color:var(--accent) }
 .tree-btn[aria-expanded=true] .node-title { color:var(--accent) }
@@ -745,6 +1012,22 @@ td time small { display:block; color:var(--sub); font-size:10.5px; margin-top:1p
 .turn-tag.is-aux {
   color:var(--muted); background:var(--tray); border-color:var(--line);
 }
+.subgroup-tag {
+  flex:none; display:inline-flex; align-items:center; padding:1px 8px; border-radius:6px;
+  font-size:11.5px; font-weight:570; color:var(--out);
+  background:color-mix(in srgb,var(--out) 10%,transparent);
+  border:1px solid color-mix(in srgb,var(--out) 24%,transparent);
+}
+.subagent-name {
+  overflow:hidden; text-overflow:ellipsis; font-weight:560; font-size:12.5px;
+  color:var(--ink); line-height:1.35;
+}
+.family-share {
+  flex:none; font-family:var(--number); font-variant-numeric:tabular-nums;
+  font-size:10.5px; font-weight:560; padding:0.5px 6px; border-radius:999px;
+  color:var(--out); background:color-mix(in srgb,var(--out) 8%,var(--card));
+  border:1px solid color-mix(in srgb,var(--out) 20%,transparent);
+}
 .step-num {
   flex:none; font-family:var(--mono); font-size:11px; font-weight:560;
   color:var(--muted); padding:1px 5px; border-radius:5px;
@@ -766,6 +1049,32 @@ td time small { display:block; color:var(--sub); font-size:10.5px; margin-top:1p
 .node-badge.is-mcp {
   color:var(--out); background:color-mix(in srgb,var(--out) 10%,var(--card));
 }
+.node-badge.is-warn {
+  color:var(--gold); background:color-mix(in srgb,var(--gold) 12%,transparent);
+  border-color:color-mix(in srgb,var(--gold) 30%,transparent);
+}
+.node-badge.is-family {
+  color:var(--out); background:color-mix(in srgb,var(--out) 10%,transparent);
+  border:1px solid color-mix(in srgb,var(--out) 26%,transparent);
+  padding:1px 7px; height:auto; cursor:pointer;
+}
+.node-badge.is-family:hover:not(:disabled) {
+  color:var(--out); background:color-mix(in srgb,var(--out) 18%,transparent);
+  border-color:color-mix(in srgb,var(--out) 42%,transparent);
+}
+.break-banner {
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px;
+  margin-top:10px; padding:8px 13px; border-radius:9px; font-size:11.5px;
+  color:var(--ink);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 12%,var(--card)),color-mix(in srgb,var(--gold) 3.5%,var(--card)));
+  border:1px solid color-mix(in srgb,var(--gold) 26%,transparent);
+  box-shadow:inset 3px 0 0 var(--gold);
+}
+.break-banner strong { display:inline-flex; align-items:center; gap:5px; color:var(--gold); font-weight:600 }
+.break-banner strong::before { content:""; width:5.5px; height:5.5px; border-radius:50%; background:var(--gold) }
+.break-banner .br-sep { color:var(--sub); opacity:.42 }
+.break-banner span:not(.br-sep) { color:var(--muted) }
+.break-banner b { font-family:var(--number); font-weight:590; color:var(--ink) }
 .step-tools-preview { display:inline-flex; align-items:center; gap:4px; min-width:0; overflow:hidden }
 .mini-tool {
   font-family:var(--mono); font-size:10.5px; color:var(--muted);
@@ -803,7 +1112,7 @@ td time small { display:block; color:var(--sub); font-size:10.5px; margin-top:1p
 .tool-pill.has-error::before { content:""; width:5px; height:5px; border-radius:50%; background:var(--error) }
 
 .row-session td:last-child,.amount { color:var(--cost); font-weight:620 }
-.row-turn td:last-child { color:var(--cost); font-weight:560 }
+.row-turn td:last-child,.row-subgroup td:last-child,.row-subagent td:last-child { color:var(--cost); font-weight:560 }
 .row-step td:last-child { color:var(--cost); font-weight:520 }
 .tilde { color:var(--sub); font-weight:400; margin-right:1px }
 
@@ -924,15 +1233,23 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   .tree-cell { max-width:26vw }
   th,td { padding-inline:6px }
   td:first-child,th:first-child { padding-left:12px }
-  .row-turn>td:first-child { padding-left:32px }
-  .row-turn>td:first-child::before,.row-turn>td:first-child::after,.row-step>td:first-child::before { left:18px }
-  .row-step>td:first-child,.row-loading>td { padding-left:52px }
-  .row-step>td:first-child::after { left:38px }
+  .row-turn>td:first-child,.row-subgroup>td:first-child,.row-subagent.is-sub-l1>td:first-child { padding-left:32px }
+  .row-turn>td:first-child::before,.row-turn>td:first-child::after,.row-subgroup>td:first-child::before,.row-subgroup>td:first-child::after,.row-subagent.is-sub-l1>td:first-child::before,.row-subagent.is-sub-l1>td:first-child::after,.row-subagent.is-sub-l2>td:first-child::before,.row-step>td:first-child::before { left:18px }
+  .row-step>td:first-child,.row-loading>td,.row-subagent.is-sub-l2>td:first-child,.row-turn.is-in-sub-l1>td:first-child { padding-left:52px }
+  .row-step>td:first-child::after,.row-subagent.is-sub-l2>td:first-child::after,.row-turn.is-in-sub-l1>td:first-child::after { left:38px }
+  .row-turn.is-in-sub-l2>td:first-child,.row-step.is-in-sub-l1>td:first-child,.row-loading.is-in-sub-l1>td { padding-left:72px }
+  .row-turn.is-in-sub-l2>td:first-child::after,.row-step.is-in-sub-l1>td:first-child::after { left:58px }
+  .row-step.is-in-sub-l2>td:first-child,.row-loading.is-in-sub-l2>td { padding-left:92px }
+  .row-step.is-in-sub-l2>td:first-child::after { left:78px }
   td:last-child,th:last-child { padding-right:12px }
   footer { flex-wrap:wrap }
   .paginator { margin-left:auto }
 }
 @media(max-width:880px) {
+  .insights-body,.insights-body[data-cols="2"] { grid-template-columns:1fr }
+  .ins-col { padding:12px 14px }
+  .ins-col+.ins-col::before { display:none }
+  .ins-col+.ins-col { border-top:1px solid var(--line) }
   .summary-strip { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .kpi { padding:12px 14px }
   .kpi-val { font-size:17.5px }
@@ -948,23 +1265,38 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   }
   .tree-row+.row-session,.expanded+.row-session { border-top:1px solid var(--line) }
   .row-session.is-open { box-shadow:inset 3px 0 0 var(--graph) }
-  .row-turn {
+  .row-turn,.row-subgroup,.row-subagent.is-sub-l1 {
     padding:11px 16px 11px 28px;
     border-top:1px solid color-mix(in srgb,var(--line) 82%,transparent);
     box-shadow:inset 3px 0 0 color-mix(in srgb,var(--graph) 56%,transparent);
+  }
+  .row-subgroup,.row-subagent.is-sub-l1 { box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 58%,transparent) }
+  .row-subagent.is-sub-l2,.row-turn.is-in-sub-l1 {
+    padding:10px 16px 10px 36px;
+    border-top:1px solid color-mix(in srgb,var(--line) 72%,transparent);
+    box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 40%,transparent);
+  }
+  .row-turn.is-in-sub-l2 {
+    padding:10px 16px 10px 44px;
+    border-top:1px solid color-mix(in srgb,var(--line) 66%,transparent);
+    box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 28%,transparent);
   }
   .row-step {
     padding:10px 16px 10px 40px;
     border-top:1px solid color-mix(in srgb,var(--line) 58%,transparent);
     box-shadow:inset 3px 0 0 color-mix(in srgb,var(--graph) 30%,transparent);
   }
+  .row-step.is-in-sub-l1 { padding-left:44px; box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 22%,transparent) }
+  .row-step.is-in-sub-l2 { padding-left:52px; box-shadow:inset 3px 0 0 color-mix(in srgb,var(--out) 18%,transparent) }
   .row-step.is-open { box-shadow:inset 3px 0 0 var(--graph) }
   .row-loading>td { padding:10px 16px 10px 40px }
   .tree-row>td,.tree-row>td:first-child,.tree-row>td:last-child,
-  .row-session.is-open>td:first-child,.row-turn>td:first-child,
-  .row-step>td:first-child,.row-step.is-open>td:first-child {
+  .row-session.is-open>td:first-child,.row-subgroup>td:first-child,.row-subagent>td:first-child,
+  .row-turn>td:first-child,.row-step>td:first-child,.row-step.is-open>td:first-child {
     min-width:0; border:0; padding:0; font-size:12.5px; text-align:left; box-shadow:none;
   }
+  .row-subgroup>td:first-child::before,.row-subgroup>td:first-child::after,
+  .row-subagent>td:first-child::before,.row-subagent>td:first-child::after,
   .row-turn>td:first-child::before,.row-turn>td:first-child::after,
   .row-step>td:first-child::before,.row-step>td:first-child::after { display:none }
   /* Row 1: Tree label cols 1-3, Time col 4 right */
@@ -1239,13 +1571,13 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
       <div class="kpi-sub" id="kpi-input-sub"></div>
     </div>
     <div class="kpi kpi-hit">
-      <div class="kpi-label"><span data-t="hitRate"></span></div>
+      <div class="kpi-label"><span data-t="hitRate"></span><span class="kpi-delta" id="kpi-hit-delta" hidden></span></div>
       <div class="kpi-val" id="kpi-hit">—</div>
       <div class="kpi-bar" aria-hidden="true"><i class="seg-hit" id="kpi-hit-bar"></i></div>
       <div class="kpi-sub" id="kpi-hit-sub"></div>
     </div>
     <div class="kpi kpi-cost">
-      <div class="kpi-label"><span data-t="usd"></span></div>
+      <div class="kpi-label"><span data-t="usd"></span><span class="kpi-delta" id="kpi-cost-delta" hidden></span></div>
       <div class="kpi-val" id="kpi-cost">—</div>
       <div class="kpi-sub" id="kpi-cost-sub"></div>
     </div>
@@ -1255,6 +1587,23 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
       <div class="kpi-sub" id="kpi-tools-sub"></div>
     </div>
   </section>
+
+  <details class="trend-bar" id="trend" hidden>
+    <summary class="trend-summary">
+      <span class="trend-title">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16"/><path d="M6 16v-5m4 5V8m4 8v-3m4 3V6"/></svg>
+        <span id="trend-title-text"></span>
+      </span>
+      <span class="trend-legend" aria-hidden="true">
+        <span class="trend-leg is-bar"><i></i><span id="trend-bar-leg"></span></span>
+        <span class="trend-leg is-line"><i></i><span data-t="hitRate"></span></span>
+        <span class="trend-leg is-dot"><i></i><span data-t="onlyCacheBreaks"></span></span>
+      </span>
+      <span class="trend-readout" id="trend-readout"></span>
+      <span class="trend-toggle"><span id="trend-toggle-label"></span><svg class="ico" aria-hidden="true"><use href="#chevron"/></svg></span>
+    </summary>
+    <div class="trend-body" id="trend-body"></div>
+  </details>
 
   <div class="selectors">
     <div class="segments period-tabs" id="period-tabs" role="group" data-label="period">
@@ -1298,6 +1647,19 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
       </div>
     </div>
   </div>
+
+  <details class="insights-bar" id="insights" hidden>
+    <summary class="insights-summary">
+      <span class="ins-title">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20a8 8 0 1 0-8-8"/><path d="M12 16a4 4 0 1 0-4-4"/><path d="m12 12 4.5-4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
+        <span data-t="insightsTitle"></span>
+      </span>
+      <span class="ins-chips" id="ins-chips"></span>
+      <span class="ins-open-sub" data-t="insightsOpenSub"></span>
+      <span class="ins-toggle"><span id="ins-toggle-label"></span><svg class="ico" aria-hidden="true"><use href="#chevron"/></svg></span>
+    </summary>
+    <div class="insights-body" id="ins-body"></div>
+  </details>
 
   <p id="notice" role="status" hidden><svg class="ico" aria-hidden="true"><use href="#info"/></svg><span id="notice-text"></span></p>
 
@@ -1361,6 +1723,9 @@ const words = {
   tokenTrio:['输入 / 思考 / 输出','Input / Think / Output'],
   allSessions:['全部会话','All sessions'], filterSessions:['按会话筛选','Filter by session'],
   historical:['历史会话','Earlier chat'], subagent:['子智能体','Subagent'],
+  subagentsGroup:['子智能体汇总','Subagents'], focusSubagent:['仅看此子智能体','Filter this subagent'],
+  familyTotal:['家族总计','Family total'], parentSession:['主会话','Parent'],
+  costShareShort:['占费用','of cost'], subUnits:['个','subagents','subagent'],
   read:['读取','read'], write:['写入','write'], edit:['编辑','edit'], toolsCount:['工具','Tools'],
   toolsActivity:['工具调用','Tool activity'], builtin:['内置','Built-in'], resetFilters:['重置筛选','Reset'],
   callsUnit:['次调用','calls','call'], filesUnit:['个文件','files','file'], errorsUnit:['次失败','errors','error'],
@@ -1374,7 +1739,24 @@ const words = {
   cachedShort:['缓存','Cached'], uncachedShort:['未缓存','Uncached'],
   thinkingHint:['本条日志未单独记录思考 Token','Thinking tokens are not separated in this log'],
   inclThinking:['含思考（未细分）','Incl. thinking'],
-  filterEvents:['筛选记录','Filter records'], any:['全部调用','All calls'], onlyErrors:['工具失败','Tool errors'], onlyMCP:['仅 MCP','MCP only'], onlyWrite:['有写入','With writes'],
+  filterEvents:['筛选记录','Filter records'], any:['全部调用','All calls'], onlyErrors:['工具失败','Tool errors'], onlyMCP:['仅 MCP','MCP only'], onlyWrite:['有写入','With writes'], onlyCacheBreaks:['缓存断点','Cache breaks'],
+  breaksUnit:['处断点','breaks','break'],
+  insightsTitle:['诊断洞察','Diagnostics'], insightsExpand:['展开热点','Hotspots'], insightsCollapse:['收起','Hide'],
+  insightsOpenSub:['基于当前筛选范围自动汇总缓存断点、工具热点与高频文件','Auto-summarized breakpoints, tool hotspots, and hot files'],
+  cacheRadar:['缓存断点雷达','Cache breakpoint radar'], toolHotspots:['工具与 MCP 热点','Tool & MCP hotspots'], hotFilesTitle:['高频操作文件','Hot files'],
+  filterBreaks:['仅看断点','Filter breaks'], filterErrors:['仅看失败','Filter errors'], clearFilter:['取消筛选','Clear filter'],
+  breakDrop:['缓存骤降','Cache drop'], breakCold:['大上下文冷启动','Cold start'], breakColdShort:['冷启动','Cold start'], breakCompactShort:['压缩重建','Rebuilt'],
+  reason_compact:['压缩后重建','Post-compact'], reason_model_switch:['切换模型','Model switch'], reason_ttl:['超时过期','TTL expired'],
+  reason_prefix_change:['前缀变更','Prefix changed'], reason_cold_start:['冷启动','Cold start'],
+  breakCause:['原因','Cause'], breakUncached:['未缓存','Uncached'],
+  noBreakDetected:['缓存命中稳定，未检测到异常断点。','Cache hits look steady — no breakpoints detected.'],
+  noCacheBreaks:['这段时间没有检测到缓存断点','No cache breakpoints detected in this period'],
+  topMcpLabel:['MCP 服务','MCP services'], readsShort:['读','R'], writesShort:['写','W'],
+  errorStepsSummary:['含失败步骤','Error steps'],
+  vsYesterday:['较昨日','vs prev'], yesterdayLabel:['昨日','Yesterday'],
+  trendHourly:['今日分时趋势','Hourly rhythm'], trend7d:['近 7 天趋势','7-day trend'], trend30d:['近 30 天趋势','30-day trend'],
+  trendExpand:['展开趋势','Trend'], trendCostLeg:['费用','Cost'], trendCallsLeg:['调用','Calls'],
+  trendAvg:['均值','Avg'], trendPeak:['峰值','Peak'], trendActiveSlots:['活跃时段','active slots'], trendActiveDays:['活跃天数','active days'],
   order:['调用排序','Sort calls'], byTime:['最新优先','Newest'], oldest:['最早优先','Oldest'], byCost:['费用最高','Costliest'], byDuration:['耗时最长','Slowest'],
   duration:['耗时','Duration'], ttft:['首字延迟','First token'], speed:['输出速度','Output rate'],
   usd:['费用 (USD)','Cost (USD)'], estimate:['公开价估算','List estimate'], ledger:['本机账本','Local ledger'], ledgerEstimate:['账本估算','Ledger estimate'], unpriced:['未计价','Unpriced'],
@@ -1462,10 +1844,11 @@ function createDropdown({ wrapId, btnId, menuId, labelId, onSelect }) {
     for (const item of items) {
       const opt = document.createElement('button')
       opt.type = 'button'
-      opt.className = 'filter-opt'
+      opt.className = 'filter-opt' + (item.indent ? ' is-child' : '')
       opt.setAttribute('role', 'option')
       opt.dataset.value = item.value
-      opt.title = item.label
+      opt.dataset.btnLabel = item.buttonLabel || item.label
+      opt.title = item.buttonLabel || item.label
       opt.setAttribute('aria-selected', item.value === current)
       const txt = document.createElement('span')
       txt.textContent = item.label
@@ -1485,7 +1868,7 @@ function createDropdown({ wrapId, btnId, menuId, labelId, onSelect }) {
     for (const opt of menu.children) {
       const selected = opt.dataset.value === val
       opt.setAttribute('aria-selected', selected)
-      if (selected) matched = opt.title
+      if (selected) matched = opt.dataset.btnLabel || opt.title
     }
     label.textContent = matched
     btn.title = matched
@@ -1524,8 +1907,9 @@ const scopeDD = createDropdown({ wrapId:'scope-wrap', btnId:'scopeFilter', menuI
 const orderDD = createDropdown({ wrapId:'order-wrap', btnId:'order', menuId:'order-menu', labelId:'order-label', onSelect: v => explore({ sort:v }) })
 function syncStaticDropdowns() {
   scopeDD.setOptions([
-    { value:'', label:t('any') }, { value:'mcp', label:t('onlyMCP') },
-    { value:'writes', label:t('onlyWrite') }, { value:'errors', label:t('onlyErrors') }
+    { value:'', label:t('any') }, { value:'cache_breaks', label:t('onlyCacheBreaks') },
+    { value:'errors', label:t('onlyErrors') }, { value:'mcp', label:t('onlyMCP') },
+    { value:'writes', label:t('onlyWrite') }
   ])
   orderDD.setOptions([
     { value:'latest', label:t('byTime') }, { value:'oldest', label:t('oldest') },
@@ -1672,9 +2056,30 @@ function renderSummary(data) {
   $('kpi-hit').textContent = hit == null ? '—' : hit.toFixed(2) + '%'
   $('kpi-hit-bar').hidden = hit == null || hit <= 0
   $('kpi-hit-bar').style.width = hit == null ? '0%' : hit.toFixed(2) + '%'
-  $('kpi-hit-sub').textContent = hit == null
-    ? '—'
-    : fmtTok(data.cache) + ' / ' + fmtTok(inputAll)
+  const hitSub = $('kpi-hit-sub')
+  hitSub.replaceChildren(node('span','',hit == null ? '—' : fmtTok(data.cache) + ' / ' + fmtTok(inputAll)))
+  const ins = data.insights
+  if (ins?.cacheBreaks > 0) {
+    const brBtn = node('button','kpi-warn-btn' + (query.scope === 'cache_breaks' ? ' is-active' : ''),unit(ins.cacheBreaks, 'breaksUnit'))
+    brBtn.type = 'button'
+    const tips = [t('onlyCacheBreaks'), t('breakUncached') + ' ' + fmtTok(ins.cacheBreakUncached)]
+    if (ins.cacheBreakCost != null) tips.push('~' + money(ins.cacheBreakCost, ins.cacheBreakCost >= 1 ? 2 : 4))
+    brBtn.title = tips.join(' · ')
+    brBtn.onclick = () => explore({ scope: query.scope === 'cache_breaks' ? '' : 'cache_breaks' })
+    hitSub.append(brBtn)
+  }
+
+  const cmp = data.days === 1 ? data.comparison : null
+  const hitDeltaEl = $('kpi-hit-delta')
+  if (cmp && cmp.hitDelta != null) {
+    const sign = cmp.hitDelta > 0 ? '+' : ''
+    hitDeltaEl.textContent = t('vsYesterday') + ' ' + sign + cmp.hitDelta.toFixed(1) + 'pp'
+    hitDeltaEl.className = 'kpi-delta' + (cmp.hitDelta >= 0.5 ? ' is-good' : (cmp.hitDelta <= -1 ? ' is-warn' : ''))
+    hitDeltaEl.title = t('yesterdayLabel') + ' ' + cmp.prevHit.toFixed(1) + '%'
+    hitDeltaEl.hidden = false
+  } else {
+    hitDeltaEl.hidden = true
+  }
 
   const costEl = $('kpi-cost')
   costEl.replaceChildren()
@@ -1685,6 +2090,17 @@ function renderSummary(data) {
     costEl.textContent = '—'
   }
   costEl.title = t('costHint')
+  const costDeltaEl = $('kpi-cost-delta')
+  if (cmp && cmp.costPct != null) {
+    const sign = cmp.costPct > 0 ? '+' : ''
+    const pctText = Math.abs(cmp.costPct) >= 100 ? Math.round(cmp.costPct) : cmp.costPct.toFixed(0)
+    costDeltaEl.textContent = t('vsYesterday') + ' ' + sign + pctText + '%'
+    costDeltaEl.className = 'kpi-delta' + (cmp.costPct <= -5 ? ' is-good' : (cmp.costPct >= 20 ? ' is-warn' : ''))
+    costDeltaEl.title = t('yesterdayLabel') + ' ~' + money(cmp.prevCost, cmp.prevCost >= 1 ? 2 : 4) + ' · ' + unit(cmp.prevCalls, 'callsUnit')
+    costDeltaEl.hidden = false
+  } else {
+    costDeltaEl.hidden = true
+  }
   $('kpi-cost-sub').textContent = unit(data.count, 'callsUnit') + (data.priced && data.priced < data.count ? ' · ' + data.priced + '/' + data.count : '')
 
   const stats = data.stats || { tools:0, mcp:0, files:0, errors:0 }
@@ -1695,12 +2111,484 @@ function renderSummary(data) {
   if (stats.files) toolsSub.append(node('span','',unit(stats.files, 'filesUnit')))
   if (!stats.mcp && !stats.files) toolsSub.append(node('span','',stats.logged ? unit(stats.logged, 'callsUnit') : '—'))
   if (stats.errors) {
-    const errBtn = node('button','kpi-err-btn',unit(stats.errors, 'errorsUnit'))
+    const errBtn = node('button','kpi-err-btn' + (query.scope === 'errors' ? ' is-active' : ''),unit(stats.errors, 'errorsUnit'))
     errBtn.type = 'button'
     errBtn.title = t('onlyErrors')
     errBtn.onclick = () => explore({ scope: query.scope === 'errors' ? '' : 'errors' })
     toolsSub.append(errBtn)
   }
+}
+
+let trendOpenByDays = { 1: false, 7: true, 30: true }
+const trendEl = $('trend')
+trendEl.ontoggle = () => {
+  trendOpenByDays[query.days] = trendEl.open
+  $('trend-toggle-label').textContent = t(trendEl.open ? 'insightsCollapse' : 'trendExpand')
+}
+function renderTrend(data) {
+  const tr = data.trend
+  const pts = tr?.points || []
+  const show = Boolean(data.hasSource && data.count > 0 && pts.length >= 2)
+  trendEl.hidden = !show
+  if (!show) return
+  const open = trendOpenByDays[data.days] ?? (data.days > 1)
+  trendEl.open = open
+  $('trend-title-text').textContent = t(data.days === 1 ? 'trendHourly' : data.days === 7 ? 'trend7d' : 'trend30d')
+  $('trend-toggle-label').textContent = t(open ? 'insightsCollapse' : 'trendExpand')
+
+  const useCost = tr.peakCost != null && tr.peakCost > 0
+  $('trend-bar-leg').textContent = t(useCost ? 'trendCostLeg' : 'trendCallsLeg')
+
+  const readout = $('trend-readout')
+  const setDefaultReadout = () => {
+    readout.replaceChildren()
+    const bits = []
+    if (useCost) {
+      bits.push([t('trendAvg') + ' ', '~' + money(tr.avgCost, tr.avgCost >= 1 ? 2 : 4), 'r-cost'])
+      bits.push([t('trendPeak') + ' ', '~' + money(tr.peakCost, tr.peakCost >= 1 ? 2 : 4), 'r-cost'])
+    } else {
+      const peakCalls = Math.max(...pts.map(p => p.calls))
+      bits.push([t('trendPeak') + ' ', unit(peakCalls, 'callsUnit'), ''])
+    }
+    bits.push(['', fmt(tr.activeBuckets) + ' ' + t(data.days === 1 ? 'trendActiveSlots' : 'trendActiveDays'), ''])
+    bits.forEach(([prefix, val, cls], idx) => {
+      if (idx > 0) readout.append(node('span','r-sep','·'))
+      const span = node('span','')
+      if (prefix) span.append(document.createTextNode(prefix))
+      span.append(node('b', cls, val))
+      readout.append(span)
+    })
+  }
+  const setPointReadout = p => {
+    readout.replaceChildren()
+    const items = [
+      ['', p.label, ''],
+      ['', unit(p.calls, 'callsUnit'), '']
+    ]
+    if (p.priced) items.push(['', '~' + money(p.cost, p.cost >= 1 ? 2 : 4), 'r-cost'])
+    if (p.hitRate != null) items.push([t('hitRate') + ' ', p.hitRate.toFixed(1) + '%', 'r-hit'])
+    if (p.breaks > 0) items.push(['', unit(p.breaks, 'breaksUnit'), 'r-br'])
+    items.forEach(([prefix, val, cls], idx) => {
+      if (idx > 0) readout.append(node('span','r-sep','·'))
+      const span = node('span','')
+      if (prefix) span.append(document.createTextNode(prefix))
+      span.append(node('b', cls, val))
+      readout.append(span)
+    })
+  }
+  setDefaultReadout()
+
+  const body = $('trend-body')
+  body.replaceChildren()
+  const NS = 'http://www.w3.org/2000/svg'
+  const svgEl = (tag, attrs = {}) => {
+    const el = document.createElementNS(NS, tag)
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v))
+    return el
+  }
+
+  const W = 840, H = 112, padL = 42, padR = 34, padT = 12, padB = 22
+  const plotW = W - padL - padR, plotH = H - padT - padB
+  const svg = svgEl('svg', { class: 'trend-svg', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': $('trend-title-text').textContent })
+
+  const defs = svgEl('defs')
+  const costGrad = svgEl('linearGradient', { id: 'trCostGrad', x1: '0', y1: '0', x2: '0', y2: '1' })
+  costGrad.append(
+    svgEl('stop', { offset: '0%', 'stop-color': 'var(--gold)', 'stop-opacity': '0.72' }),
+    svgEl('stop', { offset: '100%', 'stop-color': 'var(--gold)', 'stop-opacity': '0.18' })
+  )
+  const hitGrad = svgEl('linearGradient', { id: 'trHitGrad', x1: '0', y1: '0', x2: '0', y2: '1' })
+  hitGrad.append(
+    svgEl('stop', { offset: '0%', 'stop-color': 'var(--graph)', 'stop-opacity': '0.45' }),
+    svgEl('stop', { offset: '100%', 'stop-color': 'var(--graph)', 'stop-opacity': '0.0' })
+  )
+  defs.append(costGrad, hitGrad)
+  svg.append(defs)
+
+  // Subtle horizontal reference guides (100%, 50%, 0%)
+  for (const frac of [0, 0.5, 1]) {
+    const y = padT + plotH * (1 - frac)
+    svg.append(svgEl('line', { class: 'trend-grid', x1: padL, y1: y.toFixed(1), x2: W - padR, y2: y.toFixed(1) }))
+    if (frac > 0) {
+      const rTxt = svgEl('text', { class: 'trend-axis', x: W - padR + 5, y: (y + 3).toFixed(1) })
+      rTxt.textContent = Math.round(frac * 100) + '%'
+      svg.append(rTxt)
+    }
+  }
+
+  const maxBar = Math.max(1e-9, ...pts.map(p => useCost ? p.cost : p.calls))
+  const leftPeakTxt = svgEl('text', { class: 'trend-axis is-cost', x: padL - 6, y: (padT + 3).toFixed(1), 'text-anchor': 'end' })
+  leftPeakTxt.textContent = useCost ? '$' + (maxBar >= 10 ? maxBar.toFixed(0) : maxBar >= 1 ? maxBar.toFixed(1) : maxBar.toFixed(2)) : fmt(maxBar)
+  svg.append(leftPeakTxt)
+
+  const n = pts.length
+  const stepX = plotW / n
+  const barW = Math.max(4, Math.min(28, stepX * 0.52))
+  const xCenter = i => padL + stepX * (i + 0.5)
+  const yHit = rate => padT + plotH * (1 - Math.max(0, Math.min(100, rate)) / 100)
+
+  // Cache-hit polyline segments + soft area wash (split cleanly across zero-call gaps)
+  const segments = []
+  let curSeg = []
+  pts.forEach((p, i) => {
+    if (p.hitRate != null) curSeg.push({ x: xCenter(i), y: yHit(p.hitRate) })
+    else if (curSeg.length) { segments.push(curSeg); curSeg = [] }
+  })
+  if (curSeg.length) segments.push(curSeg)
+  const baseY = padT + plotH
+  for (const seg of segments) {
+    if (seg.length >= 2) {
+      const lineD = seg.map((pt, idx) => (idx === 0 ? 'M' : 'L') + pt.x.toFixed(1) + ',' + pt.y.toFixed(1)).join(' ')
+      const areaD = lineD + ` L${seg[seg.length - 1].x.toFixed(1)},${baseY.toFixed(1)} L${seg[0].x.toFixed(1)},${baseY.toFixed(1)} Z`
+      svg.append(svgEl('path', { class: 'trend-area', d: areaD, fill: 'url(#trHitGrad)' }))
+      svg.append(svgEl('path', { class: 'trend-line', d: lineD }))
+    }
+  }
+
+  // Per-bucket bars, dots, labels, and interactive columns
+  const labelStride = n <= 8 ? 1 : n <= 16 ? 2 : Math.ceil(n / 6)
+  const cols = []
+  pts.forEach((p, i) => {
+    const cx = xCenter(i)
+    const g = svgEl('g', { class: 'trend-col' })
+    g.append(svgEl('line', { class: 'trend-guide', x1: cx.toFixed(1), y1: padT, x2: cx.toFixed(1), y2: baseY }))
+
+    const val = useCost ? p.cost : p.calls
+    if (val > 0) {
+      const h = Math.max(3, (val / maxBar) * plotH * 0.86)
+      g.append(svgEl('rect', {
+        class: 'trend-bar-rect',
+        x: (cx - barW / 2).toFixed(1),
+        y: (baseY - h).toFixed(1),
+        width: barW.toFixed(1),
+        height: h.toFixed(1),
+        rx: Math.min(3.5, barW / 2).toFixed(1)
+      }))
+    }
+    if (p.hitRate != null) {
+      g.append(svgEl('circle', { class: 'trend-pt', cx: cx.toFixed(1), cy: yHit(p.hitRate).toFixed(1), r: n > 18 ? 2.4 : 3.2 }))
+    }
+    if (p.breaks > 0) {
+      g.append(svgEl('circle', { class: 'trend-break-dot', cx: cx.toFixed(1), cy: (padT + 3).toFixed(1), r: 2.6 }))
+    }
+    if (i === 0 || i === n - 1 || i % labelStride === 0) {
+      if (!(i > 0 && i < n - 1 && (n - 1 - i) < labelStride * 0.55)) {
+        const lbl = svgEl('text', { class: 'trend-axis', x: cx.toFixed(1), y: (H - 5).toFixed(1), 'text-anchor': 'middle' })
+        lbl.textContent = data.days === 1 ? p.key + 'h' : p.label
+        svg.append(lbl)
+      }
+    }
+
+    const hitRect = svgEl('rect', {
+      class: 'trend-hit-area',
+      x: (padL + stepX * i).toFixed(1),
+      y: padT,
+      width: stepX.toFixed(1),
+      height: plotH,
+      tabindex: '0'
+    })
+    const activate = () => {
+      for (const c of cols) c.classList.remove('is-hot')
+      g.classList.add('is-hot')
+      setPointReadout(p)
+    }
+    hitRect.onpointerenter = activate
+    hitRect.onfocus = activate
+    g.append(hitRect)
+    cols.push(g)
+    svg.append(g)
+  })
+  svg.onpointerleave = () => {
+    for (const c of cols) c.classList.remove('is-hot')
+    setDefaultReadout()
+  }
+  body.append(svg)
+}
+
+let insightsOpen = false
+const insEl = $('insights')
+insEl.ontoggle = () => {
+  insightsOpen = insEl.open
+  $('ins-toggle-label').textContent = t(insightsOpen ? 'insightsCollapse' : 'insightsExpand')
+}
+function breakReasonLabel(reason) {
+  return words['reason_' + reason] ? t('reason_' + reason) : reason
+}
+function breakBadgeLabel(br) {
+  if (br.reason === 'compact') return t('breakCompactShort')
+  return t(br.kind === 'drop' ? 'breakDrop' : 'breakColdShort')
+}
+function breakDetailText(br) {
+  const parts = []
+  if (br.kind === 'drop' && br.prevHit != null) parts.push(br.prevHit.toFixed(1) + '% → ' + br.hit.toFixed(1) + '%')
+  else parts.push(br.hit.toFixed(1) + '%')
+  let cause = breakReasonLabel(br.reason)
+  if (br.reason === 'ttl' && br.gapSec != null) cause += ' (' + seconds(br.gapSec) + ')'
+  parts.push(t('breakCause') + ': ' + cause)
+  parts.push(t('breakUncached') + ' ' + fmtTok(br.uncached))
+  return parts.join(' · ')
+}
+function renderInsights(data) {
+  const ins = data.insights
+  const show = Boolean(data.hasSource && data.count > 0 && ins && (ins.cacheBreaks > 0 || ins.topTools?.length > 0 || ins.hotFiles?.length > 0))
+  insEl.hidden = !show
+  if (!show) return
+  insEl.open = insightsOpen
+  $('ins-toggle-label').textContent = t(insightsOpen ? 'insightsCollapse' : 'insightsExpand')
+
+  const chips = $('ins-chips')
+  chips.replaceChildren()
+  if (ins.cacheBreaks > 0) {
+    const c = node('span','ins-chip is-warn')
+    c.append(node('i'), document.createTextNode(t('onlyCacheBreaks') + ' ' + fmt(ins.cacheBreaks) + ' · ' + fmtTok(ins.cacheBreakUncached)))
+    chips.append(c)
+  }
+  const topErr = ins.topTools?.find(x => x.errors > 0)
+  if (data.stats?.errors > 0) {
+    const c = node('span','ins-chip is-err')
+    const label = unit(data.stats.errors, 'errorsUnit') + (topErr ? ' · ' + topErr.tool : '')
+    c.append(node('i'), document.createTextNode(label))
+    chips.append(c)
+  }
+  if (ins.topServices?.length) {
+    const s = ins.topServices[0]
+    const c = node('span','ins-chip is-mcp')
+    c.append(node('i'), document.createTextNode('MCP · ' + s.service + ' ×' + fmt(s.calls)))
+    chips.append(c)
+  } else if (ins.hotFiles?.length) {
+    const f = ins.hotFiles[0]
+    const c = node('span','ins-chip')
+    c.append(node('i'), document.createTextNode(f.file + ' ×' + fmt(f.count)))
+    chips.append(c)
+  }
+
+  const body = $('ins-body')
+  body.replaceChildren()
+  const reasonPalette = {
+    prefix_change: 'var(--gold)',
+    cold_start: 'color-mix(in srgb,var(--gold) 70%,var(--celadon))',
+    compact: 'var(--celadon)',
+    ttl: 'var(--error)',
+    model_switch: 'var(--out)'
+  }
+
+  // Column 1: Cache Breakpoint Radar
+  const brCol = node('section','ins-col')
+  const brHead = node('div','ins-card-head')
+  brHead.append(node('span','ins-card-title',t('cacheRadar')))
+  if (ins.cacheBreaks > 0) {
+    const btn = node('button','ins-action is-warn',t(query.scope === 'cache_breaks' ? 'clearFilter' : 'filterBreaks'))
+    btn.type = 'button'
+    btn.onclick = () => explore({ scope: query.scope === 'cache_breaks' ? '' : 'cache_breaks' })
+    brHead.append(btn)
+  }
+  brCol.append(brHead)
+  if (!ins.cacheBreaks) {
+    brCol.append(node('p','ins-empty',t('noBreakDetected')))
+  } else {
+    const meta = node('div','ins-meta')
+    meta.append(
+      node('b','is-warn',unit(ins.cacheBreaks, 'breaksUnit')),
+      node('span','',t('breakUncached') + ' ' + fmtTok(ins.cacheBreakUncached))
+    )
+    if (ins.cacheBreakCost != null) meta.append(node('span','','~' + money(ins.cacheBreakCost, ins.cacheBreakCost >= 1 ? 2 : 4)))
+    brCol.append(meta)
+
+    const totalBrUncached = Math.max(1, ins.breakReasons.reduce((s, r) => s + (r.uncached || r.count), 0))
+    const stackBar = node('div','ins-stack-bar')
+    stackBar.setAttribute('aria-hidden','true')
+    for (const r of ins.breakReasons) {
+      const seg = node('i')
+      seg.style.width = ((r.uncached || r.count) * 100 / totalBrUncached).toFixed(2) + '%'
+      seg.style.background = reasonPalette[r.reason] || 'var(--gold)'
+      stackBar.append(seg)
+    }
+    brCol.append(stackBar)
+
+    const rows = node('div','ins-rows')
+    const maxBr = Math.max(1, ...ins.breakReasons.map(r => r.uncached || r.count))
+    for (const r of ins.breakReasons) {
+      const color = reasonPalette[r.reason] || 'var(--gold)'
+      const row = node('div','ins-row is-break')
+      const name = node('div','ins-row-name')
+      const dot = node('i','ins-reason-dot')
+      dot.style.background = color
+      name.append(dot, node('span','',breakReasonLabel(r.reason)))
+      const track = node('div','ins-bar-track')
+      const fill = node('i','ins-bar-fill')
+      fill.style.background = color
+      fill.style.width = Math.max(8, Math.round((r.uncached || r.count) * 100 / maxBr)) + '%'
+      track.append(fill)
+      const val = node('div','ins-row-val')
+      val.append(node('b','',fmt(r.count)), node('span','v-sub',fmtTok(r.uncached)))
+      row.append(name, track, val)
+      rows.append(row)
+    }
+    brCol.append(rows)
+  }
+  body.append(brCol)
+
+  // Column 2: Tool & MCP Hotspots
+  let colCount = 1
+  if (ins.topTools?.length) {
+    colCount++
+    const toolCol = node('section','ins-col')
+    const tHead = node('div','ins-card-head')
+    tHead.append(node('span','ins-card-title',t('toolHotspots')))
+    if (data.stats?.errors > 0) {
+      const btn = node('button','ins-action is-err',t(query.scope === 'errors' ? 'clearFilter' : 'filterErrors'))
+      btn.type = 'button'
+      btn.onclick = () => explore({ scope: query.scope === 'errors' ? '' : 'errors' })
+      tHead.append(btn)
+    } else if (data.stats?.tools) {
+      tHead.append(node('span','ins-head-sub',fmt(data.stats.tools) + ' ' + t('toolsCount')))
+    }
+    toolCol.append(tHead)
+    const meta = node('div','ins-meta')
+    if (ins.errorSteps > 0) {
+      meta.append(node('b','is-err',unit(data.stats.errors, 'errorsUnit')), node('span','',t('errorStepsSummary') + ' ' + fmt(ins.errorSteps)))
+      if (ins.errorStepCost != null) meta.append(node('span','','~' + money(ins.errorStepCost, ins.errorStepCost >= 1 ? 2 : 4)))
+    } else {
+      meta.append(node('span','',t('toolsActivity') + ' ' + fmt(data.stats?.tools || 0)))
+      if (data.stats?.mcp) meta.append(node('span','','MCP ' + fmt(data.stats.mcp)))
+    }
+    toolCol.append(meta)
+
+    const toolsSlice = ins.topTools.slice(0, 5)
+    const rows = node('div','ins-rows')
+    const maxCalls = Math.max(1, ...toolsSlice.map(x => x.calls))
+    for (const item of toolsSlice) {
+      const row = node('div','ins-row is-tool')
+      const name = node('div','ins-row-name')
+      if (item.service) name.append(node('span','ins-mini-tag',item.service))
+      const code = node('code','',item.tool)
+      code.title = item.key
+      name.append(code)
+      if (item.errors > 0) name.append(node('span','ins-err-tag',unit(item.errors, 'errorsUnit')))
+      const track = node('div','ins-bar-track')
+      const fill = node('i','ins-bar-fill' + (item.errors > 0 ? ' is-err' : ''))
+      fill.style.width = Math.max(8, Math.round(item.calls * 100 / maxCalls)) + '%'
+      track.append(fill)
+      const val = node('div','ins-row-val')
+      val.append(node('b','','×' + fmt(item.calls)))
+      row.append(name, track, val)
+      rows.append(row)
+    }
+    toolCol.append(rows)
+    if (ins.topServices?.length) {
+      const foot = node('div','ins-services-foot')
+      foot.append(node('span','',t('topMcpLabel') + ':'))
+      for (const s of ins.topServices) {
+        foot.append(node('span','ins-mini-tag',s.service + ' ×' + fmt(s.calls) + (s.errors ? ' · ' + s.errors + '!' : '')))
+      }
+      toolCol.append(foot)
+    }
+    body.append(toolCol)
+  }
+
+  // Column 3: Hot Files (unified ranked-row rhythm with dual write/read bar)
+  if (ins.hotFiles?.length) {
+    colCount++
+    const fileCol = node('section','ins-col')
+    const fHead = node('div','ins-card-head')
+    fHead.append(node('span','ins-card-title',t('hotFilesTitle')))
+    if (data.stats?.files) fHead.append(node('span','ins-head-sub',unit(data.stats.files, 'filesUnit')))
+    fileCol.append(fHead)
+
+    const legend = node('div','ins-meta')
+    const wDot = node('span','legend-dot is-w')
+    wDot.append(node('i'), document.createTextNode(t('write')))
+    const rDot = node('span','legend-dot is-r')
+    rDot.append(node('i'), document.createTextNode(t('read')))
+    legend.append(wDot, rDot)
+    fileCol.append(legend)
+
+    const filesSlice = ins.hotFiles.slice(0, 5)
+    const rows = node('div','ins-rows')
+    const maxTouch = Math.max(1, ...filesSlice.map(f => f.count))
+    for (const f of filesSlice) {
+      const row = node('div','ins-row is-file')
+      const name = node('div','ins-row-name')
+      const code = node('code','',f.file)
+      code.title = f.file
+      name.append(code)
+      const track = node('div','ins-bar-track')
+      const totalPct = Math.max(10, Math.round(f.count * 100 / maxTouch))
+      if (f.writes > 0) {
+        const wf = node('i','ins-bar-fill is-w')
+        wf.style.width = Math.max(4, Math.round(totalPct * f.writes / f.count)) + '%'
+        track.append(wf)
+      }
+      if (f.reads > 0) {
+        const rf = node('i','ins-bar-fill is-r')
+        rf.style.width = Math.max(4, Math.round(totalPct * f.reads / f.count)) + '%'
+        track.append(rf)
+      }
+      const val = node('div','ins-row-val')
+      if (f.writes) val.append(node('span','v-w',f.writes + t('writesShort')))
+      if (f.writes && f.reads) val.append(document.createTextNode('/'))
+      if (f.reads) val.append(node('span','v-r',f.reads + t('readsShort')))
+      if (!f.writes && !f.reads) val.append(node('b','','×' + fmt(f.count)))
+      row.append(name, track, val)
+      rows.append(row)
+    }
+    fileCol.append(rows)
+    body.append(fileCol)
+  }
+
+  body.dataset.cols = String(colCount)
+}
+
+function buildSessionDropdownItems(options, days) {
+  const byId = new Map(options.map(s => [s.id, s]))
+  const childrenByRoot = new Map()
+  const roots = []
+  const resolveRoot = s => {
+    let cur = s.parentId, best = '', depth = 0
+    const seen = new Set([s.id])
+    while (cur && depth < 8) {
+      if (seen.has(cur)) return ''
+      seen.add(cur)
+      if (byId.has(cur)) best = cur
+      cur = byId.get(cur)?.parentId || ''
+      depth++
+    }
+    return best
+  }
+  for (const s of options) {
+    const rid = resolveRoot(s)
+    if (rid) {
+      let arr = childrenByRoot.get(rid)
+      if (!arr) { arr = []; childrenByRoot.set(rid, arr) }
+      arr.push(s)
+    } else {
+      roots.push(s)
+    }
+  }
+  const famAt = s => {
+    const kids = childrenByRoot.get(s.id)
+    return kids ? Math.max(s.at, ...kids.map(k => k.at)) : s.at
+  }
+  roots.sort((a, b) => famAt(b) - famAt(a))
+  const out = []
+  for (const r of roots) {
+    const kids = childrenByRoot.get(r.id) || []
+    const base = sessionLabels.get(r.id) || r.id
+    const suffix = kids.length ? (language === 'zh' ? '（含 ' + kids.length + ' 子）' : ' (+' + kids.length + ' sub)') : ''
+    out.push({ value: r.id, label: base + suffix, buttonLabel: base })
+    kids.sort((a, b) => b.at - a.at)
+    for (const k of kids) {
+      const when = days === 1 ? time(k.at, true) : date(k.at) + ' ' + time(k.at, true)
+      const shortName = k.title || k.agent || t('subagent')
+      out.push({
+        value: k.id,
+        label: '↳ ' + shortName + ' · ' + when,
+        buttonLabel: sessionLabels.get(k.id) || shortName,
+        indent: true
+      })
+    }
+  }
+  return out
 }
 
 function render(data) {
@@ -1715,7 +2603,7 @@ function render(data) {
   const namesChanged = changed || JSON.stringify(prev.sessionOptions) !== JSON.stringify(data.sessionOptions)
   if (namesChanged) {
     sessionLabels = sessionNames(data.sessionOptions)
-    sessionDD.setOptions([{ value:'', label:t('allSessions') }, ...data.sessionOptions.map(s => ({ value:s.id, label:sessionLabels.get(s.id) }))])
+    sessionDD.setOptions([{ value:'', label:t('allSessions') }, ...buildSessionDropdownItems(data.sessionOptions, data.days)])
   }
   for (const btn of all('[data-days]')) btn.setAttribute('aria-pressed', +btn.dataset.days === data.days)
   sessionDD.setValue(data.session, sessionLabels.get(data.session) || t('allSessions'))
@@ -1740,17 +2628,25 @@ function render(data) {
   if (warning) $('notice-text').textContent = t(warning)
 
   renderSummary(data)
+  renderTrend(data)
+  renderInsights(data)
 
   const sessions = data.sessions || []
   const sessionCount = data.sessionCount ?? sessions.length
+  const subCount = data.subagentCount ?? 0
   const turnCount = data.turnCount ?? 0
-  $('matches').textContent = [unit(sessionCount, 'sessionsUnit'), unit(turnCount, 'turnsUnit'), unit(data.matches, 'stepsUnit')].join(' · ')
+  const sessLabel = subCount > 0
+    ? (language === 'zh'
+      ? fmt(sessionCount) + ' 个主会话（含 ' + fmt(subCount) + ' 子智能体）'
+      : unit(sessionCount, 'sessionsUnit') + ' (+' + fmt(subCount) + ' ' + (subCount === 1 ? 'subagent' : 'subagents') + ')')
+    : unit(sessionCount, 'sessionsUnit')
+  $('matches').textContent = [sessLabel, unit(turnCount, 'turnsUnit'), unit(data.matches, 'stepsUnit')].join(' · ')
   $('page').textContent = data.page + 1 + ' / ' + data.pages
   $('prev').disabled = !data.page
   $('next').disabled = data.page >= data.pages - 1
   const showEmpty = !data.matches && data.hasSource
   $('empty').hidden = !showEmpty
-  $('empty').textContent = t(!data.count ? 'empty' : data.scope === 'mcp' ? 'noMCP' : 'noResults')
+  $('empty').textContent = t(!data.count ? 'empty' : data.scope === 'mcp' ? 'noMCP' : data.scope === 'cache_breaks' ? 'noCacheBreaks' : 'noResults')
   $('callsTable').hidden = !data.matches
   $('ledger').hidden = !data.matches && !showEmpty
   $('pages').hidden = !data.matches
@@ -1760,6 +2656,8 @@ function render(data) {
   if (!sameList) {
     touched = false
     openSessions.clear()
+    openSubgroups.clear()
+    openSubagents.clear()
     openTurns.clear()
     openSteps.clear()
   }
@@ -1812,6 +2710,8 @@ function node(tag, cls, value) {
 }
 
 const openSessions = new Set()
+const openSubgroups = new Set()
+const openSubagents = new Set()
 const openTurns = new Set()
 const openSteps = new Set()
 let touched = false
@@ -1846,7 +2746,7 @@ function collectKeys(sessions) {
   const turnIds = new Set()
   const loadedTurns = new Set()
   const stepIds = new Set()
-  for (const s of sessions) {
+  const collectSession = s => {
     sessIds.add(s.id)
     for (const tr of s.turns || []) {
       const tid = turnIdOf(s.id, tr.key)
@@ -1856,13 +2756,25 @@ function collectKeys(sessions) {
         for (const st of tr.steps) stepIds.add(stepIdOf(s.id, st.step))
       }
     }
+    for (const sub of s.subagents || []) collectSession(sub)
   }
+  for (const s of sessions) collectSession(s)
   return { sessIds, turnIds, loadedTurns, stepIds }
 }
 
 function activeExpandKeys() {
   if (!snapshot?.sessions?.length) return [...openTurns].slice(0, 64)
-  const visible = new Set(snapshot.sessions.filter(s => openSessions.has(s.id)).map(s => s.id))
+  const visible = new Set()
+  for (const s of snapshot.sessions) {
+    if (!openSessions.has(s.id)) continue
+    visible.add(s.id)
+    const subs = s.subagents || []
+    if (subs.length === 1) {
+      if (openSubagents.has(subs[0].id)) visible.add(subs[0].id)
+    } else if (subs.length > 1 && openSubgroups.has(s.id)) {
+      for (const sub of subs) if (openSubagents.has(sub.id)) visible.add(sub.id)
+    }
+  }
   return [...openTurns].filter(k => visible.has(k.slice(0, k.indexOf(':')))).slice(0, 64)
 }
 
@@ -1979,17 +2891,12 @@ function renderTable(data, oldState) {
   const turnRows = new Map()
   const stepDetailRows = new Map()
 
-  function syncSession(sid) {
-    const sOpen = openSessions.has(sid)
-    const sEntry = sessionRows.get(sid)
-    if (!sEntry) return
-    sEntry.tr.classList.toggle('is-open', sOpen)
-    sEntry.btn.setAttribute('aria-expanded', sOpen)
-    for (const tid of sEntry.turnIds) {
+  function syncTurnEntries(turnIds, parentOpen) {
+    for (const tid of turnIds) {
       const tEntry = turnRows.get(tid)
       if (!tEntry) continue
-      const tOpen = sOpen && openTurns.has(tid)
-      tEntry.tr.hidden = !sOpen
+      const tOpen = parentOpen && openTurns.has(tid)
+      tEntry.tr.hidden = !parentOpen
       tEntry.tr.classList.toggle('is-open', tOpen)
       tEntry.btn.setAttribute('aria-expanded', tOpen)
       if (tEntry.loadingTr) tEntry.loadingTr.hidden = !tOpen
@@ -2004,82 +2911,51 @@ function renderTable(data, oldState) {
     }
   }
 
-  for (const sess of sessions) {
-    const sid = sess.id
-    const sTr = body.insertRow()
-    sTr.className = 'tree-row row-session'
-    if (oldState && !oldState.sessIds.has(sid)) sTr.classList.add('fresh')
-
-    const sMain = sTr.insertCell()
-    const sWrap = node('div', 'tree-cell is-session')
-    const sBtn = node('button', 'tree-btn')
-    sBtn.type = 'button'
-    sBtn.innerHTML = '<svg class="ico tree-chev" aria-hidden="true"><use href="#chevron"/></svg>'
-
-    const sTitle = sessionLabels.get(sid) || sid
-    const meta = sessionMeta.get(sid)
-    const sTitleRow = node('div', 'tree-title')
-    sTitleRow.append(node('strong', 'node-title', sTitle))
-    if (meta?.agent || meta?.parent) sTitleRow.append(node('span', 'node-badge', t('subagent')))
-
-    const sSubRow = node('div', 'tree-sub')
-    sSubRow.append(node('span', 'count-chip', unit(sess.turnCount, 'turnsUnit') + ' · ' + unit(sess.count, 'stepsUnit')))
-    const sModelsText = modelsSummary(sess.models, sess.checkpoints, sess.count)
-    const sMetaEl = node('span', 'node-meta', sModelsText)
-    if (sess.models?.length > 1) sMetaEl.title = sess.models.map(modelName).join(' · ')
-    sSubRow.append(sMetaEl)
-    if (sess.canceled) sSubRow.append(node('span', 'canceled-badge', t('CANCELED')))
-
-    sBtn.append(sTitleRow, sSubRow)
-    sBtn.title = sTitle + ' · ' + unit(sess.turnCount, 'turnsUnit') + ' · ' + unit(sess.count, 'stepsUnit')
-    sWrap.append(sBtn)
-
-    if (!data.session) {
-      const focusBtn = node('button', 'focus-btn')
-      focusBtn.type = 'button'
-      focusBtn.title = t('focusSession')
-      focusBtn.setAttribute('aria-label', t('focusSession'))
-      focusBtn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#funnel"/></svg>'
-      focusBtn.onclick = event => {
-        event.stopPropagation()
-        changeRange({ session: sid })
+  function syncSession(sid) {
+    const sOpen = openSessions.has(sid)
+    const sEntry = sessionRows.get(sid)
+    if (!sEntry) return
+    sEntry.tr.classList.toggle('is-open', sOpen)
+    sEntry.btn.setAttribute('aria-expanded', sOpen)
+    if (sEntry.subgroup) {
+      const sgOpen = sOpen && openSubgroups.has(sid)
+      sEntry.subgroup.tr.hidden = !sOpen
+      sEntry.subgroup.tr.classList.toggle('is-open', sgOpen)
+      sEntry.subgroup.btn.setAttribute('aria-expanded', sgOpen)
+      for (const sub of sEntry.subagents) {
+        const subOpen = sgOpen && openSubagents.has(sub.id)
+        sub.tr.hidden = !sgOpen
+        sub.tr.classList.toggle('is-open', subOpen)
+        sub.btn.setAttribute('aria-expanded', subOpen)
+        syncTurnEntries(sub.turnIds, subOpen)
       }
-      sWrap.append(focusBtn)
-    }
-    sMain.append(sWrap)
-    appendMetricsCells(sTr, data, sess, false)
-
-    const sTurnIds = []
-    sessionRows.set(sid, { tr: sTr, btn: sBtn, turnIds: sTurnIds })
-
-    sTr.onclick = () => {
-      touched = true
-      let needFetch = false
-      if (openSessions.has(sid)) {
-        openSessions.delete(sid)
-      } else {
-        openSessions.add(sid)
-        for (const tid of sTurnIds) {
-          if (openTurns.has(tid) && turnRows.get(tid)?.needsLoad) needFetch = true
-        }
+    } else if (sEntry.subagents.length) {
+      for (const sub of sEntry.subagents) {
+        const subOpen = sOpen && openSubagents.has(sub.id)
+        sub.tr.hidden = !sOpen
+        sub.tr.classList.toggle('is-open', subOpen)
+        sub.btn.setAttribute('aria-expanded', subOpen)
+        syncTurnEntries(sub.turnIds, subOpen)
       }
-      syncSession(sid)
-      updateToggleAll(sessions)
-      if (needFetch) refresh()
     }
+    syncTurnEntries(sEntry.turnIds, sOpen)
+  }
 
-    const turnsList = sess.turns || []
+  function appendTurnsBlock(ownerId, rootSid, turnsList, { subLevel = 0, inLastBranch = false } = {}) {
+    const ownerTurnIds = []
+    const turnSubCls = subLevel === 1 ? ' is-in-sub-l1' : subLevel === 2 ? ' is-in-sub-l2' : ''
+    const branchCls = inLastBranch ? ' is-in-last-branch' : ''
     for (let ti = 0; ti < turnsList.length; ti++) {
       const turn = turnsList[ti]
       const isLastTurn = ti === turnsList.length - 1
-      const tid = turnIdOf(sid, turn.key)
-      sTurnIds.push(tid)
+      const tid = turnIdOf(ownerId, turn.key)
+      ownerTurnIds.push(tid)
       const tTr = body.insertRow()
-      tTr.className = 'tree-row row-turn' + (isLastTurn ? ' is-last-turn' : '')
-      if (oldState && oldState.sessIds.has(sid) && !oldState.turnIds.has(tid)) tTr.classList.add('fresh')
+      tTr.className = 'tree-row row-turn' + turnSubCls + branchCls + (isLastTurn ? ' is-last-turn' : '')
+      if (oldState && oldState.sessIds.has(ownerId) && !oldState.turnIds.has(tid)) tTr.classList.add('fresh')
 
       const tMain = tTr.insertCell()
-      const tWrap = node('div', 'tree-cell is-turn')
+      const tWrap = node('div', 'tree-cell is-turn' + (subLevel ? ' is-in-sub' : ''))
       const tBtn = node('button', 'tree-btn')
       tBtn.type = 'button'
       tBtn.innerHTML = '<svg class="ico tree-chev" aria-hidden="true"><use href="#chevron"/></svg>'
@@ -2098,6 +2974,11 @@ function renderTable(data, oldState) {
       if (turn.models?.length > 1) tModelEl.title = turn.models.map(modelName).join(' · ')
       tSubRow.append(tModelEl)
       if (turn.mcp) tSubRow.append(node('span', 'node-badge is-mcp', 'MCP ×' + turn.mcp))
+      if (turn.cacheBreaks > 0) {
+        const brTag = node('span', 'node-badge is-warn', unit(turn.cacheBreaks, 'breaksUnit'))
+        brTag.title = t('onlyCacheBreaks') + ' · ' + t('breakUncached') + ' ' + fmtTok(turn.cacheBreakUncached)
+        tSubRow.append(brTag)
+      }
       if (turn.errors) tSubRow.append(node('span', 'node-badge is-err', unit(turn.errors, 'errorsUnit')))
 
       tBtn.append(tTitleRow, tSubRow)
@@ -2112,7 +2993,7 @@ function renderTable(data, oldState) {
 
       if (needsLoad) {
         loadingTr = body.insertRow()
-        loadingTr.className = 'row-loading'
+        loadingTr.className = 'row-loading' + turnSubCls
         const td = loadingTr.insertCell()
         td.colSpan = 7
         td.textContent = t('loadingSteps')
@@ -2121,9 +3002,9 @@ function renderTable(data, oldState) {
         for (let si = 0; si < turn.steps.length; si++) {
           const step = turn.steps[si]
           const isLastStep = si === turn.steps.length - 1
-          const stId = stepIdOf(sid, step.step)
+          const stId = stepIdOf(ownerId, step.step)
           const stTr = body.insertRow()
-          stTr.className = 'tree-row row-step' + (isLastTurn ? ' is-in-last-turn' : '') + (isLastStep ? ' is-last-step' : '')
+          stTr.className = 'tree-row row-step' + turnSubCls + branchCls + (!subLevel && isLastTurn ? ' is-in-last-turn' : '') + (isLastStep ? ' is-last-step' : '')
           if (wasLoaded && !oldState.stepIds.has(stId)) stTr.classList.add('fresh')
 
           const stMain = stTr.insertCell()
@@ -2137,6 +3018,11 @@ function renderTable(data, oldState) {
             node('span', 'step-num', '#' + step.step),
             node('span', 'step-model' + (!step.model && step.checkpoint ? ' is-checkpoint' : ''), modelLabel(step))
           )
+          if (step.cacheBreak) {
+            const brTag = node('span', 'node-badge is-warn', breakBadgeLabel(step.cacheBreak))
+            brTag.title = breakDetailText(step.cacheBreak)
+            stTitleRow.append(brTag)
+          }
           if (step.canceled) stTitleRow.append(node('span', 'canceled-badge', t('CANCELED')))
 
           const stSubRow = node('div', 'tree-sub')
@@ -2174,7 +3060,7 @@ function renderTable(data, oldState) {
             touched = true
             if (openSteps.has(stId)) openSteps.delete(stId)
             else openSteps.add(stId)
-            syncSession(sid)
+            syncSession(rootSid)
           }
         }
       }
@@ -2185,13 +3071,285 @@ function renderTable(data, oldState) {
         touched = true
         if (openTurns.has(tid)) {
           openTurns.delete(tid)
-          syncSession(sid)
+          syncSession(rootSid)
         } else {
           openTurns.add(tid)
-          syncSession(sid)
+          syncSession(rootSid)
           if (needsLoad) refresh()
         }
       }
+    }
+    return ownerTurnIds
+  }
+
+  for (const sess of sessions) {
+    const sid = sess.id
+    const subs = sess.subagents || []
+    const hasSubs = subs.length > 0
+    const sTr = body.insertRow()
+    sTr.className = 'tree-row row-session'
+    if (oldState && !oldState.sessIds.has(sid)) sTr.classList.add('fresh')
+
+    const sMain = sTr.insertCell()
+    const sWrap = node('div', 'tree-cell is-session')
+    const sBtn = node('button', 'tree-btn')
+    sBtn.type = 'button'
+    sBtn.innerHTML = '<svg class="ico tree-chev" aria-hidden="true"><use href="#chevron"/></svg>'
+
+    const sTitle = sessionLabels.get(sid) || sid
+    const meta = sessionMeta.get(sid)
+    const sTitleRow = node('div', 'tree-title')
+    sTitleRow.append(node('strong', 'node-title', sTitle))
+    if (hasSubs) {
+      const famLabel = language === 'zh'
+        ? '含 ' + fmt(subs.length) + ' 子智能体'
+        : '+' + fmt(subs.length) + ' ' + (subs.length === 1 ? 'subagent' : 'subagents')
+      const famBtn = node('button', 'node-badge is-family', famLabel)
+      famBtn.type = 'button'
+      const famTips = []
+      if (sess.own && sess.subagentSummary) {
+        famTips.push(t('parentSession') + ' ' + unit(sess.own.count, 'stepsUnit') + (sess.own.priced ? ' ' + money(sess.own.cost) : ''))
+        const subShare = sess.priced && sess.cost > 0 && sess.subagentSummary.priced
+          ? ' (' + (sess.subagentSummary.cost * 100 / sess.cost).toFixed(1) + '%)' : ''
+        famTips.push(t('subagent') + ' ' + unit(sess.subagentSummary.count, 'stepsUnit') + (sess.subagentSummary.priced ? ' ' + money(sess.subagentSummary.cost) + subShare : ''))
+      }
+      famBtn.title = famTips.join(' · ') || famLabel
+      famBtn.onclick = event => {
+        event.stopPropagation()
+        touched = true
+        openSessions.add(sid)
+        if (subs.length > 1) openSubgroups.add(sid)
+        else if (subs.length === 1) openSubagents.add(subs[0].id)
+        syncSession(sid)
+        updateToggleAll(sessions)
+      }
+      sTitleRow.append(famBtn)
+    } else if (meta?.agent || meta?.parent) {
+      sTitleRow.append(node('span', 'node-badge', t('subagent')))
+    }
+
+    const sSubRow = node('div', 'tree-sub')
+    const subSteps = hasSubs && sess.own ? sess.count - sess.own.count : 0
+    const countText = hasSubs && sess.own && subSteps > 0
+      ? (language === 'zh'
+        ? unit(sess.turnCount, 'turnsUnit') + ' · ' + fmt(sess.own.count) + ' 步 (+' + fmt(subSteps) + ' 子步)'
+        : unit(sess.turnCount, 'turnsUnit') + ' · ' + fmt(sess.own.count) + '+' + fmt(subSteps) + ' steps')
+      : unit(sess.turnCount, 'turnsUnit') + ' · ' + unit(sess.count, 'stepsUnit')
+    sSubRow.append(node('span', 'count-chip', countText))
+    const sModelsText = modelsSummary(sess.models, sess.checkpoints, sess.count)
+    const sMetaEl = node('span', 'node-meta', sModelsText)
+    if (sess.models?.length > 1) sMetaEl.title = sess.models.map(modelName).join(' · ')
+    sSubRow.append(sMetaEl)
+    if (sess.cacheBreaks > 0) {
+      const brTag = node('span', 'node-badge is-warn', unit(sess.cacheBreaks, 'breaksUnit'))
+      brTag.title = t('onlyCacheBreaks') + ' · ' + t('breakUncached') + ' ' + fmtTok(sess.cacheBreakUncached)
+      sSubRow.append(brTag)
+    }
+    if (sess.canceled) sSubRow.append(node('span', 'canceled-badge', t('CANCELED')))
+
+    sBtn.append(sTitleRow, sSubRow)
+    sBtn.title = sTitle + ' · ' + countText
+    sWrap.append(sBtn)
+
+    if (!data.session) {
+      const focusBtn = node('button', 'focus-btn')
+      focusBtn.type = 'button'
+      focusBtn.title = t('focusSession')
+      focusBtn.setAttribute('aria-label', t('focusSession'))
+      focusBtn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#funnel"/></svg>'
+      focusBtn.onclick = event => {
+        event.stopPropagation()
+        changeRange({ session: sid })
+      }
+      sWrap.append(focusBtn)
+    }
+    sMain.append(sWrap)
+    appendMetricsCells(sTr, data, sess, false)
+    if (hasSubs && sess.own && sess.subagentSummary && sess.priced && sess.cost > 0) {
+      const costCell = sTr.cells[6]
+      const ownPct = sess.own.priced ? (sess.own.cost * 100 / sess.cost).toFixed(1) + '%' : '—'
+      const subPct = sess.subagentSummary.priced ? (sess.subagentSummary.cost * 100 / sess.cost).toFixed(1) + '%' : '—'
+      const famTip = [
+        t('familyTotal') + ' ' + money(sess.cost),
+        t('parentSession') + ' ' + money(sess.own.cost) + ' (' + ownPct + ')',
+        t('subagent') + ' ' + money(sess.subagentSummary.cost) + ' (' + subPct + ')'
+      ].join(' · ')
+      costCell.title = famTip + (costCell.title ? ' · ' + costCell.title : '')
+    }
+
+    const turnsList = sess.turns || []
+    const subBranchIsLast = turnsList.length === 0
+    let subgroupEntry = null
+    const subagentEntries = []
+
+    if (subs.length > 1 && sess.subagentSummary) {
+      const sg = sess.subagentSummary
+      const sgTr = body.insertRow()
+      sgTr.className = 'tree-row row-subgroup' + (subBranchIsLast ? ' is-last-branch' : '')
+      const sgMain = sgTr.insertCell()
+      const sgWrap = node('div', 'tree-cell is-subgroup')
+      const sgBtn = node('button', 'tree-btn')
+      sgBtn.type = 'button'
+      sgBtn.innerHTML = '<svg class="ico tree-chev" aria-hidden="true"><use href="#chevron"/></svg>'
+
+      const sgTitleRow = node('div', 'tree-title')
+      sgTitleRow.append(
+        node('span', 'subgroup-tag', t('subagentsGroup')),
+        node('span', 'count-chip is-soft', unit(subs.length, 'subUnits') + ' · ' + unit(sg.count, 'stepsUnit'))
+      )
+      if (sess.priced && sess.cost > 0 && sg.priced) {
+        const share = (sg.cost * 100 / sess.cost).toFixed(1) + '%'
+        sgTitleRow.append(node('span', 'family-share', language === 'zh' ? t('costShareShort') + ' ' + share : share + ' ' + t('costShareShort')))
+      }
+
+      const sgSubRow = node('div', 'tree-sub')
+      const agentSummary = (sg.agents || []).map(a => (a.agent || t('subagent')) + ' ×' + a.count).join(' · ')
+      const sgModels = modelsSummary(sg.models, sg.checkpoints, sg.count)
+      sgSubRow.append(node('span', 'node-meta', agentSummary ? agentSummary + ' · ' + sgModels : sgModels))
+      if (sg.mcp) sgSubRow.append(node('span', 'node-badge is-mcp', 'MCP ×' + sg.mcp))
+      if (sg.cacheBreaks > 0) sgSubRow.append(node('span', 'node-badge is-warn', unit(sg.cacheBreaks, 'breaksUnit')))
+      if (sg.errors) sgSubRow.append(node('span', 'node-badge is-err', unit(sg.errors, 'errorsUnit')))
+
+      sgBtn.append(sgTitleRow, sgSubRow)
+      sgBtn.title = t('subagentsGroup') + ' · ' + agentSummary
+      sgWrap.append(sgBtn)
+      sgMain.append(sgWrap)
+      appendMetricsCells(sgTr, data, sg, false)
+      subgroupEntry = { tr: sgTr, btn: sgBtn }
+
+      sgTr.onclick = () => {
+        touched = true
+        let needFetch = false
+        if (openSubgroups.has(sid)) {
+          openSubgroups.delete(sid)
+        } else {
+          openSubgroups.add(sid)
+          for (const subEntry of subagentEntries) {
+            if (!openSubagents.has(subEntry.id)) continue
+            for (const tid of subEntry.turnIds) if (openTurns.has(tid) && turnRows.get(tid)?.needsLoad) needFetch = true
+          }
+        }
+        syncSession(sid)
+        if (needFetch) refresh()
+      }
+    }
+
+    const subLevel = subs.length > 1 ? 2 : 1
+    const roleCounts = new Map()
+    for (const sub of subs) {
+      const keyName = sessionMeta.get(sub.id)?.title || sub.agent || t('subagent')
+      roleCounts.set(keyName, (roleCounts.get(keyName) || 0) + 1)
+    }
+    for (let sbi = 0; sbi < subs.length; sbi++) {
+      const sub = subs[sbi]
+      const isLastSub = sbi === subs.length - 1
+      const subMeta = sessionMeta.get(sub.id)
+      const baseName = subMeta?.title || sub.agent || t('subagent')
+      const dupRole = (roleCounts.get(baseName) || 0) > 1
+      const subWhen = data.days === 1 ? time(sub.at, true) : date(sub.at) + ' ' + time(sub.at, true)
+      const subDisplay = dupRole ? baseName + ' · ' + subWhen : baseName
+
+      const subTr = body.insertRow()
+      subTr.className = 'tree-row row-subagent ' + (subLevel === 2 ? 'is-sub-l2' : 'is-sub-l1') +
+        (subBranchIsLast ? (subLevel === 2 ? ' is-in-last-branch' : ' is-last-branch') : '') +
+        (isLastSub ? ' is-last-sub' : '')
+      if (oldState && !oldState.sessIds.has(sub.id)) subTr.classList.add('fresh')
+
+      const subMain = subTr.insertCell()
+      const subWrap = node('div', 'tree-cell is-subagent ' + (subLevel === 2 ? 'is-sub-l2' : 'is-sub-l1'))
+      const subBtn = node('button', 'tree-btn')
+      subBtn.type = 'button'
+      subBtn.innerHTML = '<svg class="ico tree-chev" aria-hidden="true"><use href="#chevron"/></svg>'
+
+      const subTitleRow = node('div', 'tree-title')
+      subTitleRow.append(
+        node('span', 'subagent-name', subDisplay),
+        node('span', 'node-badge', t('subagent'))
+      )
+      if (subLevel === 1 && sess.priced && sess.cost > 0 && sub.priced) {
+        const share = (sub.cost * 100 / sess.cost).toFixed(1) + '%'
+        subTitleRow.append(node('span', 'family-share', language === 'zh' ? t('costShareShort') + ' ' + share : share + ' ' + t('costShareShort')))
+      }
+      if (sub.canceled) subTitleRow.append(node('span', 'canceled-badge', t('CANCELED')))
+
+      const subSubRow = node('div', 'tree-sub')
+      subSubRow.append(node('span', 'count-chip is-soft', unit(sub.turnCount, 'turnsUnit') + ' · ' + unit(sub.count, 'stepsUnit')))
+      const subModels = modelsSummary(sub.models, sub.checkpoints, sub.count)
+      const subModelEl = node('span', 'node-meta', subModels)
+      if (sub.models?.length > 1) subModelEl.title = sub.models.map(modelName).join(' · ')
+      subSubRow.append(subModelEl)
+      if (sub.mcp) subSubRow.append(node('span', 'node-badge is-mcp', 'MCP ×' + sub.mcp))
+      if (sub.cacheBreaks > 0) {
+        const brTag = node('span', 'node-badge is-warn', unit(sub.cacheBreaks, 'breaksUnit'))
+        brTag.title = t('onlyCacheBreaks') + ' · ' + t('breakUncached') + ' ' + fmtTok(sub.cacheBreakUncached)
+        subSubRow.append(brTag)
+      }
+      if (sub.errors) subSubRow.append(node('span', 'node-badge is-err', unit(sub.errors, 'errorsUnit')))
+
+      subBtn.append(subTitleRow, subSubRow)
+      subBtn.title = subDisplay + ' (#' + sub.id + ') · ' + unit(sub.turnCount, 'turnsUnit') + ' · ' + unit(sub.count, 'stepsUnit')
+      subWrap.append(subBtn)
+
+      const subFocus = node('button', 'focus-btn')
+      subFocus.type = 'button'
+      subFocus.title = t('focusSubagent')
+      subFocus.setAttribute('aria-label', t('focusSubagent'))
+      subFocus.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#funnel"/></svg>'
+      subFocus.onclick = event => {
+        event.stopPropagation()
+        changeRange({ session: sub.id })
+      }
+      subWrap.append(subFocus)
+      subMain.append(subWrap)
+      appendMetricsCells(subTr, data, sub, false)
+
+      const subTurnIds = appendTurnsBlock(sub.id, sid, sub.turns || [], { subLevel, inLastBranch: subBranchIsLast })
+      subagentEntries.push({ id: sub.id, tr: subTr, btn: subBtn, turnIds: subTurnIds })
+
+      subTr.onclick = () => {
+        touched = true
+        let needFetch = false
+        if (openSubagents.has(sub.id)) {
+          openSubagents.delete(sub.id)
+        } else {
+          openSubagents.add(sub.id)
+          if (sub.turns?.length === 1) {
+            const onlyTid = turnIdOf(sub.id, sub.turns[0].key)
+            openTurns.add(onlyTid)
+            if (turnRows.get(onlyTid)?.needsLoad) needFetch = true
+          } else {
+            for (const tid of subTurnIds) if (openTurns.has(tid) && turnRows.get(tid)?.needsLoad) needFetch = true
+          }
+        }
+        syncSession(sid)
+        if (needFetch) refresh()
+      }
+    }
+
+    const sTurnIds = appendTurnsBlock(sid, sid, turnsList, { subLevel: 0 })
+    sessionRows.set(sid, { tr: sTr, btn: sBtn, turnIds: sTurnIds, subgroup: subgroupEntry, subagents: subagentEntries })
+
+    sTr.onclick = () => {
+      touched = true
+      let needFetch = false
+      if (openSessions.has(sid)) {
+        openSessions.delete(sid)
+      } else {
+        openSessions.add(sid)
+        for (const tid of sTurnIds) {
+          if (openTurns.has(tid) && turnRows.get(tid)?.needsLoad) needFetch = true
+        }
+        const subsVisible = subs.length === 1 || openSubgroups.has(sid)
+        if (subsVisible) {
+          for (const subEntry of subagentEntries) {
+            if (!openSubagents.has(subEntry.id)) continue
+            for (const tid of subEntry.turnIds) if (openTurns.has(tid) && turnRows.get(tid)?.needsLoad) needFetch = true
+          }
+        }
+      }
+      syncSession(sid)
+      updateToggleAll(sessions)
+      if (needFetch) refresh()
     }
 
     syncSession(sid)
@@ -2203,6 +3361,8 @@ function renderTable(data, oldState) {
     const anyOpen = sessions.some(s => openSessions.has(s.id))
     if (anyOpen) {
       openSessions.clear()
+      openSubgroups.clear()
+      openSubagents.clear()
       openTurns.clear()
       openSteps.clear()
     } else {
@@ -2256,7 +3416,24 @@ function callDetails(item, turn) {
   if (item.ttft != null) metric('ttft', seconds(item.ttft))
   if (item.speed != null) metric('speed', item.speed.toFixed(1) + ' tok/s')
 
-  box.append(header, metrics)
+  box.append(header)
+  if (item.cacheBreak) {
+    const br = item.cacheBreak
+    const banner = node('div','break-banner')
+    banner.append(node('strong','',t(br.kind === 'drop' ? 'breakDrop' : 'breakCold')))
+    const hitSpan = node('span','')
+    if (br.kind === 'drop' && br.prevHit != null) hitSpan.append(document.createTextNode(t('hitRate') + ' '), node('b','',br.prevHit.toFixed(1) + '% → ' + br.hit.toFixed(1) + '%'))
+    else hitSpan.append(document.createTextNode(t('hitRate') + ' '), node('b','',br.hit.toFixed(1) + '%'))
+    let cause = breakReasonLabel(br.reason)
+    if (br.reason === 'ttl' && br.gapSec != null) cause += ' (' + seconds(br.gapSec) + ')'
+    const causeSpan = node('span','')
+    causeSpan.append(document.createTextNode(t('breakCause') + ': '), node('b','',cause))
+    const uncachedSpan = node('span','')
+    uncachedSpan.append(document.createTextNode(t('breakUncached') + ' '), node('b','',fmtTok(br.uncached)))
+    banner.append(hitSpan, node('span','br-sep','·'), causeSpan, node('span','br-sep','·'), uncachedSpan)
+    box.append(banner)
+  }
+  box.append(metrics)
   if (!item.events?.length) box.append(node('p','missing',t(item.events ? 'noEvents' : 'noTools')))
   else {
     const stack = node('ol','events')
@@ -2332,7 +3509,7 @@ async function refresh() {
   try {
     if (!ready) {
       await rpc('ui/initialize', {
-        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.8.1' }, appCapabilities:{}
+        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.9.0' }, appCapabilities:{}
       })
       ready = true
       post({ method:'ui/notifications/initialized', params:{} })

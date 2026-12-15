@@ -3,6 +3,16 @@
 All notable changes to **Zhiyun (知韫)** are documented in this file.  
 本项目采用 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 风格记录主要版本变更。
 
+## [1.9.0] - 2026-12-15
+
+### Added / 新增
+- **缓存断点雷达、工具/MCP 热点与高频文件洞察**（Cache Breakpoint Radar & Tool/MCP/File Hotspots）：`usage.mjs` 新增纯函数 `detectCacheBreaks()`（在模型/会话过滤前基于完整会话时序识别缓存骤降与大上下文冷启动，自动归因为 `compact` / `model_switch` / `ttl` / `prefix_change` / `cold_start`）与 `buildInsights()`（汇总工具失败热点、MCP 服务分布与短基名脱敏高频读写文件）；`server.mjs` 新增 `scope=cache_breaks` 筛选并在 `open_usage` 摘要中透出断点与失败洞察；`dashboard.html` 在缓存命中率 KPI 卡增加 `N 处断点` 一键筛查徽章、新增可折叠的三栏宋式通栏「诊断洞察」面板（对齐垂直刻度轨、零嵌套边框），并在调用树与步骤抽屉中标记断点徽章与原因说明横幅。
+- **宋式趋势图、昨日环比与实时 HUD 极光微曲线/上下文续航**（Song-Scroll Trend Ribbon, Yesterday Deltas & Live HUD Sparkline/Pace）：`usage.mjs` 新增 `buildTrend()`（今日分时 / 近 7 天 / 近 30 天连续分桶费用、命中率与断点统计）、`buildComparison()`（今日较昨日费用百分比与命中率 pp 变化）以及 `pageLiveUsage()` 的近 14 步极光曲线序列 `spark` 与上下文增长速率/剩余轮次估算 `capacity.pace`（自动忽略 `/compact` 后回落）；`dashboard.html` 新增纯内联 SVG 宋式趋势丝带（支持柱条悬停/聚焦实时读数，今日默认折叠、7/30 天自动展开）与 KPI 环比胶囊；`widgets.mjs` 在顶栏流光弹层新增可切换 `首字 / 命中` 的 24px 极光 Sparkline、上下文高压续航提示条，以及输入框容量环「约 N 轮 / 建议 /compact」提示。
+- **主会话 + 子智能体家族账单归因**（Parent + Subagent / Swarm Family Bill Attribution）：`usage.mjs` 扩展 `sessionNames()` 读取 `parent_conversation_id`（含循环引用保护与多级祖先归集），`buildTree()` 将子智能体折叠归属至主会话并按完整家族账单汇总排序与分页，支持主会话家族筛选、单个子智能体聚焦、嵌套子智能体按需懒加载展开以及 `scan(since, Set)` 多会话合并扫描；`dashboard.html` 新增主会话 `含 N 子智能体` 一键展开标签、`子智能体汇总` 行（含费用占比与角色分布）、居中对齐的多级树引导线及家族分组缩进会话下拉框；`widgets.mjs` 在顶栏弹层新增实时 `.hero-family` 子智能体家族账单条（含运行中脉冲状态与增量/家族总费用）；`server.mjs` 在 `open_usage` 摘要与结构化输出中附带脱敏 `subagents` 汇总。
+
+### Changed / 优化与调整
+- **全量自动化测试扩充至 29 项**：`usage.test.mjs` 新增缓存断点归因、跨模型切换保护、路径隐私脱敏、趋势与昨日环比、Sparkline 与续航估算、多级子智能体家族账单归因、父链循环保护及多会话 `Set` 扫描单元测试。
+
 ## [1.8.1] - 2026-12-15
 
 ### Added / 新增

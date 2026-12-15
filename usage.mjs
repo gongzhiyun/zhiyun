@@ -235,6 +235,32 @@ function rollupEntries(entries) {
 
 const liveTurnKey = row => Number.isInteger(row.turn) && row.turn >= 0 ? String(row.turn) : 'none'
 
+function estimatePace(all, capacity) {
+  if (!capacity || !(capacity.limit > 0) || !(capacity.used >= 0)) return null
+  const free = Math.max(0, capacity.limit - capacity.used)
+  const turnPeaks = new Map()
+  for (const row of all) {
+    if (!Number.isInteger(row.turn) || row.turn <= 0) continue
+    const totalIn = (row.input || 0) + (row.cache || 0)
+    if (totalIn > (turnPeaks.get(row.turn) || 0)) turnPeaks.set(row.turn, totalIn)
+  }
+  const ordered = [...turnPeaks.entries()].sort((a, b) => a[0] - b[0]).map(([, peak]) => peak)
+  const deltas = []
+  for (let i = 1; i < ordered.length; i++) {
+    const diff = ordered[i] - ordered[i - 1]
+    if (diff > 0) deltas.push(diff)
+  }
+  let growthPerTurn = 0
+  if (deltas.length) {
+    const recent = deltas.slice(-5)
+    growthPerTurn = Math.round(recent.reduce((s, v) => s + v, 0) / recent.length)
+  } else if (capacity.used >= 8000 && ordered.length >= 1) {
+    growthPerTurn = Math.max(2500, Math.round(capacity.used / ordered.length))
+  }
+  if (!(growthPerTurn > 0)) return null
+  return { growthPerTurn, turnsLeft: Math.max(0, Math.floor(free / growthPerTurn)) }
+}
+
 // Only the active chat's numeric metrics and scrubbed call rows go to the UI.
 export function pageLiveUsage(live, page = 0, size = 8) {
   if (!live) return null
@@ -255,16 +281,69 @@ export function pageLiveUsage(live, page = 0, size = 8) {
     const k = liveTurnKey(row)
     if (!Object.hasOwn(turnTotals, k)) turnTotals[k] = rollupEntries(byTurn.get(k))
   }
+  const spark = all.slice(0, 14).reverse().map(row => {
+    const totalIn = (row.input || 0) + (row.cache || 0)
+    return {
+      step: row.step,
+      ttft: row.ttft ?? null,
+      hit: totalIn > 0 ? Math.round((row.cache || 0) * 1000 / totalIn) / 10 : null,
+      cost: row.cost ?? null
+    }
+  })
+  const pace = estimatePace(all, live.capacity)
+  const capacity = live.capacity ? { ...live.capacity, ...(pace ? { pace } : {}) } : null
   return {
-    title: live.title, busy: live.busy, started: live.started, capacity: live.capacity,
+    title: live.title, busy: live.busy, started: live.started, capacity,
     latest: all[0], page: current, pages,
-    count: all.length, summary, turnTotals, entries
+    count: all.length, summary, turnTotals, spark,
+    subagents: live.subagents || null, entries
+  }
+}
+
+function summarizeChildSubagents(childRows, names, trajectorySummaries = null, childIds = []) {
+  const active = new Set()
+  const byAgent = new Map()
+  const bucket = empty()
+  for (const row of childRows) {
+    active.add(row.session)
+    add(bucket, row)
+    const agent = names.get(row.session)?.agent || 'subagent'
+    let entry = byAgent.get(agent)
+    if (!entry) {
+      entry = { agent, sessions: new Set(), steps: 0, cost: 0, priced: 0 }
+      byAgent.set(agent, entry)
+    }
+    entry.sessions.add(row.session)
+    entry.steps++
+    if (row.cost != null) { entry.cost += row.cost; entry.priced++ }
+  }
+  let running = 0
+  if (trajectorySummaries) {
+    for (const cid of childIds) {
+      if (trajectorySummaries[cid]?.status === 'CASCADE_RUN_STATUS_RUNNING') running++
+    }
+  }
+  if (!bucket.count && !running) return null
+  const agents = [...byAgent.values()]
+    .map(a => ({ agent: a.agent, count: a.sessions.size, steps: a.steps, cost: a.priced ? a.cost : null }))
+    .sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || b.steps - a.steps)
+    .slice(0, 4)
+  return {
+    count: active.size, running, steps: bucket.count,
+    input: bucket.input, cache: bucket.cache, output: bucket.output,
+    thinking: bucket.thinkingCount ? bucket.thinking : null,
+    response: bucket.response,
+    cost: bucket.priced ? bucket.cost : null,
+    priced: bucket.priced, estimated: bucket.estimated,
+    agents
   }
 }
 
 export async function conversationUsage(session, port = '') {
   try {
     if (!/^[a-f0-9-]{36}$/i.test(session)) return null
+    const names = sessionNames()
+    const childIds = findDescendants(session, names)
     let client = null
     if (port) {
       client = { call: hubClient(port, 2500), keyPort: String(port) }
@@ -286,7 +365,11 @@ export async function conversationUsage(session, port = '') {
         const { stepCount, lastModifiedTime, status, lastUserInputTime } = summary
         const title = summary.annotations?.title || ''
         const key = client.keyPort + '/' + session
-        const stamp = [stepCount, lastModifiedTime, status, lastUserInputTime, title].join('/')
+        const subStamp = childIds.map(cid => {
+          const ts = trajectorySummaries?.[cid]
+          return ts ? cid.slice(0, 8) + ':' + ts.stepCount + '/' + ts.lastModifiedTime + '/' + ts.status : cid.slice(0, 8)
+        }).join(',')
+        const stamp = [stepCount, lastModifiedTime, status, lastUserInputTime, title, subStamp].join('/')
         const cached = windows.get(key)
         if (cached?.stamp === stamp && Date.now() < cached.until) return cached.data
         const busy = status === 'CASCADE_RUN_STATUS_RUNNING'
@@ -295,18 +378,22 @@ export async function conversationUsage(session, port = '') {
         const rows = scan(0, session).rows.reverse()
         const { targets } = summarize(rows)
         const entries = rows.map(row => detail(row, targets))
-        const data = { title, capacity, busy, started: Date.parse(lastUserInputTime), entries }
+        const childRows = childIds.length ? scan(0, new Set(childIds)).rows : []
+        const subagents = childIds.length ? summarizeChildSubagents(childRows, names, trajectorySummaries, childIds) : null
+        const data = { title, capacity, busy, started: Date.parse(lastUserInputTime), subagents, entries }
         const now = Date.now()
         for (const [k, entry] of windows) if (now >= entry.until) windows.delete(k)
-        windows.set(key, { stamp, until: now + (busy ? 2500 : 30000), data })
+        windows.set(key, { stamp, until: now + (busy || subagents?.running ? 2500 : 30000), data })
         return data
       }
     }
     const rows = scan(0, session).rows.reverse()
     if (!rows.length) return null
     const { targets } = summarize(rows)
-    const title = sessionNames().get(session)?.title || ''
-    return { title, capacity: null, busy: false, started: rows[0].at, entries: rows.map(row => detail(row, targets)) }
+    const title = names.get(session)?.title || ''
+    const childRows = childIds.length ? scan(0, new Set(childIds)).rows : []
+    const subagents = childIds.length ? summarizeChildSubagents(childRows, names, null, childIds) : null
+    return { title, capacity: null, busy: false, started: rows[0].at, subagents, entries: rows.map(row => detail(row, targets)) }
   } catch {
     // Older or restarting hubs may still have readable token logs.
     return null
@@ -550,10 +637,18 @@ function scan(since, session = '', {
   maxCachedFiles = MAX_CACHED_FILES,
   readFile = readFileSync
 } = {}) {
+  const sessionSet = session instanceof Set ? session : null
+  if (sessionSet && !sessionSet.size) return { rows: [], partial: false, hasSource: false }
+  const targetSingle = typeof session === 'string' && session ? session : ''
+  const targeted = Boolean(sessionSet || targetSingle)
   const sources = [[ledgerPath, parseLedger, '']]
-  const liveSessions = session ? null : new Set()
-  if (session) {
-    sources.push([transcriptFile(session, brainDir), text => parseTranscript(text, session), session])
+  const liveSessions = targeted ? null : new Set()
+  if (targetSingle) {
+    sources.push([transcriptFile(targetSingle, brainDir), text => parseTranscript(text, targetSingle), targetSingle])
+  } else if (sessionSet) {
+    for (const sid of sessionSet) {
+      if (sid) sources.push([transcriptFile(sid, brainDir), text => parseTranscript(text, sid), sid])
+    }
   } else if (statSync(brainDir, { throwIfNoEntry: false })) {
     for (const dir of readdirSync(brainDir, { withFileTypes: true })) {
       if (!dir.isDirectory()) continue
@@ -566,7 +661,7 @@ function scan(since, session = '', {
   let hasSource = false
   const calls = new Map()
   const ledgerActiveSessions = new Set()
-  if (!session) {
+  if (!targeted) {
     const validFiles = new Set(sources.map(([file]) => file))
     for (const file of fileCache.keys()) {
       if (!validFiles.has(file)) fileCache.delete(file)
@@ -599,7 +694,8 @@ function scan(since, session = '', {
     if (!cached) continue
     if (cached.incomplete) partial = true
     for (const row of cached.rows) {
-      if (session && row.session !== session) continue
+      if (targetSingle && row.session !== targetSingle) continue
+      if (sessionSet && !sessionSet.has(row.session)) continue
       if (!row.session || !Number.isInteger(row.step) || !Number.isFinite(row.at) ||
           ![row.input, row.cache, row.output].every(n => Number.isSafeInteger(n) && n >= 0)) {
         partial = true
@@ -683,11 +779,12 @@ function sessionNames() {
     db = new DatabaseSync(dbPath, { readOnly: true })
     const rows = db.prepare(`
       SELECT chat.conversation_id AS id, trim(chat.title) AS title,
-             chat.agent_name AS agent, trim(parent.title) AS parent
+             chat.agent_name AS agent, trim(parent.title) AS parent,
+             chat.parent_conversation_id AS parentId
       FROM conversation_summaries chat
       LEFT JOIN conversation_summaries parent ON parent.conversation_id = chat.parent_conversation_id
     `).all()
-    const map = new Map(rows.map(({ id, title, agent, parent }) => [id, { title, agent, parent }]))
+    const map = new Map(rows.map(({ id, title, agent, parent, parentId }) => [id, { title, agent, parent, parentId: parentId || '' }]))
     namesCache = { stamp, at: now, map }
     return map
   } catch {
@@ -695,6 +792,88 @@ function sessionNames() {
     return namesCache.map
   } finally {
     db?.close()
+  }
+}
+
+function findPresentAncestor(fullId, names, present) {
+  if (!names?.size || !present?.size) return ''
+  let cur = names.get(fullId)?.parentId
+  let best = ''
+  const seen = new Set([fullId])
+  for (let depth = 0; cur && depth < 8; depth++) {
+    if (seen.has(cur)) return ''
+    seen.add(cur)
+    if (present.has(cur)) best = cur
+    cur = names.get(cur)?.parentId
+  }
+  return best
+}
+
+function belongsToFamily(fullId, targetShortId, names) {
+  if (!fullId || !targetShortId) return false
+  if (fullId.slice(0, 8) === targetShortId) return true
+  if (!names?.size) return false
+  let cur = names.get(fullId)?.parentId
+  const seen = new Set([fullId])
+  for (let depth = 0; cur && depth < 8 && !seen.has(cur); depth++) {
+    seen.add(cur)
+    if (cur.slice(0, 8) === targetShortId) return true
+    cur = names.get(cur)?.parentId
+  }
+  return false
+}
+
+function findDescendants(parentFullId, names) {
+  if (!parentFullId || !names?.size) return []
+  const out = []
+  for (const [id, meta] of names) {
+    if (id === parentFullId || !meta?.parentId) continue
+    let cur = meta.parentId
+    const seen = new Set([id])
+    for (let depth = 0; cur && depth < 8 && !seen.has(cur); depth++) {
+      seen.add(cur)
+      if (cur === parentFullId) { out.push(id); break }
+      cur = names.get(cur)?.parentId
+    }
+  }
+  return out
+}
+
+function buildSubagentSummary(rows, names, totals) {
+  if (!names?.size) return null
+  const sessions = new Set()
+  const byAgent = new Map()
+  const bucket = empty()
+  for (const row of rows) {
+    const meta = names.get(row.session)
+    if (!meta?.parentId && !meta?.agent) continue
+    sessions.add(row.session)
+    add(bucket, row)
+    const agent = meta.agent || 'subagent'
+    let entry = byAgent.get(agent)
+    if (!entry) {
+      entry = { agent, sessions: new Set(), steps: 0, cost: 0, priced: 0 }
+      byAgent.set(agent, entry)
+    }
+    entry.sessions.add(row.session)
+    entry.steps++
+    if (row.cost != null) { entry.cost += row.cost; entry.priced++ }
+  }
+  if (!bucket.count) return null
+  return {
+    sessions: sessions.size,
+    steps: bucket.count,
+    input: bucket.input, cache: bucket.cache, output: bucket.output,
+    thinking: bucket.thinkingCount ? bucket.thinking : null,
+    response: bucket.response,
+    cost: bucket.priced ? bucket.cost : null,
+    priced: bucket.priced, estimated: bucket.estimated,
+    costShare: totals.priced && bucket.priced && totals.cost > 0
+      ? Math.round(bucket.cost * 1000 / totals.cost) / 10 : null,
+    byAgent: [...byAgent.values()]
+      .map(a => ({ agent: a.agent, sessions: a.sessions.size, steps: a.steps, cost: a.priced ? a.cost : null }))
+      .sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || b.steps - a.steps)
+      .slice(0, 6)
   }
 }
 
@@ -725,15 +904,141 @@ function summarize(rows) {
   return { targets, stats: { ...stats, files: targets.size } }
 }
 
+const rowKey = row => row.session + '#' + row.step
+
+export function detectCacheBreaks(rows) {
+  const breaks = new Map()
+  const prevBySession = new Map()
+  for (const row of rows) {
+    const inputAll = (row.input || 0) + (row.cache || 0)
+    if (!(inputAll > 0)) continue
+    const hitRate = (row.cache || 0) / inputAll
+    const prev = prevBySession.get(row.session)
+    const gapSec = prev && Number.isFinite(prev.at) && Number.isFinite(row.at)
+      ? Math.max(0, Math.round((row.at - prev.at) / 1000))
+      : null
+    const isDrop = Boolean(
+      prev &&
+      prev.hitRate >= 0.50 &&
+      hitRate < 0.40 &&
+      (prev.hitRate - hitRate) >= 0.30 &&
+      row.input >= 5000
+    )
+    const isCold = !isDrop && row.input >= 20000 && hitRate < 0.25
+    if (isDrop || isCold) {
+      let reason
+      if (row.checkpoint || prev?.checkpoint) reason = 'compact'
+      else if (prev?.model && row.model && prev.model !== row.model) reason = 'model_switch'
+      else if (gapSec != null && gapSec >= 300) reason = 'ttl'
+      else reason = isDrop ? 'prefix_change' : 'cold_start'
+      breaks.set(rowKey(row), {
+        kind: isDrop ? 'drop' : 'cold',
+        reason,
+        prevHit: prev ? Math.round(prev.hitRate * 1000) / 10 : null,
+        hit: Math.round(hitRate * 1000) / 10,
+        gapSec,
+        uncached: row.input
+      })
+    }
+    prevBySession.set(row.session, {
+      hitRate,
+      model: row.model,
+      at: row.at,
+      inputAll,
+      step: row.step,
+      checkpoint: Boolean(row.checkpoint)
+    })
+  }
+  return breaks
+}
+
+function buildInsights(rows, targets, breaks) {
+  let cacheBreaks = 0, cacheBreakUncached = 0, cacheBreakCost = 0, cacheBreakPriced = 0
+  let errorSteps = 0, errorStepCost = 0, errorStepPriced = 0
+  const reasonMap = new Map()
+  const toolMap = new Map()
+  const serviceMap = new Map()
+  const fileMap = new Map()
+
+  for (const row of rows) {
+    const br = breaks.get(rowKey(row))
+    if (br) {
+      cacheBreaks++
+      cacheBreakUncached += row.input || 0
+      if (row.cost != null) { cacheBreakCost += row.cost; cacheBreakPriced++ }
+      const rStat = reasonMap.get(br.reason) || { reason: br.reason, count: 0, uncached: 0 }
+      rStat.count++
+      rStat.uncached += row.input || 0
+      reasonMap.set(br.reason, rStat)
+    }
+    if (!row.events?.length) continue
+    let stepHasError = false
+    for (const ev of row.events) {
+      const isErr = failed(ev)
+      if (isErr) stepHasError = true
+      const tKey = (ev.service ? ev.service + ':' : '') + ev.tool
+      const tStat = toolMap.get(tKey) || { key: tKey, tool: ev.tool, service: ev.service || '', calls: 0, errors: 0 }
+      tStat.calls++
+      if (isErr) tStat.errors++
+      toolMap.set(tKey, tStat)
+      if (ev.service) {
+        const sStat = serviceMap.get(ev.service) || { service: ev.service, calls: 0, errors: 0 }
+        sStat.calls++
+        if (isErr) sStat.errors++
+        serviceMap.set(ev.service, sStat)
+      }
+      for (const path of ev.paths || []) {
+        const label = targets.get(path)
+        if (!label) continue
+        const fStat = fileMap.get(label) || { file: label, count: 0, writes: 0, reads: 0 }
+        fStat.count++
+        if (ev.action === 'read') fStat.reads++
+        else fStat.writes++
+        fileMap.set(label, fStat)
+      }
+    }
+    if (stepHasError) {
+      errorSteps++
+      if (row.cost != null) { errorStepCost += row.cost; errorStepPriced++ }
+    }
+  }
+
+  const breakReasons = [...reasonMap.values()]
+    .sort((a, b) => b.count - a.count || b.uncached - a.uncached)
+  const topTools = [...toolMap.values()]
+    .sort((a, b) => b.errors - a.errors || b.calls - a.calls || a.key.localeCompare(b.key))
+    .slice(0, 6)
+  const topServices = [...serviceMap.values()]
+    .sort((a, b) => b.errors - a.errors || b.calls - a.calls || a.service.localeCompare(b.service))
+    .slice(0, 5)
+  const hotFiles = [...fileMap.values()]
+    .sort((a, b) => b.count - a.count || b.writes - a.writes || a.file.localeCompare(b.file))
+    .slice(0, 6)
+
+  return {
+    cacheBreaks,
+    cacheBreakUncached,
+    cacheBreakCost: cacheBreakPriced ? cacheBreakCost : null,
+    breakReasons,
+    errorSteps,
+    errorStepCost: errorStepPriced ? errorStepCost : null,
+    topTools,
+    topServices,
+    hotFiles
+  }
+}
+
 // Only the requested page crosses the MCP boundary. Keep absolute paths and arguments local.
-function detail(row, targets) {
+function detail(row, targets, breaks) {
   const { step, turn, model, checkpoint, canceled, duration, ttft, speed, source } = row
   const { thinking, response } = splitOutput(row)
+  const cacheBreak = breaks?.get(rowKey(row))
   return {
     at: row.at, input: row.input, cache: row.cache, output: row.output, cost: row.cost, provisional: row.provisional,
     step, turn, model, checkpoint, canceled, duration, ttft, speed, source,
     ...timings.get(row.session + '#' + step),
     thinking, response,
+    ...(cacheBreak ? { cacheBreak } : {}),
     session: shortId(row),
     events: row.events?.map(({ tool, service, status, action, paths }) => ({
       tool, service, status, action, files: paths.map(path => targets.get(path))
@@ -753,10 +1058,121 @@ function sinceDay(days) {
   return +start
 }
 
+const pad2 = n => String(n).padStart(2, '0')
+const localDayKey = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+
+export function buildTrend(rows, days = 1, breaks = new Map(), now = Date.now()) {
+  const nowDate = new Date(now)
+  const buckets = new Map()
+  const ordered = []
+  if (days === 1) {
+    const currentHour = nowDate.getHours()
+    let maxHour = currentHour
+    for (const row of rows) {
+      if (!Number.isFinite(row.at)) continue
+      const h = new Date(row.at).getHours()
+      if (h > maxHour) maxHour = h
+    }
+    const endHour = Math.min(23, Math.max(5, maxHour))
+    for (let h = 0; h <= endHour; h++) {
+      const key = pad2(h)
+      const b = { key, label: key + ':00', calls: 0, cost: 0, priced: 0, input: 0, cache: 0, breaks: 0 }
+      buckets.set(key, b)
+      ordered.push(b)
+    }
+    for (const row of rows) {
+      if (!Number.isFinite(row.at)) continue
+      const b = buckets.get(pad2(new Date(row.at).getHours()))
+      if (!b) continue
+      b.calls++
+      b.input += row.input || 0
+      b.cache += row.cache || 0
+      if (row.cost != null) { b.cost += row.cost; b.priced++ }
+      if (breaks?.has(rowKey(row))) b.breaks++
+    }
+  } else {
+    const anchor = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate())
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(anchor)
+      d.setDate(anchor.getDate() - i)
+      const key = localDayKey(d)
+      const b = { key, label: (d.getMonth() + 1) + '/' + d.getDate(), calls: 0, cost: 0, priced: 0, input: 0, cache: 0, breaks: 0 }
+      buckets.set(key, b)
+      ordered.push(b)
+    }
+    for (const row of rows) {
+      if (!Number.isFinite(row.at)) continue
+      const b = buckets.get(localDayKey(new Date(row.at)))
+      if (!b) continue
+      b.calls++
+      b.input += row.input || 0
+      b.cache += row.cache || 0
+      if (row.cost != null) { b.cost += row.cost; b.priced++ }
+      if (breaks?.has(rowKey(row))) b.breaks++
+    }
+  }
+  let peakCost = 0, totalCost = 0, pricedBuckets = 0, activeBuckets = 0
+  const points = ordered.map(b => {
+    const totalIn = b.input + b.cache
+    if (b.calls > 0) activeBuckets++
+    if (b.priced > 0) {
+      pricedBuckets++
+      totalCost += b.cost
+      if (b.cost > peakCost) peakCost = b.cost
+    }
+    return {
+      key: b.key,
+      label: b.label,
+      calls: b.calls,
+      cost: b.priced ? b.cost : 0,
+      priced: b.priced,
+      input: b.input,
+      cache: b.cache,
+      hitRate: totalIn > 0 ? Math.round(b.cache * 1000 / totalIn) / 10 : null,
+      breaks: b.breaks
+    }
+  })
+  return {
+    granularity: days === 1 ? 'hour' : 'day',
+    activeBuckets,
+    peakCost: pricedBuckets ? peakCost : null,
+    avgCost: pricedBuckets ? totalCost / pricedBuckets : null,
+    points
+  }
+}
+
+function buildComparison(rows, prevRows) {
+  if (!Array.isArray(prevRows) || !prevRows.length || !rows.length) return null
+  const cur = empty()
+  const prev = empty()
+  for (const row of rows) add(cur, row)
+  for (const row of prevRows) add(prev, row)
+  const curIn = cur.input + cur.cache
+  const prevIn = prev.input + prev.cache
+  const curHit = curIn > 0 ? cur.cache * 100 / curIn : null
+  const prevHit = prevIn > 0 ? prev.cache * 100 / prevIn : null
+  return {
+    prevCalls: prev.count,
+    prevCost: prev.priced ? prev.cost : null,
+    prevHit: prevHit != null ? Math.round(prevHit * 10) / 10 : null,
+    costPct: cur.priced && prev.priced && prev.cost > 0
+      ? Math.round(((cur.cost - prev.cost) / prev.cost) * 1000) / 10 : null,
+    hitDelta: curHit != null && prevHit != null
+      ? Math.round((curHit - prevHit) * 10) / 10 : null,
+    callsPct: prev.count > 0
+      ? Math.round(((cur.count - prev.count) / prev.count) * 1000) / 10 : null
+  }
+}
+
 export async function usageAsync(args = {}) {
-  const scanned = scan(sinceDay(args.days ?? 1))
+  const days = args.days ?? 1
+  const cutoff = sinceDay(days)
+  const raw = scan(days === 1 ? sinceDay(2) : cutoff)
+  const rows = days === 1 ? raw.rows.filter(r => r.at >= cutoff) : raw.rows
+  const prevRows = days === 1 ? raw.rows.filter(r => r.at < cutoff) : []
+  const scanned = { ...raw, rows, prevRows }
   const sessions = new Set()
-  for (let i = scanned.rows.length - 1; i >= 0; i--) sessions.add(scanned.rows[i].session)
+  for (let i = rows.length - 1; i >= 0; i--) sessions.add(rows[i].session)
   await hydrateSessions(sessions)
   return usage(args, scanned)
 }
@@ -769,10 +1185,11 @@ const emptyGroup = () => ({
   duration: 0, durationCount: 0,
   tools: 0, mcp: 0, errors: 0, logged: 0,
   canceled: 0, checkpoints: 0,
+  cacheBreaks: 0, cacheBreakUncached: 0,
   modelStats: new Map()
 })
 
-function addGroupMetrics(bucket, row) {
+function addGroupMetrics(bucket, row, breaks) {
   add(bucket, row)
   if (bucket.firstAt == null || row.at < bucket.firstAt) bucket.firstAt = row.at
   if (bucket.lastAt == null || row.at > bucket.lastAt) bucket.lastAt = row.at
@@ -783,6 +1200,10 @@ function addGroupMetrics(bucket, row) {
   }
   if (row.canceled) bucket.canceled++
   if (row.checkpoint) bucket.checkpoints++
+  if (breaks?.has(rowKey(row))) {
+    bucket.cacheBreaks++
+    bucket.cacheBreakUncached += row.input || 0
+  }
   if (row.model) {
     const stat = bucket.modelStats.get(row.model) || { count: 0, lastAt: -Infinity }
     stat.count++
@@ -810,7 +1231,8 @@ function serializeGroup(g) {
     cost: g.priced ? g.cost : null, priced: g.priced, estimated: g.estimated, provisional: g.provisional,
     duration: g.durationCount ? g.duration : null, durationCount: g.durationCount,
     tools: g.tools, mcp: g.mcp, errors: g.errors, logged: g.logged,
-    canceled: g.canceled, checkpoints: g.checkpoints
+    canceled: g.canceled, checkpoints: g.checkpoints,
+    cacheBreaks: g.cacheBreaks, cacheBreakUncached: g.cacheBreakUncached
   }
 }
 
@@ -836,16 +1258,55 @@ function compareSteps(a, b, sort) {
   return (b.at - a.at) || (b.step - a.step)
 }
 
-function buildTree(list, { sort, page, expand, targets }) {
+function mergeGroup(dst, src) {
+  dst.input += src.input
+  dst.cache += src.cache
+  dst.output += src.output
+  dst.response += src.response
+  dst.thinking += src.thinking
+  dst.thinkingCount += src.thinkingCount
+  dst.count += src.count
+  dst.provisional += src.provisional
+  dst.cost += src.cost
+  dst.priced += src.priced
+  dst.estimated += src.estimated
+  if (src.firstAt != null && (dst.firstAt == null || src.firstAt < dst.firstAt)) dst.firstAt = src.firstAt
+  if (src.lastAt != null && (dst.lastAt == null || src.lastAt > dst.lastAt)) dst.lastAt = src.lastAt
+  dst.duration += src.duration
+  dst.durationCount += src.durationCount
+  dst.tools += src.tools
+  dst.mcp += src.mcp
+  dst.errors += src.errors
+  dst.logged += src.logged
+  dst.canceled += src.canceled
+  dst.checkpoints += src.checkpoints
+  dst.cacheBreaks += src.cacheBreaks
+  dst.cacheBreakUncached += src.cacheBreakUncached
+  for (const [model, stat] of src.modelStats) {
+    const prev = dst.modelStats.get(model)
+    if (prev) {
+      prev.count += stat.count
+      if (stat.lastAt > prev.lastAt) prev.lastAt = stat.lastAt
+    } else {
+      dst.modelStats.set(model, { count: stat.count, lastAt: stat.lastAt })
+    }
+  }
+}
+
+function buildTree(list, { sort, page, expand, targets, breaks, names }) {
   const sessionMap = new Map()
   let turnCount = 0
   for (const row of list) {
     let sess = sessionMap.get(row.session)
     if (!sess) {
-      sess = { ...emptyGroup(), id: shortId(row), turns: new Map() }
+      sess = {
+        ...emptyGroup(), fullId: row.session, id: shortId(row),
+        agent: names?.get(row.session)?.agent || '',
+        turns: new Map(), children: [], isNested: false
+      }
       sessionMap.set(row.session, sess)
     }
-    addGroupMetrics(sess, row)
+    addGroupMetrics(sess, row, breaks)
     const hasTurn = Number.isInteger(row.turn) && row.turn >= 0
     const turnKey = hasTurn ? String(row.turn) : 'none'
     let turn = sess.turns.get(turnKey)
@@ -854,61 +1315,146 @@ function buildTree(list, { sort, page, expand, targets }) {
       sess.turns.set(turnKey, turn)
       turnCount++
     }
-    addGroupMetrics(turn, row)
+    addGroupMetrics(turn, row, breaks)
     turn.rows.push(row)
   }
 
-  const allSessions = [...sessionMap.values()].sort((a, b) => compareGroups(a, b, sort))
+  let subagentCount = 0
+  if (names?.size) {
+    for (const [fullId, sess] of sessionMap) {
+      const rootId = findPresentAncestor(fullId, names, sessionMap)
+      if (rootId && rootId !== fullId) {
+        sessionMap.get(rootId).children.push(sess)
+        sess.isNested = true
+        subagentCount++
+      }
+    }
+  }
+
+  const rootSessions = []
+  for (const sess of sessionMap.values()) {
+    if (sess.isNested) continue
+    if (sess.children.length) {
+      const subGroup = emptyGroup()
+      const agentCounts = new Map()
+      for (const child of sess.children) {
+        mergeGroup(subGroup, child)
+        const role = child.agent || 'subagent'
+        agentCounts.set(role, (agentCounts.get(role) || 0) + 1)
+      }
+      const familyGroup = emptyGroup()
+      mergeGroup(familyGroup, sess)
+      mergeGroup(familyGroup, subGroup)
+      sess.family = familyGroup
+      sess.subGroup = subGroup
+      sess.agentCounts = agentCounts
+    } else {
+      sess.family = sess
+    }
+    rootSessions.push(sess)
+  }
+
+  rootSessions.sort((a, b) => compareGroups(a.family, b.family, sort))
   const size = 10
-  const pages = Math.max(1, Math.ceil(allSessions.length / size))
+  const pages = Math.max(1, Math.ceil(rootSessions.length / size))
   const currentPage = Math.min(page, pages - 1)
-  const slice = allSessions.slice(currentPage * size, (currentPage + 1) * size)
-  const pageSteps = slice.reduce((sum, s) => sum + s.count, 0)
+  const slice = rootSessions.slice(currentPage * size, (currentPage + 1) * size)
+  const pageSteps = slice.reduce((sum, s) => sum + s.family.count, 0)
   const inlineAll = pageSteps <= 120
   const expandSet = new Set(Array.isArray(expand) ? expand : [])
 
-  const sessions = slice.map((sess, si) => {
-    const turns = [...sess.turns.values()].sort((a, b) => compareGroups(a, b, sort)).map((turn, ti) => {
-      const fullKey = sess.id + ':' + turn.key
-      const includeSteps = inlineAll || expandSet.has(fullKey) || (si === 0 && ti === 0 && (slice.length === 1 || turn.rows.length <= 80))
+  const serializeTurns = (sessObj, autoFirst) =>
+    [...sessObj.turns.values()].sort((a, b) => compareGroups(a, b, sort)).map((turn, ti) => {
+      const fullKey = sessObj.id + ':' + turn.key
+      const includeSteps = inlineAll || expandSet.has(fullKey) || (autoFirst && ti === 0 && (slice.length === 1 || turn.rows.length <= 80))
       const steps = includeSteps
-        ? turn.rows.slice().sort((a, b) => compareSteps(a, b, sort)).map(row => detail(row, targets))
+        ? turn.rows.slice().sort((a, b) => compareSteps(a, b, sort)).map(row => detail(row, targets, breaks))
         : null
       return { key: turn.key, turn: turn.turn, ...serializeGroup(turn), steps }
     })
-    return { id: sess.id, ...serializeGroup(sess), turnCount: turns.length, turns }
+
+  const sessions = slice.map((sess, si) => {
+    const turns = serializeTurns(sess, si === 0)
+    if (!sess.children.length) {
+      return { id: sess.id, ...serializeGroup(sess), turnCount: turns.length, turns, subagentCount: 0, subagents: [] }
+    }
+    const subagents = sess.children
+      .slice()
+      .sort((a, b) => compareGroups(a, b, sort))
+      .map(child => {
+        const childTurns = serializeTurns(child, false)
+        return { id: child.id, agent: child.agent, ...serializeGroup(child), turnCount: childTurns.length, turns: childTurns }
+      })
+    const agents = [...sess.agentCounts.entries()]
+      .map(([agent, count]) => ({ agent, count }))
+      .sort((a, b) => b.count - a.count || a.agent.localeCompare(b.agent))
+    const subagentSummary = { ...serializeGroup(sess.subGroup), sessions: subagents.length, agents }
+    const own = { ...serializeGroup(sess), turnCount: turns.length }
+    return {
+      id: sess.id, ...serializeGroup(sess.family), turnCount: turns.length, turns,
+      own, subagentCount: subagents.length, subagentSummary, subagents
+    }
   })
 
-  return { page: currentPage, pages, sessionCount: allSessions.length, turnCount, sessions }
+  return { page: currentPage, pages, sessionCount: rootSessions.length, subagentCount, turnCount, sessions }
 }
 
 export function usage({ days = 1, model = '', session = '', page = 0, scope = '', sort = 'latest', view = 'flat', expand = [] } = {}, scanned = scan(sinceDay(days))) {
   const { rows: calls, partial, hasSource } = scanned
+  const breaks = detectCacheBreaks(calls)
   const models = [...new Set(calls.map(row => row.model).filter(Boolean))].sort()
   const selected = models.includes(model) ? model : ''
   const filtered = selected ? calls.filter(row => row.model === selected) : calls
-  const names = sessionNames()
+  const names = scanned.names instanceof Map ? scanned.names : sessionNames()
+  const presentFull = new Set()
   const sessions = new Map()
   for (const row of filtered) {
+    presentFull.add(row.session)
     const id = shortId(row)
-    sessions.set(id, { id, at: row.at, ...names.get(row.session) })
+    const meta = names.get(row.session)
+    const prev = sessions.get(id)
+    sessions.set(id, {
+      id, at: prev ? Math.max(prev.at, row.at) : row.at,
+      title: meta?.title || '', agent: meta?.agent || '', parent: meta?.parent || '',
+      parentId: meta?.parentId ? meta.parentId.slice(0, 8) : ''
+    })
+  }
+  const childCounts = new Map()
+  for (const fullId of presentFull) {
+    const rootId = findPresentAncestor(fullId, names, presentFull)
+    if (rootId && rootId !== fullId) {
+      const rid = rootId.slice(0, 8)
+      childCounts.set(rid, (childCounts.get(rid) || 0) + 1)
+    }
+  }
+  for (const [id, opt] of sessions) {
+    const cc = childCounts.get(id) || 0
+    if (cc) opt.childCount = cc
   }
   if (!sessions.has(session)) session = ''
-  const rows = session ? filtered.filter(row => shortId(row) === session) : filtered
+  const rows = session ? filtered.filter(row => belongsToFamily(row.session, session, names)) : filtered
   const totals = empty()
   for (const row of rows) add(totals, row)
   const { targets, stats } = summarize(rows)
+  const insights = buildInsights(rows, targets, breaks)
+  const subagents = buildSubagentSummary(rows, names, totals)
+  const trend = buildTrend(rows, days, breaks)
+  const prevFiltered = days === 1 && Array.isArray(scanned.prevRows)
+    ? scanned.prevRows.filter(row => (!selected || row.model === selected) && (!session || belongsToFamily(row.session, session, names)))
+    : []
+  const comparison = buildComparison(rows, prevFiltered)
   let list = rows.slice().reverse()
   if (scope === 'mcp') list = list.filter(row => row.events?.some(event => event.service))
   if (scope === 'errors') list = list.filter(row => row.events?.some(failed))
   if (scope === 'writes') list = list.filter(row => row.events?.some(event => event.paths.length && event.action !== 'read'))
+  if (scope === 'cache_breaks') list = list.filter(row => breaks.has(rowKey(row)))
   const base = {
     asOf: Date.now(), days, selected, models, ...totals, session,
-    sessionOptions: [...sessions.values()].sort((a, b) => b.at - a.at), partial, hasSource, stats,
+    sessionOptions: [...sessions.values()].sort((a, b) => b.at - a.at), partial, hasSource, stats, insights, subagents, trend, comparison,
     scope, sort, matches: list.length
   }
   if (view === 'tree') {
-    const tree = buildTree(list, { sort, page, expand, targets })
+    const tree = buildTree(list, { sort, page, expand, targets, breaks, names })
     return { ...base, view: 'tree', ...tree, entries: [] }
   }
   if (sort === 'oldest') list.reverse()
@@ -919,7 +1465,7 @@ export function usage({ days = 1, model = '', session = '', page = 0, scope = ''
   page = Math.min(page, pages - 1)
   return {
     ...base, view: 'flat', page, pages,
-    entries: list.slice(page * size, (page + 1) * size).map(row => detail(row, targets))
+    entries: list.slice(page * size, (page + 1) * size).map(row => detail(row, targets, breaks))
   }
 }
 

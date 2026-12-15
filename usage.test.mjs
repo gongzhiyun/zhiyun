@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import {
+  buildTrend,
   createHubIndex,
+  detectCacheBreaks,
   discoverDaemonClients,
   displayModel,
   fmtTok,
@@ -1363,6 +1365,322 @@ test('scan prunes inactive transcripts outside time window and enforces bounded 
     // Bounded LRU cache kept size <= 3 and preserved ledgerPath
     assert.ok(cache.size <= 3)
     assert.equal(cache.has(ledgerPath), true)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('detectCacheBreaks and usage insights attribute cache drops, cold starts, tool errors, and hot files without leaking paths', () => {
+  const now = Date.now()
+  const sA = 'aaaa1111-0000-0000-0000-000000000001'
+  const sB = 'bbbb2222-0000-0000-0000-000000000002'
+  const rows = [
+    // Session A: Step 1 healthy baseline (90% hit)
+    {
+      session: sA, turn: 1, step: 1, at: now - 700_000, model: 'Gemini 4 Neon (High)',
+      input: 2000, cache: 18000, output: 300, cost: 0.02, source: 'estimate',
+      events: [{ tool: 'read_file', service: '', status: 'DONE', action: 'read', paths: ['/secret/repo/src/app.mjs'] }]
+    },
+    // Session A: Step 2 model switch drops hit rate 90% -> 10% (18k uncached)
+    {
+      session: sA, turn: 1, step: 2, at: now - 680_000, model: 'Gemini 4 Carbon (High)',
+      input: 18000, cache: 2000, output: 400, cost: 0.08, source: 'estimate',
+      events: [
+        { tool: 'fast_batch_search', service: 'agy-fast', status: 'ERROR', action: '', paths: [] },
+        { tool: 'edit_file', service: '', status: 'DONE', action: 'edit', paths: ['/secret/repo/src/app.mjs'] }
+      ]
+    },
+    // Session A: Step 3 recovers to 92% hit
+    {
+      session: sA, turn: 2, step: 3, at: now - 660_000, model: 'Gemini 4 Carbon (High)',
+      input: 2000, cache: 23000, output: 200, cost: 0.015, source: 'estimate',
+      events: [{ tool: 'fast_batch_search', service: 'agy-fast', status: 'DONE', action: '', paths: [] }]
+    },
+    // Session A: Step 4 after 6+ min idle gap -> TTL drop (92% -> 5%, 24k uncached)
+    {
+      session: sA, turn: 2, step: 4, at: now - 200_000, model: 'Gemini 4 Carbon (High)',
+      input: 24000, cache: 1200, output: 300, cost: 0.11, source: 'estimate',
+      events: [{ tool: 'fast_apply_edits', service: 'agy-fast', status: 'ERROR', action: 'edit', paths: ['/secret/repo/src/app.mjs'] }]
+    },
+    // Session A: Step 5 checkpoint compact rebuild
+    {
+      session: sA, turn: 2, step: 5, at: now - 180_000, model: '', checkpoint: true,
+      input: 30000, cache: 0, output: 500, cost: 0.13, source: 'estimate', events: []
+    },
+    // Session B: Cold start with 25k uncached & 0% cache hit
+    {
+      session: sB, turn: 1, step: 1, at: now - 100_000, model: 'Gemini 4 Neon (High)',
+      input: 25000, cache: 0, output: 250, cost: 0.08, source: 'estimate',
+      events: [{ tool: 'read_file', service: '', status: 'DONE', action: 'read', paths: ['/secret/other/src/app.mjs'] }]
+    }
+  ]
+
+  const breaks = detectCacheBreaks(rows)
+  assert.equal(breaks.size, 4)
+  assert.equal(breaks.get(sA + '#2').kind, 'drop')
+  assert.equal(breaks.get(sA + '#2').reason, 'model_switch')
+  assert.equal(breaks.get(sA + '#4').kind, 'drop')
+  assert.equal(breaks.get(sA + '#4').reason, 'ttl')
+  assert.ok(breaks.get(sA + '#4').gapSec >= 300)
+  assert.equal(breaks.get(sA + '#5').reason, 'compact')
+  assert.equal(breaks.get(sB + '#1').kind, 'cold')
+  assert.equal(breaks.get(sB + '#1').reason, 'cold_start')
+
+  // Full tree usage includes insights and rolls up cacheBreaks across sessions & turns
+  const full = usage({ days: 1, view: 'tree' }, { hasSource: true, partial: false, rows })
+  assert.equal(full.insights.cacheBreaks, 4)
+  assert.equal(full.insights.cacheBreakUncached, 18000 + 24000 + 30000 + 25000)
+  assert.ok(Math.abs(full.insights.cacheBreakCost - 0.40) < 1e-12)
+  assert.equal(full.insights.errorSteps, 2)
+  assert.ok(Math.abs(full.insights.errorStepCost - 0.19) < 1e-12)
+  // Failing tools bubble to the top of topTools
+  assert.equal(full.insights.topTools[0].errors, 1)
+  assert.equal(full.insights.topServices[0].service, 'agy-fast')
+  assert.equal(full.insights.topServices[0].calls, 3)
+  assert.equal(full.insights.topServices[0].errors, 2)
+  // Hot files use short disambiguated basenames only (never absolute /secret paths!)
+  assert.ok(full.insights.hotFiles.length >= 1)
+  assert.equal(full.insights.hotFiles.some(f => f.file.includes('/secret')), false)
+
+  // Filtering by scope='cache_breaks' returns only breakpoint steps and keeps tree rollups accurate
+  const onlyBreaks = usage({ days: 1, view: 'tree', scope: 'cache_breaks' }, { hasSource: true, partial: false, rows })
+  assert.equal(onlyBreaks.matches, 4)
+  const sessA = onlyBreaks.sessions.find(s => s.id === 'aaaa1111')
+  assert.equal(sessA.cacheBreaks, 3)
+  assert.equal(sessA.count, 3)
+
+  // Model filter still preserves cross-model switch diagnosis computed on chronological stream
+  const carbonOnly = usage({ days: 1, view: 'flat', model: 'Gemini 4 Carbon (High)', scope: 'cache_breaks' }, { hasSource: true, partial: false, rows })
+  const step2 = carbonOnly.entries.find(e => e.step === 2)
+  assert.equal(step2.cacheBreak.reason, 'model_switch')
+})
+
+test('buildTrend, yesterday comparison, and pageLiveUsage sparkline + pace estimate compute accurately', () => {
+  const anchor = new Date(2026, 11, 15, 15, 30, 0).getTime()
+  const dayStart = dOffset => new Date(2026, 11, 15 - dOffset, 10, 0, 0).getTime()
+  const rows7 = [
+    { session: 's1', step: 1, at: dayStart(6), model: 'Gemini 4 Neon (High)', input: 1000, cache: 9000, output: 100, cost: 1.0, source: 'ledger' },
+    { session: 's1', step: 2, at: dayStart(2), model: 'Gemini 4 Neon (High)', input: 2000, cache: 8000, output: 200, cost: 2.0, source: 'ledger' },
+    { session: 's1', step: 3, at: dayStart(0), model: 'Gemini 4 Neon (High)', input: 1000, cache: 19000, output: 300, cost: 4.0, source: 'ledger' }
+  ]
+  const breaks = new Map([['s1#2', { kind: 'drop', reason: 'ttl' }]])
+  const tr7 = buildTrend(rows7, 7, breaks, anchor)
+  assert.equal(tr7.granularity, 'day')
+  assert.equal(tr7.points.length, 7)
+  assert.equal(tr7.activeBuckets, 3)
+  assert.equal(tr7.peakCost, 4.0)
+  assert.equal(tr7.points[0].cost, 1.0)
+  assert.equal(tr7.points[1].calls, 0)
+  assert.equal(tr7.points[1].hitRate, null)
+  assert.equal(tr7.points[4].breaks, 1)
+  assert.equal(tr7.points[6].hitRate, 95.0)
+
+  const tr1 = buildTrend([rows7[2]], 1, breaks, anchor)
+  assert.equal(tr1.granularity, 'hour')
+  assert.equal(tr1.points.length, 16) // 00:00..15:00
+  assert.equal(tr1.points[10].calls, 1)
+  assert.equal(tr1.points[10].cost, 4.0)
+
+  // Yesterday comparison reflects costPct, hitDelta, and model filtering
+  const prevRows = [
+    { session: 'p1', step: 1, at: dayStart(1), model: 'Gemini 4 Neon (High)', input: 2000, cache: 8000, output: 200, cost: 2.0, source: 'ledger' }
+  ]
+  const withCmp = usage({ days: 1, view: 'tree' }, { hasSource: true, partial: false, rows: [rows7[2]], prevRows })
+  assert.equal(withCmp.comparison.costPct, 100) // 4.0 vs 2.0 -> +100%
+  assert.equal(withCmp.comparison.hitDelta, 15) // 95% vs 80% -> +15pp
+  assert.equal(withCmp.comparison.prevCalls, 1)
+
+  // pageLiveUsage builds chronological spark (<=14 points) and estimates remaining turns ignoring post-compact drops
+  const liveEntries = [
+    // Newest first (all[0] is latest)
+    { at: anchor, step: 6, turn: 4, input: 2000, cache: 68000, output: 300, ttft: 1.2, cost: 0.05 }, // 70k
+    { at: anchor - 10_000, step: 5, turn: 3, input: 2000, cache: 48000, output: 200, ttft: 0.9, cost: 0.04 }, // 50k (+20k)
+    { at: anchor - 20_000, step: 4, turn: 2, input: 1000, cache: 29000, output: 200, ttft: 1.5, cost: 0.03 }, // 30k (+20k)
+    { at: anchor - 30_000, step: 3, turn: 1, input: 5000, cache: 5000, output: 100, ttft: 0.6, cost: 0.02 }  // 10k
+  ]
+  const live = pageLiveUsage({
+    title: 'Pace Test', busy: false, started: anchor,
+    capacity: { used: 800_000, limit: 1_000_000, groups: [{ label: ['消息', 'Messages'], tokens: 800_000 }] },
+    entries: liveEntries
+  })
+  assert.equal(live.spark.length, 4)
+  assert.deepEqual(live.spark.map(p => p.step), [3, 4, 5, 6]) // chronological oldest -> newest
+  assert.equal(live.spark[0].hit, 50)
+  assert.equal(live.spark[3].ttft, 1.2)
+  assert.equal(live.capacity.pace.growthPerTurn, 20000)
+  assert.equal(live.capacity.pace.turnsLeft, 10) // 200k free / 20k per turn = 10 turns
+})
+
+test('family attribution nests subagents under parent, rolls up family bills, supports family focus, and guards cycles', () => {
+  const now = Date.now()
+  const pId = '11111111-aaaa-4aaa-8aaa-111111111111'
+  const c1Id = '22222222-bbbb-4bbb-8bbb-222222222222'
+  const c2Id = '33333333-cccc-4ccc-8ccc-333333333333'
+  const g1Id = '44444444-dddd-4ddd-8ddd-444444444444' // grandchild of pId via c2Id
+  const sOther = '55555555-eeee-4eee-8eee-555555555555'
+  const cycA = '66666666-ffff-4fff-8fff-666666666666'
+  const cycB = '77777777-0000-4000-8000-777777777777'
+
+  const names = new Map([
+    [pId, { title: 'Main Feature', agent: '', parent: '', parentId: '' }],
+    [c1Id, { title: '', agent: 'browser', parent: 'Main Feature', parentId: pId }],
+    [c2Id, { title: '', agent: 'research', parent: 'Main Feature', parentId: pId }],
+    [g1Id, { title: '', agent: 'research', parent: '', parentId: c2Id }],
+    [sOther, { title: 'Standalone Chat', agent: '', parent: '', parentId: '' }],
+    [cycA, { title: 'Cycle A', agent: 'worker', parent: 'Cycle B', parentId: cycB }],
+    [cycB, { title: 'Cycle B', agent: 'worker', parent: 'Cycle A', parentId: cycA }]
+  ])
+
+  const rows = [
+    // Parent own steps: cost = 1.0 + 0.5 = 1.5
+    {
+      session: pId, turn: 1, step: 1, at: now - 60_000, model: 'Claude Opus 4.6',
+      input: 1000, cache: 9000, output: 300, duration: 5, cost: 1.0, source: 'ledger',
+      events: [{ tool: 'read_file', service: '', status: 'DONE', action: 'read', paths: ['/p.js'] }]
+    },
+    {
+      session: pId, turn: 2, step: 2, at: now - 50_000, model: 'Claude Opus 4.6',
+      input: 500, cache: 9500, output: 200, duration: 3, cost: 0.5, source: 'ledger',
+      events: []
+    },
+    // Child 1 (browser): cost = 0.3, 1 error
+    {
+      session: c1Id, turn: 0, step: 1, at: now - 40_000, model: 'Gemini 3 Flash',
+      input: 2000, cache: 8000, output: 150, duration: 2, cost: 0.3, source: 'estimate',
+      events: [{ tool: 'click', service: 'browser', status: 'ERROR', action: '', paths: [] }]
+    },
+    // Child 2 (research): cost = 0.2
+    {
+      session: c2Id, turn: 0, step: 1, at: now - 30_000, model: 'Gemini 3 Flash',
+      input: 1500, cache: 8500, output: 100, duration: 2, cost: 0.2, source: 'estimate',
+      events: []
+    },
+    // Grandchild of pId (under c2Id): cost = 0.5 -> rolls up to root pId!
+    {
+      session: g1Id, turn: 0, step: 1, at: now - 20_000, model: 'Gemini 3 Flash',
+      input: 1000, cache: 9000, output: 100, duration: 1, cost: 0.5, source: 'estimate',
+      events: []
+    },
+    // Standalone chat: cost = 1.8 (higher than parent own 1.5, LOWER than parent family 2.5!)
+    {
+      session: sOther, turn: 1, step: 1, at: now - 10_000, model: 'Claude Opus 4.6',
+      input: 3000, cache: 7000, output: 400, duration: 4, cost: 1.8, source: 'ledger',
+      events: []
+    }
+  ]
+
+  // 1. Default cost sort: Parent family ($2.50) ranks ABOVE Standalone ($1.80) even though own cost is $1.50
+  const tree = usage({ days: 1, view: 'tree', sort: 'cost' }, { hasSource: true, partial: false, rows, names })
+  assert.equal(tree.sessionCount, 2)
+  assert.equal(tree.subagentCount, 3)
+  assert.equal(tree.sessions[0].id, '11111111')
+  assert.equal(tree.sessions[1].id, '55555555')
+
+  const fam = tree.sessions[0]
+  assert.equal(fam.count, 5) // 2 own + 3 subagent steps
+  assert.ok(Math.abs(fam.cost - 2.5) < 1e-9)
+  assert.equal(fam.own.count, 2)
+  assert.ok(Math.abs(fam.own.cost - 1.5) < 1e-9)
+  assert.equal(fam.subagentCount, 3)
+  assert.equal(fam.subagentSummary.sessions, 3)
+  assert.equal(fam.subagentSummary.count, 3)
+  assert.ok(Math.abs(fam.subagentSummary.cost - 1.0) < 1e-9)
+  assert.equal(fam.subagentSummary.errors, 1)
+  assert.deepEqual(fam.subagentSummary.agents, [{ agent: 'research', count: 2 }, { agent: 'browser', count: 1 }])
+  assert.deepEqual(fam.subagents.map(s => s.id), ['44444444', '22222222', '33333333']) // sorted by cost desc
+
+  // Global subagents summary
+  assert.equal(tree.subagents.sessions, 3)
+  assert.equal(tree.subagents.steps, 3)
+  assert.ok(Math.abs(tree.subagents.cost - 1.0) < 1e-9)
+  assert.equal(tree.subagents.costShare, 23.3) // 1.0 / 4.3 = 23.255% -> 23.3%
+  assert.equal(tree.subagents.byAgent[0].agent, 'research')
+  assert.equal(tree.subagents.byAgent[0].sessions, 2)
+
+  // sessionOptions exposes 8-char parentId and parent childCount
+  const pOpt = tree.sessionOptions.find(o => o.id === '11111111')
+  const c1Opt = tree.sessionOptions.find(o => o.id === '22222222')
+  assert.equal(pOpt.childCount, 3)
+  assert.equal(c1Opt.parentId, '11111111')
+
+  // 2. Focusing parent session includes entire family (parent + children + grandchild)
+  const focusParent = usage({ days: 1, view: 'tree', session: '11111111' }, { hasSource: true, partial: false, rows, names })
+  assert.equal(focusParent.sessionCount, 1)
+  assert.equal(focusParent.subagentCount, 3)
+  assert.equal(focusParent.matches, 5)
+  assert.ok(Math.abs(focusParent.cost - 2.5) < 1e-9)
+
+  // 3. Focusing a single leaf subagent isolates ONLY that subagent
+  const focusLeaf = usage({ days: 1, view: 'tree', session: '22222222' }, { hasSource: true, partial: false, rows, names })
+  assert.equal(focusLeaf.sessionCount, 1)
+  assert.equal(focusLeaf.subagentCount, 0)
+  assert.equal(focusLeaf.matches, 1)
+  assert.ok(Math.abs(focusLeaf.cost - 0.3) < 1e-9)
+
+  // 4. Model filter where parent has 0 matching calls: subagents stay top-level (with g1 nested under c2!)
+  const flashOnly = usage({ days: 1, view: 'tree', model: 'Gemini 3 Flash' }, { hasSource: true, partial: false, rows, names })
+  assert.equal(flashOnly.sessionCount, 2) // c1 standalone + c2 (with grandchild g1 nested under c2)
+  assert.equal(flashOnly.subagentCount, 1)
+  const c2Node = flashOnly.sessions.find(s => s.id === '33333333')
+  assert.equal(c2Node.subagentCount, 1)
+  assert.equal(c2Node.subagents[0].id, '44444444')
+
+  // 5. Lazy on-demand expand works for nested subagent turns when pageSteps > 120
+  const bigRows = [
+    ...Array.from({ length: 121 }, (_, i) => ({
+      session: pId, turn: 1, step: i + 1, at: now - 100_000 + i * 100, model: 'Claude Opus 4.6',
+      input: 100, cache: 900, output: 50, cost: 0.01, source: 'ledger'
+    })),
+    {
+      session: c1Id, turn: 0, step: 1, at: now - 1000, model: 'Gemini 3 Flash',
+      input: 200, cache: 800, output: 50, cost: 0.02, source: 'estimate'
+    }
+  ]
+  const lazyClosed = usage({ days: 1, view: 'tree' }, { hasSource: true, partial: false, rows: bigRows, names })
+  assert.equal(lazyClosed.sessions[0].subagents[0].turns[0].steps, null)
+  const lazyOpened = usage({ days: 1, view: 'tree', expand: ['22222222:0'] }, { hasSource: true, partial: false, rows: bigRows, names })
+  assert.equal(lazyOpened.sessions[0].subagents[0].turns[0].steps.length, 1)
+
+  // 6. Corrupt parent cycle never infinite-loops
+  const cycRows = [
+    { session: cycA, turn: 1, step: 1, at: now - 2000, model: 'Gemini 3 Flash', input: 100, cache: 0, output: 50, cost: 0.01, source: 'ledger' },
+    { session: cycB, turn: 1, step: 1, at: now - 1000, model: 'Gemini 3 Flash', input: 100, cache: 0, output: 50, cost: 0.01, source: 'ledger' }
+  ]
+  const cycOut = usage({ days: 1, view: 'tree' }, { hasSource: true, partial: false, rows: cycRows, names })
+  assert.equal(cycOut.matches, 2)
+  assert.equal(cycOut.sessionCount, 2)
+  assert.equal(cycOut.subagentCount, 0)
+
+  // 7. pageLiveUsage forwards subagents family rollup cleanly
+  const live = pageLiveUsage({
+    title: 'Main Feature', busy: false, started: now, capacity: null,
+    subagents: { count: 2, running: 1, steps: 18, cost: 0.5, priced: 18, estimated: 18, agents: [{ agent: 'browser', count: 2, steps: 18, cost: 0.5 }] },
+    entries: [{ at: now, step: 2, turn: 2, input: 500, cache: 9500, output: 200, cost: 0.5 }]
+  })
+  assert.equal(live.subagents.count, 2)
+  assert.equal(live.subagents.running, 1)
+  assert.equal(live.subagents.cost, 0.5)
+})
+
+test('scan accepts a Set of session IDs matching the union of single-session scans', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agy-scan-set-'))
+  try {
+    const brainDir = join(dir, 'brain')
+    const s1 = 'aaaaaaaa-1111-4111-8111-111111111111'
+    const s2 = 'bbbbbbbb-2222-4222-8222-222222222222'
+    const s3 = 'cccccccc-3333-4333-8333-333333333333'
+    for (const [sid, ts] of [[s1, '2026-12-15T10:00:00Z'], [s2, '2026-12-15T10:01:00Z'], [s3, '2026-12-15T10:02:00Z']]) {
+      const logDir = join(brainDir, sid, '.system_generated', 'logs')
+      mkdirSync(logDir, { recursive: true })
+      writeFileSync(join(logDir, 'transcript.jsonl'),
+        JSON.stringify({ type: 'PLANNER_RESPONSE', step_index: 1, created_at: ts, model: 'gemini-3-flash', input_tokens: 1000, cache_read_tokens: 2000, output_tokens: 100 }) + '\n'
+      )
+    }
+    const cache = new Map()
+    const multi = scan(0, new Set([s1, s2]), { ledgerPath: join(dir, 'none.json'), brainDir, fileCache: cache })
+    assert.deepEqual(multi.rows.map(r => r.session), [s1, s2])
+    const emptyRes = scan(0, new Set(), { ledgerPath: join(dir, 'none.json'), brainDir, fileCache: cache })
+    assert.deepEqual(emptyRes.rows, [])
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

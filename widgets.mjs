@@ -59,6 +59,12 @@ export function installMeter() {
       li span { flex:1; color:var(--ink) }
       b { min-width:44px; text-align:right; font-weight:540; color:var(--ink) }
       footer { margin-top:10px; border-top:1px solid var(--line); padding-top:10px }
+      footer .foot-l { display:inline-flex; align-items:center; gap:6px }
+      footer .compact-tip {
+        font-size:10px; font-weight:600; padding:1px 6px; border-radius:999px;
+        color:var(--tint); background:color-mix(in srgb,var(--tint) 13%,transparent);
+        border:1px solid color-mix(in srgb,var(--tint) 26%,transparent)
+      }
       footer span:last-child { color:var(--ink); font-weight:550 }
       @media (prefers-reduced-motion:reduce) { #arc,.bar i,section:popover-open { animation:none; transition:none } }
     </style>
@@ -299,6 +305,48 @@ export function installMeter() {
         }
         @keyframes glide { from { transform:translateX(-110%) } to { transform:translateX(290%) } }
 
+        /* Micro Aurora Sparkline & Context Pace Strip */
+        .hero-spark {
+          display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:9px;
+          padding:5.5px 9px; border-radius:9px;
+          background:rgba(15,23,42,.52); border:1px solid rgba(148,163,184,.15)
+        }
+        .spark-tabs { display:inline-flex; gap:2px; padding:2px; border-radius:6px; background:rgba(15,23,42,.68); border:1px solid rgba(148,163,184,.16) }
+        .spark-tab {
+          height:18px; padding:0 6px; border-radius:4.5px; font-size:10px; font-weight:560; color:var(--hud-sub);
+          transition:background .14s ease,color .14s ease
+        }
+        .spark-tab[aria-pressed=true] { background:rgba(56,189,248,.22); color:#7dd3fc }
+        .spark-tab[data-mode=hit][aria-pressed=true] { background:rgba(52,211,153,.22); color:#6ee7b7 }
+        .spark-svg { display:block; width:100%; height:24px; overflow:visible }
+        .spark-stat { display:flex; flex-direction:column; align-items:flex-end; line-height:1.2; font-size:10px; color:var(--hud-sub); white-space:nowrap }
+        .spark-stat b { font-size:11px; font-weight:620; color:var(--hud-cyan) }
+        .spark-stat.is-hit b { color:var(--hud-mint) }
+        .hero-pace {
+          display:flex; align-items:center; justify-content:space-between; gap:8px;
+          padding:4px 9px; border-radius:8px; font-size:10.5px; color:#cbd5e1;
+          background:rgba(56,189,248,.10); border:1px solid rgba(56,189,248,.24)
+        }
+        .hero-pace b { font-weight:620; color:#7dd3fc }
+        .hero-pace.is-warn { background:rgba(251,191,36,.11); border-color:rgba(251,191,36,.32); color:#fde68a }
+        .hero-pace.is-warn b { color:#fbbf24 }
+        .hero-pace.is-hot { background:rgba(251,113,133,.13); border-color:rgba(251,113,133,.36); color:#fecdd3 }
+        .hero-pace.is-hot b { color:#fb7185 }
+        .pace-hint { font-size:10px; font-weight:600; padding:0.5px 6px; border-radius:999px; background:rgba(255,255,255,.10) }
+        .hero-family {
+          display:flex; align-items:center; justify-content:space-between; gap:8px;
+          padding:4.5px 9px; border-radius:8px; font-size:10.5px; color:#ddd6fe;
+          background:linear-gradient(90deg,rgba(139,92,246,.14),rgba(56,189,248,.09));
+          border:1px solid rgba(167,139,250,.28)
+        }
+        .hero-family .fam-left { display:inline-flex; align-items:center; gap:5px; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+        .hero-family .fam-dot { width:5.5px; height:5.5px; border-radius:50%; background:#a78bfa; flex:none }
+        .hero-family.is-running .fam-dot { background:#34d399; box-shadow:0 0 6px #34d399; animation:dotPulse 1.3s ease-in-out infinite }
+        .hero-family .fam-role { color:var(--hud-sub); font-size:10px; overflow:hidden; text-overflow:ellipsis }
+        .hero-family .fam-right { display:inline-flex; align-items:baseline; gap:5px; white-space:nowrap; flex:none }
+        .hero-family .fam-add { color:#c4b5fd; font-weight:580 }
+        .hero-family .fam-tot { color:var(--hud-amber); font-weight:640 }
+
         /* Compact Colorful Activity Stream */
         #list { flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; scrollbar-color:rgba(148,163,184,.34) transparent; padding:3px 0 }
         details { position:relative; transition:background .14s ease }
@@ -425,7 +473,7 @@ export function installMeter() {
     const trigger = get('#live')
     const calls = get('#calls')
     const list = get('#list')
-    let page = 0, renderedPage = 0, key, lastStep, openStep = null, tick
+    let page = 0, renderedPage = 0, key, lastStep, openStep = null, tick, sparkMode = 'ttft', lastData = null, lastLang = 'zh'
     function position() {
       const r = trigger.getBoundingClientRect()
       calls.style.top = (r.bottom + 8) + 'px'
@@ -466,8 +514,10 @@ export function installMeter() {
         else return
       }
       if (page !== data.page) return
-      const stamp = lang + JSON.stringify(data)
+      const stamp = lang + '|' + sparkMode + '|' + JSON.stringify(data)
       if (key === stamp) return
+      lastData = data
+      lastLang = lang
       const newPage = renderedPage !== page
       renderedPage = page
       key = stamp
@@ -571,6 +621,134 @@ export function installMeter() {
 
         const bar = add(hero,'div','','hero-bar')
         if (hitN != null && hitN > 0) add(bar,'i','').style.width = hitN.toFixed(2) + '%'
+
+        // Micro Aurora Sparkline (last <=14 steps)
+        const sparkPts = Array.isArray(data.spark) ? data.spark : []
+        const ttftPts = sparkPts.filter(p => p.ttft != null)
+        const hitPts = sparkPts.filter(p => p.hit != null)
+        if (ttftPts.length >= 2 || hitPts.length >= 2) {
+          const activeMode = sparkMode === 'ttft' ? (ttftPts.length >= 2 ? 'ttft' : 'hit') : (hitPts.length >= 2 ? 'hit' : 'ttft')
+          const series = activeMode === 'ttft' ? ttftPts.map(p => ({ step: p.step, v: p.ttft })) : hitPts.map(p => ({ step: p.step, v: p.hit }))
+          const spBox = add(hero,'div','','hero-spark')
+          const tabs = add(spBox,'div','','spark-tabs')
+          for (const [m, label, enabled] of [['ttft', first, ttftPts.length >= 2], ['hit', hit, hitPts.length >= 2]]) {
+            const b = add(tabs,'button',label,'spark-tab')
+            b.type = 'button'
+            b.dataset.mode = m
+            b.disabled = !enabled
+            b.setAttribute('aria-pressed', activeMode === m)
+            b.onclick = event => {
+              event.stopPropagation()
+              if (sparkMode === m) return
+              sparkMode = m
+              key = undefined
+              if (lastData) update(lastData, lastLang)
+            }
+          }
+          const NS = 'http://www.w3.org/2000/svg'
+          const mk = (tag, attrs) => {
+            const el = document.createElementNS(NS, tag)
+            for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v))
+            return el
+          }
+          const W = 180, H = 24, pX = 4, pY = 3
+          const svg = mk('svg', { class: 'spark-svg', viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' })
+          const gid = activeMode === 'ttft' ? 'spTtft' : 'spHit'
+          const defs = mk('defs', {})
+          const lg = mk('linearGradient', { id: gid + 'Line', x1: '0', y1: '0', x2: '1', y2: '0' })
+          const stops = activeMode === 'ttft'
+            ? [['0%','#38bdf8'],['55%','#c084fc'],['100%','#f472b6']]
+            : [['0%','#34d399'],['60%','#38bdf8'],['100%','#a78bfa']]
+          for (const [off, col] of stops) lg.append(mk('stop', { offset: off, 'stop-color': col }))
+          const ag = mk('linearGradient', { id: gid + 'Area', x1: '0', y1: '0', x2: '0', y2: '1' })
+          ag.append(
+            mk('stop', { offset: '0%', 'stop-color': activeMode === 'ttft' ? '#38bdf8' : '#34d399', 'stop-opacity': '0.32' }),
+            mk('stop', { offset: '100%', 'stop-color': activeMode === 'ttft' ? '#c084fc' : '#38bdf8', 'stop-opacity': '0' })
+          )
+          defs.append(lg, ag)
+          svg.append(defs)
+
+          const vals = series.map(s => s.v)
+          const minV = activeMode === 'hit' ? 0 : Math.min(...vals) * 0.85
+          const maxV = activeMode === 'hit' ? 100 : Math.max(minV + 0.05, Math.max(...vals))
+          const span = Math.max(1e-6, maxV - minV)
+          const coords = series.map((s, idx) => ({
+            x: pX + (W - pX * 2) * (idx / Math.max(1, series.length - 1)),
+            y: pY + (H - pY * 2) * (1 - (s.v - minV) / span)
+          }))
+          const lineD = coords.map((pt, idx) => (idx === 0 ? 'M' : 'L') + pt.x.toFixed(1) + ',' + pt.y.toFixed(1)).join(' ')
+          const areaD = lineD + ` L${coords[coords.length - 1].x.toFixed(1)},${H} L${coords[0].x.toFixed(1)},${H} Z`
+          svg.append(
+            mk('path', { d: areaD, fill: `url(#${gid}Area)` }),
+            mk('path', { d: lineD, fill: 'none', stroke: `url(#${gid}Line)`, 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+            mk('circle', { cx: coords[coords.length - 1].x.toFixed(1), cy: coords[coords.length - 1].y.toFixed(1), r: '2.7', fill: activeMode === 'ttft' ? '#f472b6' : '#34d399', stroke: '#0f172a', 'stroke-width': '1.1' })
+          )
+          spBox.append(svg)
+
+          const avg = vals.reduce((a, b) => a + b, 0) / vals.length
+          const lastVal = vals[vals.length - 1]
+          const stat = add(spBox,'div','','spark-stat' + (activeMode === 'hit' ? ' is-hit' : ''))
+          add(stat,'b',activeMode === 'ttft' ? seconds(lastVal) : lastVal.toFixed(0) + '%')
+          add(stat,'span',(zh ? '均 ' : 'avg ') + (activeMode === 'ttft' ? seconds(avg) : avg.toFixed(0) + '%'))
+          spBox.title = (zh ? `近 ${series.length} 步` : `Last ${series.length} steps`) + ' · ' + (activeMode === 'ttft' ? first : hit)
+        }
+
+        // Subagent Family Bill Attribution Strip (shown when parent has active subagents)
+        const subFam = data.subagents
+        if (subFam && (subFam.steps > 0 || subFam.running > 0)) {
+          const famEl = add(hero,'div','','hero-family' + (subFam.running > 0 ? ' is-running' : ''))
+          const fl = add(famEl,'span','','fam-left')
+          add(fl,'i','','fam-dot')
+          const cnt = Math.max(subFam.count || 0, subFam.running || 0)
+          add(fl,'b',txt('子智能体 ×' + cnt, 'Subagents ×' + cnt))
+          const roleText = (subFam.agents || []).slice(0, 2).map(a => a.agent).filter(Boolean).join('·')
+          const detailBits = []
+          if (roleText) detailBits.push(roleText)
+          if (subFam.running > 0) detailBits.push(txt(subFam.running + ' 运行中', subFam.running + ' running'))
+          else if (subFam.steps > 0) detailBits.push(unitTxt(subFam.steps, '步', 'steps', 'step'))
+          if (detailBits.length) add(fl,'span',detailBits.join(' · '),'fam-role')
+
+          const fr = add(famEl,'span','','fam-right')
+          if (subFam.cost != null) {
+            const subCostStr = (subFam.estimated ? '~' : '') + moneyVal(subFam.cost, subFam.cost >= 1 ? 2 : 4)
+            add(fr,'span','+' + subCostStr,'fam-add')
+            if (sum.priced) {
+              const famTotal = sum.cost + subFam.cost
+              fr.append(document.createTextNode(' · '))
+              add(fr,'span',txt('家族 ','Family ') + ((sum.estimated || subFam.estimated) ? '~' : '') + moneyVal(famTotal, famTotal >= 1 ? 2 : 4),'fam-tot')
+              const share = famTotal > 0 ? ' (' + (subFam.cost * 100 / famTotal).toFixed(1) + '%)' : ''
+              famEl.title = txt('主会话 ','Parent ') + moneyVal(sum.cost, 4) + ' + ' + txt('子智能体 ','Subagents ') + moneyVal(subFam.cost, 4) + share + ' = ' + moneyVal(famTotal, 4) + ' · ' + unitTxt(subFam.steps, '步', 'steps', 'step')
+            } else {
+              famEl.title = txt('子智能体 ','Subagents ') + moneyVal(subFam.cost, 4) + ' · ' + unitTxt(subFam.steps, '步', 'steps', 'step')
+            }
+          } else {
+            const subTok = (subFam.input || 0) + (subFam.cache || 0) + (subFam.output || 0)
+            if (subTok > 0) add(fr,'span','+' + fmtTok(subTok) + ' tok','fam-add')
+            famEl.title = txt('子智能体 ','Subagents ') + unitTxt(subFam.steps, '步', 'steps', 'step')
+          }
+        }
+
+        // Context Window Pace Banner (shown when context pressure is notable)
+        const cap = data.capacity
+        if (cap && cap.limit > 0) {
+          const capRatio = cap.used / cap.limit
+          const turnsLeft = cap.pace?.turnsLeft
+          if (capRatio >= 0.65 || (turnsLeft != null && turnsLeft <= 8)) {
+            const hot = capRatio >= 0.90 || (turnsLeft != null && turnsLeft <= 2)
+            const warn = !hot && (capRatio >= 0.80 || (turnsLeft != null && turnsLeft <= 5))
+            const paceEl = add(hero,'div','','hero-pace' + (hot ? ' is-hot' : warn ? ' is-warn' : ''))
+            const left = add(paceEl,'span','')
+            left.append(document.createTextNode(txt('上下文 ','Context ')))
+            add(left,'b',Math.round(capRatio * 100) + '%')
+            if (turnsLeft != null) {
+              left.append(document.createTextNode(zh ? ' · 约剩 ' : ' · ~'))
+              add(left,'b',turnsLeft > 99 ? '99+' : String(turnsLeft))
+              left.append(document.createTextNode(zh ? ' 轮' : (turnsLeft === 1 ? ' turn' : ' turns')))
+            }
+            if (hot || warn) add(paceEl,'span',txt('建议 /compact','Try /compact'),'pace-hint')
+            else add(paceEl,'span',fmtTok(Math.max(0, cap.limit - cap.used)) + ' ' + txt('可用','free'))
+          }
+        }
       }
 
       const scroll = list.scrollTop
@@ -763,9 +941,22 @@ export function installMeter() {
       segment.style.width = group.tokens * 100 / limit + '%'
     }
     const free = Math.max(0, limit - used)
-    select('footer span').textContent = zh ? '剩余容量' : 'Free capacity'
-    select('footer span:last-child').textContent = fmtTok(free) + ' Tokens'
-    select('footer span:last-child').title = fmt(free) + ' Tokens'
+    const pace = data.pace
+    const footLeft = select('footer span')
+    footLeft.className = 'foot-l'
+    footLeft.replaceChildren(document.createTextNode(zh ? '剩余容量' : 'Free capacity'))
+    if (ratio >= .8 || (pace && pace.turnsLeft <= 3)) {
+      const tip = document.createElement('span')
+      tip.className = 'compact-tip'
+      tip.textContent = zh ? '建议 /compact' : 'Try /compact'
+      footLeft.append(tip)
+    }
+    const footRight = select('footer span:last-child')
+    const turnText = pace && pace.turnsLeft <= 99
+      ? (zh ? ' · 约 ' + pace.turnsLeft + ' 轮' : ' · ~' + pace.turnsLeft + (pace.turnsLeft === 1 ? ' turn' : ' turns'))
+      : ''
+    footRight.textContent = fmtTok(free) + ' Tokens' + turnText
+    footRight.title = fmt(free) + ' Tokens' + (pace ? (zh ? ' · 每轮约增 ' : ' · ~') + fmtTok(pace.growthPerTurn) + (zh ? ' Tokens' : '/turn') : '')
   }
   window.zhiyunMeter = {
     state: () => [session(),activity.page], update, clear,

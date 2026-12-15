@@ -298,7 +298,7 @@ function configure({ action, value, background, opacity, image }, paths = defaul
 const appOnly = { ui: { visibility: ['app'] } }
 const readOnly = { readOnlyHint: true }
 const filters = {
-  scope: ['', 'mcp', 'errors', 'writes'],
+  scope: ['', 'mcp', 'errors', 'writes', 'cache_breaks'],
   sort: ['latest', 'oldest', 'cost', 'duration'],
   view: ['flat', 'tree']
 }
@@ -352,7 +352,7 @@ async function callTool(tool, args) {
   }
   if (tool === 'open_usage') {
     const en = preferences().lang === 'en'
-    const { input, cache, thinking, thinkingCount, response, count, provisional, partial, hasSource, cost, priced, estimated, stats } = await usageAsync()
+    const { input, cache, thinking, thinkingCount, response, count, provisional, partial, hasSource, cost, priced, estimated, stats, insights, subagents } = await usageAsync()
     const inputAll = input + cache
     const ratio = inputAll ? (100 * cache / inputAll).toFixed(2) + '%' : '—'
     const trio = [fmtTok(inputAll), thinkingCount ? fmtTok(thinking) : '—', fmtTok(response)].join(' / ')
@@ -362,7 +362,13 @@ async function callTool(tool, args) {
         ? `Today: ${count} calls, Input/Thinking/Output ${trio} (cache hit ${ratio}).`
         : 'No local Antigravity usage records found yet.'
       if (priced) text += ` Reference cost $${cost.toFixed(4)} (${priced}/${count} priced, ${estimated} estimated).`
+      if (subagents?.sessions) {
+        const subCost = subagents.cost != null ? `, $${subagents.cost.toFixed(4)}` + (subagents.costShare != null ? ` (${subagents.costShare.toFixed(1)}%)` : '') : ''
+        text += ` Includes ${subagents.sessions} subagent(s) (${subagents.steps} steps${subCost}).`
+      }
       if (stats.logged) text += ` ${stats.logged} logged calls invoked ${stats.tools} tools (${stats.mcp} MCP) across ${stats.files} files.`
+      if (insights?.cacheBreaks) text += ` Detected ${insights.cacheBreaks} cache breakpoint(s) (${fmtTok(insights.cacheBreakUncached)} uncached).`
+      if (stats.errors) text += ` ${stats.errors} tool error(s) across ${insights.errorSteps} step(s).`
       if (provisional) text += ` ${provisional} entries use ledger timestamps.`
       if (partial) text += ' Some records were temporarily unreadable.'
     } else {
@@ -370,13 +376,19 @@ async function callTool(tool, args) {
         ? '今日 ' + count + ' 次调用，输入/思考/输出 ' + trio + '（缓存命中率 ' + ratio + '）。'
         : '尚未发现本机的 Antigravity 用量记录。'
       if (priced) text += '参考费用 $' + cost.toFixed(4) + '，已计价 ' + priced + '/' + count + ' 次，其中估算 ' + estimated + ' 次。'
+      if (subagents?.sessions) {
+        const subCost = subagents.cost != null ? '，参考费用 $' + subagents.cost.toFixed(4) + (subagents.costShare != null ? '（占 ' + subagents.costShare.toFixed(1) + '%）' : '') : ''
+        text += '其中含 ' + subagents.sessions + ' 个子智能体（' + subagents.steps + ' 步' + subCost + '）。'
+      }
       if (stats.logged) text += stats.logged + ' 次有日志的调用共使用工具 ' + stats.tools + ' 次，含 MCP ' + stats.mcp + ' 次，涉及 ' + stats.files + ' 个文件。'
+      if (insights?.cacheBreaks) text += '检测到 ' + insights.cacheBreaks + ' 处缓存断点（未缓存 ' + fmtTok(insights.cacheBreakUncached) + '）。'
+      if (stats.errors) text += '共 ' + stats.errors + ' 次工具失败（分布在 ' + insights.errorSteps + ' 步）。'
       if (provisional) text += provisional + ' 条按账本写入时间统计。'
       if (partial) text += '部分数据暂时无法读取。'
     }
     return result(text, { input: inputAll, uncachedInput: input, cacheRead: cache,
       thinking: thinkingCount ? thinking : null, output: response, count, provisional, partial, hasSource,
-      referenceUSD: priced ? cost : null, priced, estimated, stats })
+      referenceUSD: priced ? cost : null, priced, estimated, stats, insights, subagents })
   }
   if (tool === 'read_usage') {
     const { days = 1, page = 0, model = '', session = '', expand } = args
