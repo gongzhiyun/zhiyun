@@ -22,6 +22,7 @@ export function installMeter() {
       svg { transform:rotate(-90deg); fill:none; stroke:var(--tint); stroke-width:2.5 }
       #track { opacity:.32 }
       #arc { transition:stroke-dasharray .4s cubic-bezier(.22,1,.36,1); stroke-linecap:round }
+      #segs circle { stroke-linecap:butt; transition:stroke-dasharray .4s cubic-bezier(.22,1,.36,1),stroke-dashoffset .4s cubic-bezier(.22,1,.36,1) }
       section {
         --ink:var(--zy-ink,var(--foreground,CanvasText));
         --soft:color-mix(in srgb,var(--ink) 68%,transparent);
@@ -63,11 +64,12 @@ export function installMeter() {
       footer .compact-tip { font-size:11px; font-weight:600; white-space:nowrap; color:var(--tint) }
       footer .compact-tip::before { content:"·"; margin-right:6px; color:var(--soft); font-weight:400 }
       footer > .foot-r { color:var(--ink); font-weight:550; white-space:nowrap; margin-left:auto }
-      @media (prefers-reduced-motion:reduce) { #arc,.bar i,section:popover-open { animation:none; transition:none } }
+      @media (prefers-reduced-motion:reduce) { #arc,#segs circle,.bar i,section:popover-open { animation:none; transition:none } }
     </style>
     <button type="button" aria-expanded="false" aria-controls="usage">
       <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
         <circle id="track" cx="10" cy="10" r="7.4"></circle>
+        <g id="segs"></g>
         <circle cx="10" cy="10" r="7.4" id="arc" pathLength="100" stroke-dasharray="0 100"></circle>
       </svg>
     </button>
@@ -368,12 +370,23 @@ export function installMeter() {
         summary>span:first-child { display:flex; align-items:center; gap:4px; text-align:left; min-width:0; overflow:hidden }
         summary svg { width:11px; height:11px; stroke:var(--hud-sub); transform:rotate(-90deg); opacity:.8 }
         details[open] summary svg { transform:none; stroke:var(--hud-in); opacity:1 }
-        .turn-pill {
-          flex:none; font-size:10px; font-weight:600; padding:0.5px 5.5px; border-radius:5px;
-          color:var(--hud-in); background:color-mix(in srgb,var(--hud-in) 12%,transparent);
-          border:1px solid color-mix(in srgb,var(--hud-in) 28%,transparent)
+        .turn-head {
+          position:relative; display:flex; align-items:center; gap:6px; padding:7px 14px 1px 4px;
+          font-size:10.5px; font-weight:600; letter-spacing:.03em; color:var(--hud-in)
         }
-        .turn-pill.is-aux { color:var(--hud-aux); background:color-mix(in srgb,var(--hud-aux) 12%,transparent); border-color:color-mix(in srgb,var(--hud-aux) 26%,transparent) }
+        .turn-head:first-child { padding-top:4px }
+        .turn-head.is-aux { color:var(--hud-aux) }
+        .turn-head i {
+          position:relative; z-index:1; flex:none; box-sizing:border-box; width:7px; height:7px; border-radius:50%;
+          border:1.5px solid currentColor; background:#111a20
+        }
+        .turn-head em { font-size:10px; font-weight:450; letter-spacing:0; color:var(--hud-sub) }
+        /* One quiet thread ties the steps of a turn together. */
+        .turn-head::after,details::after {
+          content:""; position:absolute; left:7px; top:0; bottom:0; width:1px; pointer-events:none;
+          background:color-mix(in srgb,var(--hud-in) 20%,transparent)
+        }
+        .turn-head::after { top:50% }
         .step-num { font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:10.5px; color:var(--hud-sub); flex:none }
         .ts-txt { font-size:11.5px; color:var(--hud-ink); white-space:nowrap }
         .approx { color:var(--hud-sub); font-size:10px; margin-left:1px }
@@ -769,7 +782,19 @@ export function installMeter() {
       const scroll = list.scrollTop
       list.replaceChildren()
       let prevTurn = null
+      const turnKey = record => Number.isInteger(record.turn) && record.turn >= 0 ? String(record.turn) : 'none'
+      const turnSteps = new Map()
+      for (const record of data.entries) turnSteps.set(turnKey(record), (turnSteps.get(turnKey(record)) || 0) + 1)
       for (const record of data.entries) {
+        const turnId = turnKey(record)
+        if (turnId !== prevTurn) {
+          prevTurn = turnId
+          const isNum = Number.isInteger(record.turn) && record.turn > 0
+          const head = add(list,'div','','turn-head' + (isNum ? '' : ' is-aux'))
+          add(head,'i','')
+          add(head,'span',isNum ? (zh ? '第 ' + record.turn + ' 轮' : 'Turn ' + record.turn) : record.turn === 0 ? txt('初始','Init') : txt('其他','Other'))
+          add(head,'em',unitTxt(turnSteps.get(turnId),'步','steps','step'))
+        }
         const line = add(list,'details','')
         if (stepped && page === 0 && record === data.entries[0]) line.classList.add('is-fresh')
         const label = add(line,'summary','')
@@ -777,13 +802,6 @@ export function installMeter() {
         const left = add(label,'span','')
         left.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>'
 
-        const turnId = Number.isInteger(record.turn) && record.turn >= 0 ? String(record.turn) : 'none'
-        if (turnId !== prevTurn) {
-          prevTurn = turnId
-          const isNum = Number.isInteger(record.turn) && record.turn > 0
-          const tText = isNum ? (zh ? '轮' + record.turn : 'T' + record.turn) : (record.turn === 0 ? txt('初始','Init') : '—')
-          add(left,'span',tText,'turn-pill' + (isNum ? '' : ' is-aux'))
-        }
         add(left,'span','#' + record.step,'step-num')
         const ts = add(left,'time',date.toLocaleTimeString('en-GB'),'ts-txt')
         if (record.provisional) add(ts,'span','≈','approx')
@@ -929,7 +947,26 @@ export function installMeter() {
     const title = zh ? '上下文容量' : 'Context window'
     host.style.setProperty('--tint', ratio >= .95 ? '#c4473a' : ratio >= .8 ? '#c98a2b' : 'var(--zy-accent, var(--primary, #2e8b7a))')
     button.setAttribute('aria-label', (zh ? '知韫 · ' : 'Zhiyun · ') + title + ' ' + pct(ratio))
-    select('#arc').setAttribute('stroke-dasharray', Math.min(100, ratio * 100) + ' 100')
+    const colors = ['#2f8a78','#4c7fa3','#c88d32','#7d6ea6','#c46849','#5ca39d','#968262','#869599']
+    const parts = groups.length ? groups : [{ tokens:used }]
+    // Calm: the ring mirrors the category bar. Under pressure: one warning arc.
+    const pressed = ratio >= .8
+    select('#arc').setAttribute('stroke-dasharray', (pressed ? Math.min(100, ratio * 100) : 0) + ' 100')
+    const segs = select('#segs')
+    segs.replaceChildren()
+    if (!pressed) {
+      let start = 0
+      for (const [i, group] of parts.entries()) {
+        const len = group.tokens * 100 / limit
+        if (len >= .8) {
+          const seg = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+          for (const [k, v] of [['cx',10],['cy',10],['r',7.4],['pathLength',100],['stroke-dasharray',Math.max(.4, len - (parts.length > 1 ? 1 : 0)) + ' 100'],['stroke-dashoffset',-start]]) seg.setAttribute(k, String(v))
+          seg.style.setProperty('stroke', colors[i % colors.length])
+          segs.append(seg)
+        }
+        start += len
+      }
+    }
     select('strong').textContent = title
     select('small').textContent = fmtTok(used) + ' / ' + fmtTok(limit)
     select('small').title = fmt(used) + ' / ' + fmt(limit) + ' Tokens'
@@ -937,8 +974,7 @@ export function installMeter() {
     const bar = select('.bar'), list = select('ul')
     bar.replaceChildren()
     list.replaceChildren()
-    const colors = ['#2f8a78','#4c7fa3','#c88d32','#7d6ea6','#c46849','#5ca39d','#968262','#869599']
-    for (const [i, group] of (groups.length ? groups : [{ tokens:used }]).entries()) {
+    for (const [i, group] of parts.entries()) {
       const segment = document.createElement('i')
       segment.style.setProperty('--color', colors[i % colors.length])
       bar.append(segment)

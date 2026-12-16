@@ -2089,6 +2089,7 @@ test('installMeter capacity footer keeps compact-tip distinct from remaining cap
     ['button', new StubNode('button')],
     ['section', new StubNode('section')],
     ['#arc', new StubNode('circle')],
+    ['#segs', new StubNode('g')],
     ['strong', new StubNode('strong')],
     ['small', new StubNode('small')],
     ['#pct', new StubNode('span')],
@@ -2118,6 +2119,7 @@ test('installMeter capacity footer keeps compact-tip distinct from remaining cap
       return el
     },
     createTextNode(text) { return { nodeType: 3, textContent: String(text) } },
+    createElementNS(ns, tag) { return new StubNode(tag) },
     querySelectorAll(sel) { return sel === '.surface-composer' ? [composer] : [] },
     querySelector() { return null },
     addEventListener() {}
@@ -2152,6 +2154,17 @@ test('installMeter capacity footer keeps compact-tip distinct from remaining cap
     assert.equal(footLeft.children[1].className, 'compact-tip')
     assert.equal(footLeft.children[1].textContent, '建议 /compact')
     assert.equal(footRight.textContent, '139.5k Tokens · 约 2 轮')
+    // Below 80% the ring is drawn as category segments; the single warning arc stays empty.
+    const ringArc = capRoot._map.get('#arc'), ringSegs = capRoot._map.get('#segs')
+    assert.equal(ringArc.attrs.get('stroke-dasharray'), '0 100')
+    assert.equal(ringSegs.children.length, 1)
+
+    win.zhiyunMeter.update(sid, {
+      page: 0, pages: 1, count: 2, entries: [],
+      capacity: { used: 430000, limit: 512000, groups: [{ label: ['消息', 'Messages'], tokens: 430000 }] }
+    }, 'zh')
+    assert.equal(ringSegs.children.length, 0)
+    assert.match(ringArc.attrs.get('stroke-dasharray'), /^83\.98\d* 100$/)
 
     win.zhiyunMeter.dispose()
   } finally {
@@ -2331,6 +2344,16 @@ test('installMeter live elapsed timer formats seconds, minutes, and hours cleanl
     assert.ok(warn)
     assert.equal(warn.className, 'hero-pace is-warn')
     assert.equal(findByClass(warn, 'pace-hint')?.textContent, '建议 /compact')
+
+    // Call list groups steps under one header per turn instead of a pill on the first row.
+    const callList = liveRoot._map.get('#list')
+    const rec = (step, turn) => ({ step, turn, at: fixedNow, input: 10, cache: 90, output: 5, response: 5, thinking: null, cost: null, events: [] })
+    win.zhiyunMeter.update(sid, {
+      page: 0, pages: 1, count: 3, entries: [rec(5, 10), rec(4, 10), rec(3, 9)], busy: false, capacity: null
+    }, 'zh')
+    assert.deepEqual(callList.children.map(n => n.className || n.tag), ['turn-head', 'details', 'details', 'turn-head', 'details'])
+    assert.deepEqual(callList.children[0].children.map(n => n.textContent), ['', '第 10 轮', '2 步'])
+    assert.equal(findByClass(callList, 'turn-pill'), null)
   } finally {
     win.zhiyunMeter?.dispose()
     Date.now = saved.now
