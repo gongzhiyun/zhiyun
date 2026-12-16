@@ -30,12 +30,16 @@ const resource = { uri: 'ui://zhiyun/usage.html', name, mimeType: 'text/html;pro
 const themes = {
   jade:  { background: '#f0f4f2', foregroundOverride: '#162725', primary: '#1c6459', primaryForegroundOverride: '#f5fcfb', codeForegroundOverride: '#19584f' },
   amber: { background: '#f8f3ea', foregroundOverride: '#2c2017', primary: '#945618', primaryForegroundOverride: '#fffcf7', codeForegroundOverride: '#7b4816' },
-  ink:   { background: '#101b24', foregroundOverride: '#edf2f6', primary: '#8bd0cf', primaryForegroundOverride: '#0d2124', codeForegroundOverride: '#bedfe0' }
+  ink:   { background: '#101b24', foregroundOverride: '#edf2f6', primary: '#8bd0cf', primaryForegroundOverride: '#0d2124', codeForegroundOverride: '#bedfe0' },
+  snow:  { background: '#eef1f4', foregroundOverride: '#1a2430', primary: '#34557a', primaryForegroundOverride: '#f6f9fc', codeForegroundOverride: '#2c4a6b' },
+  apricot: { background: '#f7f1ef', foregroundOverride: '#2b1e1f', primary: '#9a3f4a', primaryForegroundOverride: '#fff8f7', codeForegroundOverride: '#843540' }
 }
 const accents = {
   jade:  { gold: '#826938', celadon: '#7eb2a6', surface: '#fafcfb', sidebar: '#e7efec', spec: 'rgba(255,255,255,.78)', glow: 'rgba(18,40,37,.09)' },
   amber: { gold: '#bd8028', celadon: '#6b8779', surface: '#fffdf8', sidebar: '#f2eadc', spec: 'rgba(255,252,245,.80)', glow: 'rgba(44,32,23,.10)' },
-  ink:   { gold: '#ebb566', celadon: '#5ea8b5', surface: '#162430', sidebar: '#101c28', spec: 'rgba(220,238,246,.085)', glow: 'rgba(4,10,16,.48)' }
+  ink:   { gold: '#ebb566', celadon: '#5ea8b5', surface: '#162430', sidebar: '#101c28', spec: 'rgba(220,238,246,.085)', glow: 'rgba(4,10,16,.48)' },
+  snow:  { gold: '#8f4a3c', celadon: '#8aa6bd', surface: '#fbfcfd', sidebar: '#e6ebf0', spec: 'rgba(255,255,255,.80)', glow: 'rgba(22,34,48,.09)' },
+  apricot: { gold: '#a8743a', celadon: '#7f9a7c', surface: '#fffcfb', sidebar: '#f1e7e4', spec: 'rgba(255,252,251,.80)', glow: 'rgba(43,30,31,.10)' }
 }
 
 const asset = path => readFileSync(new URL('assets/' + path, import.meta.url), 'base64')
@@ -548,7 +552,7 @@ async function callTool(tool, args) {
 
 function html() {
   return readFileSync(new URL('dashboard.html', import.meta.url), 'utf8')
-    .replace(/assets\/(jade|amber|ink)\.webp/g, (_, theme) => wallpaper({ theme }))
+    .replace(new RegExp('assets/(' + Object.keys(themes).join('|') + ')\\.webp', 'g'), (_, theme) => wallpaper({ theme }))
 }
 
 function secretEqual(a, b) {

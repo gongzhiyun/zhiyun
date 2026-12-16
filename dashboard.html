@@ -48,6 +48,32 @@
   --seal-rim-1:rgba(241,203,128,.65); --seal-rim-2:rgba(150,104,58,.42);
   --seal-w1:#fff5d6; --seal-w2:#f7d47c; --seal-w3:#dea043; --seal-w4:#b7875c;
 }
+:root[data-skin="snow"] {
+  /* 雪霁 · Snow-cleared lake, plum-blossom red & indigo-ink 黛蓝 */
+  --bg:#eef1f4; --card:#fbfcfd; --tray:#e3e8ee; --thead:#edf1f5; --folio:#f3f6f9;
+  --ink:#1a2430; --muted:#435163; --sub:#5a6878;
+  --accent:#34557a; --on-accent:#f6f9fc; --graph:#4b739c; --celadon:#8aa6bd;
+  --gold:#8f4a3c; --cost:#34557a; --miss:#8a5a2b; --out:#5a6b85;
+  --error:#a83c32; --sky:#d9e1ea;
+  --shadow:0 24px 68px rgba(22,34,48,.14),0 3px 12px rgba(22,34,48,.06);
+  --card-shadow:0 1px 2px rgba(22,34,48,.035),0 14px 36px rgba(22,34,48,.055);
+  --seal-1:#2f4d6e; --seal-2:#213a55; --seal-3:#15283d;
+  --seal-rim-1:rgba(200,218,236,.72); --seal-rim-2:rgba(90,116,146,.46);
+  --seal-w1:#fff3ce; --seal-w2:#d6e4f2; --seal-w3:#9ab6d2; --seal-w4:#7192b4;
+}
+:root[data-skin="apricot"] {
+  /* 杏雨 · Apricot blossom in spring drizzle, rouge 胭脂 & willow green */
+  --bg:#f7f1ef; --card:#fffcfb; --tray:#efe5e2; --thead:#f6eeeb; --folio:#faf5f3;
+  --ink:#2b1e1f; --muted:#5a4546; --sub:#6f5a5b;
+  --accent:#9a3f4a; --on-accent:#fff8f7; --graph:#b8606a; --celadon:#7f9a7c;
+  --gold:#a8743a; --cost:#9a3f4a; --miss:#8e5c1b; --out:#5b6f63;
+  --error:#a83232; --sky:#efdcd8;
+  --shadow:0 24px 68px rgba(43,30,31,.15),0 3px 12px rgba(43,30,31,.06);
+  --card-shadow:0 1px 2px rgba(43,30,31,.035),0 14px 36px rgba(43,30,31,.06);
+  --seal-1:#6e2f37; --seal-2:#4f1f26; --seal-3:#331418;
+  --seal-rim-1:rgba(240,196,200,.66); --seal-rim-2:rgba(150,86,94,.42);
+  --seal-w1:#fff4dc; --seal-w2:#f6d0d2; --seal-w3:#df9aa2; --seal-w4:#b9757e;
+}
 :root[data-skin="ink"] {
   /* 松烟 · Prussian indigo-slate, veiled moonlight & silk-lantern gold */
   color-scheme:dark;
@@ -352,7 +378,7 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 .pv-sw-gold { background:var(--pv-gold) }
 
 /* Curated Gallery Triptych Theme Cards */
-.choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px }
+.choices { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px }
 .choice {
   border:1px solid var(--line); flex-direction:column; align-items:stretch;
   padding:0; overflow:hidden; gap:0; font-size:12.5px; border-radius:13px;
@@ -380,6 +406,10 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 .choice[data-theme-id=jade] { --c-ring:#1c6459; --c-on:#f5fcfb }
 .choice[data-theme-id=amber] { --c-ring:#945618; --c-on:#fffcf7 }
 .choice[data-theme-id=ink] { --c-ring:#246c78; --c-on:#f2fafb }
+.choice[data-theme-id=snow] { --c-ring:#34557a; --c-on:#f6f9fc }
+.choice[data-theme-id=apricot] { --c-ring:#9a3f4a; --c-on:#fff8f7 }
+:root[data-skin="ink"] .choice[data-theme-id=snow] { --c-ring:#9bb9d8; --c-on:#0f1b28 }
+:root[data-skin="ink"] .choice[data-theme-id=apricot] { --c-ring:#e39aa3; --c-on:#2a1216 }
 :root[data-skin="ink"] .choice[data-theme-id=jade] { --c-ring:#6bc4b2; --c-on:#0c211e }
 :root[data-skin="ink"] .choice[data-theme-id=amber] { --c-ring:#e6ad56; --c-on:#24160a }
 :root[data-skin="ink"] .choice[data-theme-id=ink] { --c-ring:#8bd0cf; --c-on:#0d2124 }
@@ -1381,6 +1411,7 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   #skin-name { display:none }
 }
 @media(max-width:665px) {
+  .choices { grid-template-columns:repeat(3,minmax(0,1fr)) }
   :root { --edge:14px; --pad:14px }
   .header-inner { min-height:56px; gap:8px }
   h1 { font-size:18.5px }
@@ -1435,7 +1466,7 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
 @media(max-width:365px) {
   :root { --edge:10px }
   .brand .section-title { display:none }
-  .choices { gap:6px }
+  .choices { gap:6px; grid-template-columns:repeat(3,minmax(0,1fr)) }
   .choice { font-size:11.5px }
   .choice-dots { display:none }
   .tree-row>td { font-size:11.5px }
@@ -1495,8 +1526,10 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
         <div id="skin-menu" hidden>
           <strong data-t="panelTheme"></strong>
           <button data-skin-choice="auto"><svg class="ico auto-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M12 17v4M8 21h8"/></svg><span data-t="followHost"></span><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
+          <button data-skin-choice="apricot"><img alt=""><span data-t="apricot"></span><small data-t="spring"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
           <button data-skin-choice="jade"><img alt=""><span data-t="jade"></span><small data-t="garden"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
           <button data-skin-choice="amber"><img alt=""><span data-t="amber"></span><small data-t="autumn"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
+          <button data-skin-choice="snow"><img alt=""><span data-t="snow"></span><small data-t="winter"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
           <button data-skin-choice="ink"><img alt=""><span data-t="ink"></span><small data-t="night"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
           <p id="skin-error" role="status" data-t="skinError" hidden></p>
         </div>
@@ -1561,6 +1594,14 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
         </div>
       </div>
       <div class="choices">
+        <button class="choice" data-theme-id="apricot">
+          <div class="thumb"><img alt="" src="assets/apricot.webp"></div>
+          <div class="choice-meta">
+            <div class="choice-head"><b data-t="apricot"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#sun"/></svg></div>
+            <div class="choice-foot"><span data-t="spring"></span><span class="choice-dots" aria-hidden="true"><i style="background:#f7f1ef"></i><i style="background:#9a3f4a"></i><i style="background:#a8743a"></i></span></div>
+          </div>
+          <span class="badge-check" aria-hidden="true"><svg class="ico"><use href="#check"/></svg></span>
+        </button>
         <button class="choice" data-theme-id="jade">
           <div class="thumb"><img alt="" src="assets/jade.webp"></div>
           <div class="choice-meta">
@@ -1574,6 +1615,14 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
           <div class="choice-meta">
             <div class="choice-head"><b data-t="amber"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#sun"/></svg></div>
             <div class="choice-foot"><span data-t="autumn"></span><span class="choice-dots" aria-hidden="true"><i style="background:#f8f3ea"></i><i style="background:#945618"></i><i style="background:#bd8028"></i></span></div>
+          </div>
+          <span class="badge-check" aria-hidden="true"><svg class="ico"><use href="#check"/></svg></span>
+        </button>
+        <button class="choice" data-theme-id="snow">
+          <div class="thumb"><img alt="" src="assets/snow.webp"></div>
+          <div class="choice-meta">
+            <div class="choice-head"><b data-t="snow"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#sun"/></svg></div>
+            <div class="choice-foot"><span data-t="winter"></span><span class="choice-dots" aria-hidden="true"><i style="background:#eef1f4"></i><i style="background:#34557a"></i><i style="background:#8f4a3c"></i></span></div>
           </div>
           <span class="badge-check" aria-hidden="true"><svg class="ico"><use href="#check"/></svg></span>
         </button>
@@ -1769,7 +1818,7 @@ const all = selector => document.querySelectorAll(selector)
 const words = {
   name:['知韫','Zhiyun'], subtitle:['用量监测','Usage monitor'], live:['实时更新','Live'], loading:['连接中','Connecting'],
   retry:['重新连接中','Reconnecting'], refresh:['立即刷新','Refresh now'], appearance:['Antigravity 主题与语言','Antigravity theme and language'],
-  lang:['切换到英文','Switch to 简体中文'], language:['界面语言','Language'], jade:['汝青','Celadon'], amber:['秋山','Autumn'], ink:['松烟','Pine ink'],
+  lang:['切换到英文','Switch to 简体中文'], language:['界面语言','Language'], jade:['汝青','Celadon'], amber:['秋山','Autumn'], ink:['松烟','Pine ink'], snow:['雪霁','Snow'], apricot:['杏雨','Apricot'],
   languageLinked:['已同步主窗口','Synced'],
   languageConnecting:['主窗口连接中','Connecting'],
   languageLocal:['仅面板','Panel only'],
@@ -1781,7 +1830,7 @@ const words = {
   diagUnreachable:['CDP 端口暂不可达，等待 Antigravity 就绪后自动重连。','CDP port unreachable; will reconnect automatically.'],
   diagNoWindow:['未发现可挂载的主窗口，等待窗口就绪后自动重连。','No Antigravity window found yet; retrying automatically.'],
   panelTheme:['知韫配色','Panel theme'], followHost:['跟随主窗口主题','Match app theme'], garden:['雨过天青','Morning mist'],
-  autumn:['秋山暮霭','Golden haze'], night:['松烟月色','Moonlit lake'], skinError:['配色未保存，请重试。','Could not save the theme. Try again.'],
+  autumn:['秋山暮霭','Golden haze'], night:['松烟月色','Moonlit lake'], winter:['断桥残雪','Snowy bridge'], spring:['杏花春雨','Spring drizzle'], skinError:['配色未保存，请重试。','Could not save the theme. Try again.'],
   hostTheme:['主窗口主题','App theme'], windowTitle:['Antigravity 主题','Antigravity theme'], close:['关闭','Close'],
   pvHome:['首页','Home'], pvChat:['对话','Chat'], modeLight:['浅色','Light'], modeDark:['深色','Dark'],
   previewPrompt:['有什么想问的？','Ask anything…'], background:['背景图','Wallpaper'], preset:['随主题','Theme'], choose:['自选图片','Custom'], none:['纯色','Solid'],
@@ -3703,6 +3752,18 @@ const palettes = {
     surface:'#162430', sidebar:'#101c28', sky:'#cde0ea', skyDark:'#243c52', spec:'rgba(220,238,246,.09)',
     studioLight:'#246c78', studioDark:'#8bd0cf',
     cta:'#1e5c64', ctaInk:'#eef9fa', ctaBorder:'rgba(139,208,207,.32)', dark:true, subKey:'night'
+  },
+  snow: {
+    base:'#eef1f4', ink:'#1a2430', accent:'#34557a', onAccent:'#f6f9fc', gold:'#8f4a3c',
+    surface:'#fbfcfd', sidebar:'#e6ebf0', sky:'#d9e1ea', skyDark:'#1e2f42', spec:'rgba(255,255,255,.8)',
+    studioLight:'#34557a', studioDark:'#9bb9d8',
+    cta:'#34557a', ctaInk:'#f6f9fc', ctaBorder:'transparent', dark:false, subKey:'winter'
+  },
+  apricot: {
+    base:'#f7f1ef', ink:'#2b1e1f', accent:'#9a3f4a', onAccent:'#fff8f7', gold:'#a8743a',
+    surface:'#fffcfb', sidebar:'#f1e7e4', sky:'#efdcd8', skyDark:'#3a2226', spec:'rgba(255,252,251,.82)',
+    studioLight:'#9a3f4a', studioDark:'#e39aa3',
+    cta:'#9a3f4a', ctaInk:'#fff8f7', ctaBorder:'transparent', dark:false, subKey:'spring'
   }
 }
 let draft

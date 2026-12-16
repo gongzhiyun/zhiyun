@@ -23,7 +23,7 @@
 - **Vibrant Titlebar Capsule & Live HUD**: Styled with an independent multi-tone obsidian-aurora palette; the titlebar pill distills live telemetry into a 5-color waveform, active elapsed timer (shown only while running), TTFT, and cache hit rate, opening a compact live HUD popover with session rollups, shimmer hit bar, **24px Aurora Sparkline (`TTFT / Hit` toggle)**, **live Subagent Family cost strip (with running pulse)**, **context remaining-turns pace banner (`/compact` nudge)**, and expandable step micro-details.
 - **Context Window Ring**: Sits beside the send button with 80% amber and 95% red warnings; hover or click to inspect token usage across messages, tools, MCP, skills, rules, subagents, free capacity, and **estimated remaining turns**.
 - **Song-Scroll Usage & Diagnostics Dashboard**: Unifies **balanced 4-column KPIs with yesterday deltas**, a **full-width smooth Bézier trend ribbon (hourly / 7d / 30d)**, a **3-column Cache Breakpoint Radar & Tool/MCP/File Hotspots panel**, and a **Session → Subagent / Turn → Step** tree with **Parent + Subagent Family Bill Attribution**. Filter by cache breaks, tool errors, MCP calls, or file writes, with column-aligned `Input / Think / Output` in `k` / `M` units (intentionally omitting misleading total token sums).
-- **Song-Aesthetic Theme Studio & Self-Healing Attachment**: Three curated palettes and bespoke 16:9 architectural wallpapers (**Celadon**, **Autumn**, **Pine ink**) with an interactive **Home / Chat** preview, custom local wallpaper support, adjustable veil opacity, self-healing desktop connection diagnostics, Remote SSH window sync, and one-click restore.
+- **Song-Aesthetic Theme Studio & Self-Healing Attachment**: Five curated palettes and bespoke 16:9 architectural wallpapers (**Apricot**, **Celadon**, **Autumn**, **Snow**, **Pine ink**) with an interactive **Home / Chat** preview, custom local wallpaper support, adjustable veil opacity, self-healing desktop connection diagnostics, Remote SSH window sync, and one-click restore.
 - **Native Simplified Chinese Localization**: Localizes 3,250+ Antigravity UI strings on the fly in an isolated world while strictly skipping messages, code blocks, editors, and terminal output—switchable back to pure English (`Zhiyun` branding) anytime.
 
 ---
@@ -157,7 +157,7 @@ Open **Zhiyun** from the Plugins sidebar (refreshes every 2 seconds while visibl
 
 ### App Theme Studio & Self-Healing Attachment
 Click **App theme** in the top-right toolbar:
-1. Pick **Celadon · Morning mist**, **Autumn · Golden haze**, or **Pine ink · Moonlit lake**, and switch the live miniature window between **Home** and **Chat** views.
+1. Pick **Apricot · Spring drizzle**, **Celadon · Morning mist**, **Autumn · Golden haze**, **Snow · Snowy bridge**, or **Pine ink · Moonlit lake**, and switch the live miniature window between **Home** and **Chat** views.
 2. Choose **Theme** wallpaper, **Solid**, or upload a **Custom** local JPG/PNG/WebP image (copied to `wallpaper.webp` in the plugin data directory; your original file is untouched) and tune opacity live.
 3. Click **Apply to Antigravity** to apply both native palette seeds and main-window wallpaper CSS, or **Restore original** to revert cleanly.
 4. The header badge displays live desktop connection state (**Connected / Connecting / Disconnected**) with a hover tooltip showing the active CDP port, attached window count, and self-heal / reconnect counts; Zhiyun automatically recovers if Antigravity redraws or switches debugging ports.

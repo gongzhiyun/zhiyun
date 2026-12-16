@@ -138,6 +138,11 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
     assert.equal(p.gold, accents[key].gold)
     assert.equal(p.surface, accents[key].surface)
     assert.equal(p.sidebar, accents[key].sidebar)
+    // Every theme ships a wallpaper, a gallery card, a panel skin, and labels.
+    assert.ok(statSync(new URL('assets/' + key + '.webp', import.meta.url)).size > 10_000)
+    assert.ok(html.includes('data-theme-id="' + key + '"'))
+    assert.ok(html.includes('data-skin-choice="' + key + '"'))
+    assert.ok(new RegExp('\\b' + key + ":\\['").test(html))
   }
 
   const appVersion = html.match(/appInfo:\{\s*name:'Zhiyun',\s*version:'([^']+)'/)?.[1]
