@@ -227,6 +227,10 @@ export function installMeter() {
           box-shadow:0 20px 56px rgba(4,10,14,.46),0 4px 14px rgba(4,10,14,.26),inset 0 1px 0 rgba(255,255,255,.12);
           padding:0; font:inherit; font-variant-numeric:tabular-nums; overflow:hidden; text-align:left; white-space:normal
         }
+        /* On a light host the heavy dark drop shadow looks dirty; use a lighter, theme-tinted one. */
+        section.on-light {
+          box-shadow:0 18px 44px color-mix(in srgb,var(--accent) 18%,rgba(20,32,38,.18)),0 3px 10px rgba(20,32,38,.10),inset 0 1px 0 rgba(255,255,255,.12)
+        }
         /* A thin ink-wash rule: quiet when idle, slowly drifting while the agent works. */
         section::before {
           content:""; position:absolute; left:0; right:0; top:0; height:1.5px; z-index:2; pointer-events:none;
@@ -529,7 +533,13 @@ export function installMeter() {
     calls.ontoggle = () => {
       const open = calls.matches(':popover-open')
       trigger.setAttribute('aria-expanded',open)
-      if (open) position()
+      if (open) {
+        // Host ink is dark on light themes: luminance of the inherited text color tells us the host scheme.
+        const ink = getComputedStyle(strip).color
+        const v = (ink.match(/[\d.]+/g) || []).slice(0, 3).map(Number).map(x => ink.startsWith('color(') ? x * 255 : x)
+        calls.classList.toggle('on-light', v.length === 3 && v[0] * .299 + v[1] * .587 + v[2] * .114 < 128)
+        position()
+      }
     }
     get('#close').onclick = () => calls.hidePopover()
     function turn(delta) {

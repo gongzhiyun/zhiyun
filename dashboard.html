@@ -108,6 +108,10 @@ body {
   -webkit-font-smoothing:antialiased;
   font-variant-numeric:tabular-nums;
 }
+/* Faint xuan-paper grain, laid only over the cards so it never crawls while the page scrolls. */
+:root { --grain:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0'/></filter><rect width='160' height='160' filter='url(%23g)'/></svg>") 0 0/160px 160px }
+html { scrollbar-color:color-mix(in srgb,var(--sub) 42%,transparent) transparent }
+::selection { background:color-mix(in srgb,var(--accent) 24%,transparent) }
 button,select { font:inherit; color:inherit; cursor:pointer; border:0; background:none; padding:0 }
 select,option { background-color:var(--card); color:var(--ink) }
 button { display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:9px; transition:background .16s var(--ease),color .16s var(--ease),border-color .16s var(--ease),box-shadow .16s var(--ease),transform .14s var(--ease) }
@@ -549,6 +553,10 @@ main { padding-top:18px; padding-bottom:36px }
   box-shadow:var(--card-shadow),inset 0 1px 0 var(--spec);
   margin-bottom:16px; overflow:hidden;
 }
+.overview-folio::after,.ledger::after {
+  content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  background:var(--grain); opacity:.72;
+}
 .overview-folio::before {
   content:""; position:absolute; inset:0 0 auto 0; height:2px; pointer-events:none; z-index:2;
   background:linear-gradient(90deg,transparent 0%,color-mix(in srgb,var(--graph) 58%,transparent) 26%,color-mix(in srgb,var(--gold) 54%,transparent) 74%,transparent 100%);
@@ -623,7 +631,7 @@ main { padding-top:18px; padding-bottom:36px }
 }
 .trend-summary::-webkit-details-marker { display:none }
 .trend-summary:hover { background:color-mix(in srgb,var(--accent) 4.5%,var(--folio)) }
-.trend-title { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:600; letter-spacing:.025em; color:var(--ink); flex:none }
+.trend-title { display:inline-flex; align-items:center; gap:7px; font:600 13px/1.3 var(--display); letter-spacing:.1em; color:var(--ink); flex:none }
 .trend-title .ico { width:14px; height:14px; color:var(--accent) }
 .trend-legend { display:none; align-items:center; gap:11px; font-size:11px; color:var(--sub); flex:none; padding-left:4px }
 .trend-bar[open] .trend-legend { display:inline-flex }
@@ -655,8 +663,10 @@ main { padding-top:18px; padding-bottom:36px }
 .trend-baseline { stroke:var(--line-strong); stroke-width:1 }
 .trend-axis { fill:var(--sub); font:10.5px/1 var(--number); font-variant-numeric:tabular-nums }
 .trend-axis.is-cost { fill:var(--cost); opacity:.86; font-weight:540 }
-.trend-area { opacity:.22 }
+.trend-area { opacity:.42 }
 .trend-line { fill:none; stroke:var(--graph); stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.trend-avg { stroke:var(--gold); stroke-width:1; stroke-dasharray:5 4; opacity:.6; pointer-events:none }
+.trend-avg-lbl { opacity:.72; pointer-events:none }
 .trend-pt { fill:var(--card); stroke:var(--graph); stroke-width:1.75; transition:r .14s var(--ease),fill .14s var(--ease) }
 .trend-col-bg { fill:color-mix(in srgb,var(--accent) 7%,transparent); opacity:0; transition:opacity .14s var(--ease); pointer-events:none }
 .trend-bar-rect { fill:url(#trCostGrad); transition:opacity .14s var(--ease) }
@@ -684,7 +694,7 @@ main { padding-top:18px; padding-bottom:36px }
 }
 .insights-summary::-webkit-details-marker { display:none }
 .insights-summary:hover { background:color-mix(in srgb,var(--accent) 4.5%,var(--folio)) }
-.ins-title { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:600; letter-spacing:.025em; color:var(--ink); flex:none }
+.ins-title { display:inline-flex; align-items:center; gap:7px; font:600 13px/1.3 var(--display); letter-spacing:.1em; color:var(--ink); flex:none }
 .ins-title .ico { width:14px; height:14px; color:var(--accent) }
 .ins-chips { display:flex; align-items:center; flex-wrap:wrap; gap:6px; flex:1; min-width:0; transition:opacity .16s var(--ease) }
 .insights-bar[open] .ins-chips { display:none }
@@ -784,6 +794,14 @@ main { padding-top:18px; padding-bottom:36px }
   border:1px solid color-mix(in srgb,var(--error) 26%,transparent);
 }
 .ins-empty { font-size:11.5px; color:var(--sub); margin:2px 0 0; line-height:1.5 }
+/* A sparse column turns its empty space into deliberate blank paper instead of a hole. */
+.ins-col>.ins-empty {
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  min-height:64px; text-align:center; font:400 12px/1.6 var(--display); letter-spacing:.06em;
+}
+.ins-col>.ins-empty::before {
+  content:""; width:28px; height:1px; background:linear-gradient(90deg,transparent,var(--line-strong),transparent);
+}
 .ins-services-foot {
   display:flex; align-items:center; flex-wrap:wrap; gap:5px;
   margin-top:auto; padding-top:8px; border-top:1px dashed var(--line); font-size:11px; color:var(--sub);
@@ -894,19 +912,22 @@ main { padding-top:18px; padding-bottom:36px }
 
 /* Porcelain / Inkstone Ledger Card */
 .ledger {
-  background:var(--card); border:1px solid var(--line); border-radius:18px;
+  position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px;
   box-shadow:var(--card-shadow),inset 0 1px 0 var(--spec);
-  overflow:hidden;
+  overflow:clip;
 }
 #empty {
   padding:56px 20px; text-align:center; color:var(--sub); font-size:13px;
   display:flex; flex-direction:column; align-items:center; gap:10px;
 }
+/* 知韫 seal + a line of verse, matching the HUD's empty state. */
 #empty::before {
-  content:""; width:34px; height:34px; border-radius:50%;
-  border:1px solid var(--line-strong);
-  background:radial-gradient(circle at 35% 35%,var(--tint),var(--tray));
+  content:"韫"; display:grid; place-items:center; width:26px; height:26px; border-radius:4px;
+  background:color-mix(in srgb,var(--error) 74%,#7a1d12); color:#fbefe6;
+  font:600 15px/1 var(--display); transform:rotate(-4deg); opacity:.86;
+  box-shadow:inset 0 0 0 1.5px rgba(255,240,230,.28);
 }
+#empty .verse { display:block; font:400 12px/1.6 var(--display); letter-spacing:.24em; opacity:.74 }
 
 #callsTable { border-collapse:separate; border-spacing:0; width:100%; font-size:13px; text-align:right; white-space:nowrap }
 thead { color:var(--sub); background:color-mix(in srgb,var(--thead) 86%,var(--card)) }
@@ -914,6 +935,12 @@ th,td { padding:11px clamp(7px,.85vw,14px) }
 th {
   font-size:11px; font-weight:550; line-height:1.35; letter-spacing:.035em;
   border-bottom:1px solid var(--line);
+}
+/* Column heads stay pinned under the sticky top bar while a long page scrolls (overflow:clip on .ledger keeps this working). */
+thead th {
+  position:sticky; top:var(--hdr-h,0px); z-index:2;
+  background:color-mix(in srgb,color-mix(in srgb,var(--thead) 86%,var(--card)) 88%,transparent);
+  backdrop-filter:blur(14px) saturate(1.1);
 }
 td { font-family:var(--number); font-variant-numeric:tabular-nums }
 td:first-child,th:first-child { padding-left:20px; text-align:left; font-family:var(--sans) }
@@ -1235,6 +1262,7 @@ td time small { display:block; color:var(--sub); font-size:10.5px; margin-top:1p
 .row-turn td:last-child,.row-subgroup td:last-child,.row-subagent td:last-child { color:var(--cost); font-weight:560 }
 .row-step td:last-child { color:var(--cost); font-weight:520 }
 .tilde { color:var(--sub); font-weight:400; margin-right:1px }
+.cur { color:var(--sub); font-weight:400; font-size:.86em; margin-right:1px; opacity:.86 }
 
 /* Cohesive Folio Expanded Drawer */
 .expanded>td:first-child {
@@ -2425,6 +2453,14 @@ function renderTrend(data) {
     svgEl('stop', { offset: '100%', 'stop-color': 'var(--graph)', 'stop-opacity': '0.0' })
   )
   defs.append(costGrad, costHot, hitGrad)
+  // Ink-wash bleed for the cache-hit area: turbulence-displaced, softly blurred edges like ink on xuan paper.
+  const ink = svgEl('filter', { id: 'trInk', x: '-4%', y: '-30%', width: '108%', height: '160%' })
+  ink.append(
+    svgEl('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.016 0.07', numOctaves: '2', seed: '7', result: 'n' }),
+    svgEl('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: '10', xChannelSelector: 'R', yChannelSelector: 'G', result: 'd' }),
+    svgEl('feGaussianBlur', { in: 'd', stdDeviation: '2.4' })
+  )
+  defs.append(ink)
   svg.append(defs)
 
   // Horizontal reference guides (100%, 50%) + solid baseline (0%)
@@ -2479,7 +2515,7 @@ function renderTrend(data) {
     if (seg.length >= 2) {
       const lineD = smoothCurve(seg)
       const areaD = lineD + ` L${seg[seg.length - 1].x.toFixed(1)},${baseY.toFixed(1)} L${seg[0].x.toFixed(1)},${baseY.toFixed(1)} Z`
-      svg.append(svgEl('path', { class: 'trend-area', d: areaD, fill: 'url(#trHitGrad)' }))
+      svg.append(svgEl('path', { class: 'trend-area', d: areaD, fill: 'url(#trHitGrad)', filter: 'url(#trInk)' }))
       svg.append(svgEl('path', { class: 'trend-line', d: lineD }))
     }
   }
@@ -2542,6 +2578,18 @@ function renderTrend(data) {
     cols.push(g)
     svg.append(g)
   })
+  // Mean reference line on the bar scale (cost per priced bucket, or calls per active bucket).
+  const activeVals = pts.map(p => useCost ? p.cost : p.calls).filter(v => v > 0)
+  const avgVal = useCost ? tr.avgCost : activeVals.reduce((a, b) => a + b, 0) / (activeVals.length || 1)
+  if (activeVals.length >= 2 && avgVal > 0) {
+    const ay = baseY - Math.max(4, (avgVal / maxBar) * plotH * 0.80)
+    svg.append(svgEl('line', { class: 'trend-avg', x1: padL, y1: ay.toFixed(1), x2: W - padR, y2: ay.toFixed(1) }))
+    if (ay - padT > 11) {
+      const avgTxt = svgEl('text', { class: 'trend-axis is-cost trend-avg-lbl', x: padL - 7, y: (ay + 3.5).toFixed(1), 'text-anchor': 'end' })
+      avgTxt.textContent = t('trendAvg')
+      svg.append(avgTxt)
+    }
+  }
   svg.onpointerleave = () => {
     for (const c of cols) c.classList.remove('is-hot')
     setDefaultReadout()
@@ -2891,7 +2939,8 @@ function render(data) {
   $('next').disabled = data.page >= data.pages - 1
   const showEmpty = !data.matches && data.hasSource
   $('empty').hidden = !showEmpty
-  $('empty').textContent = t(!data.count ? 'empty' : data.scope === 'mcp' ? 'noMCP' : data.scope === 'cache_breaks' ? 'noCacheBreaks' : 'noResults')
+  $('empty').replaceChildren(document.createTextNode(t(!data.count ? 'empty' : data.scope === 'mcp' ? 'noMCP' : data.scope === 'cache_breaks' ? 'noCacheBreaks' : 'noResults')))
+  if (language === 'zh') $('empty').append(node('span', 'verse', '行到水穷处，坐看云起时'))
   $('callsTable').hidden = !data.matches
   $('ledger').hidden = !data.matches && !showEmpty
   $('pages').hidden = !data.matches
@@ -2917,6 +2966,15 @@ function render(data) {
 
 const money = (cost, digits = 4) => cost == null ? '—' :
   '$' + cost.toFixed(cost > 0 && cost < 10 ** -digits ? 6 : digits)
+// Table cost cell: quiet "$" and two decimals once the amount reaches $10, so totals don't stretch the column.
+function appendUsd(el, cost) {
+  el.append(node('span', 'cur', '$'), document.createTextNode(money(cost, cost >= 10 ? 2 : 4).slice(1)))
+}
+// Keep the sticky column heads just under the top bar, whatever its wrapped height.
+{
+  const hdr = document.querySelector('header')
+  if (hdr) new ResizeObserver(() => document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px')).observe(hdr)
+}
 function seconds(n) {
   if (n == null) return '—'
   if (n < 10) return n.toFixed(2) + 's'
@@ -3112,7 +3170,7 @@ function appendMetricsCells(tr, data, item, isStep) {
       amount.append(node('span','is-zero','—'))
     } else {
       if (item.source !== 'ledger') amount.append(node('span','tilde','~'))
-      amount.append(document.createTextNode(money(item.cost)))
+      appendUsd(amount, item.cost)
     }
   } else {
     if (!item.priced) {
@@ -3123,7 +3181,7 @@ function appendMetricsCells(tr, data, item, isStep) {
       if (item.priced < item.count) tips.push(t('pricedSteps') + ' ' + item.priced + '/' + item.count)
       amount.title = tips.join(' · ')
       if (item.estimated) amount.append(node('span','tilde','~'))
-      amount.append(document.createTextNode(money(item.cost)))
+      appendUsd(amount, item.cost)
     }
   }
 }
