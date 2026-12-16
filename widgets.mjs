@@ -26,7 +26,7 @@ export function installMeter() {
         --ink:var(--gl-ink,var(--foreground,CanvasText));
         --soft:color-mix(in srgb,var(--ink) 68%,transparent);
         --line:var(--gl-line,color-mix(in srgb,var(--ink) 12%,transparent));
-        position:fixed; inset:auto; margin:0; box-sizing:border-box; width:min(334px,calc(100vw - 20px));
+        position:fixed; inset:auto; margin:0; box-sizing:border-box; width:min(348px,calc(100vw - 20px));
         background:color-mix(in srgb,var(--gl-surface,var(--popover,Canvas)) 95%,transparent);
         backdrop-filter:blur(20px) saturate(1.15); color:var(--ink);
         border:1px solid var(--line); border-radius:16px;
@@ -58,14 +58,14 @@ export function installMeter() {
       li i { border-radius:50%; width:7px; height:7px; flex:none; background:var(--color) }
       li span { flex:1; color:var(--ink) }
       b { min-width:44px; text-align:right; font-weight:540; color:var(--ink) }
-      footer { margin-top:10px; border-top:1px solid var(--line); padding-top:10px }
-      footer .foot-l { display:inline-flex; align-items:center; gap:6px }
+      footer { margin-top:10px; border-top:1px solid var(--line); padding-top:10px; flex-wrap:wrap; row-gap:5px }
+      footer .foot-l { display:inline-flex; align-items:center; gap:6px; white-space:nowrap }
       footer .compact-tip {
-        font-size:10px; font-weight:600; padding:1px 6px; border-radius:999px;
+        font-size:10px; font-weight:600; padding:1px 6px; border-radius:999px; white-space:nowrap;
         color:var(--tint); background:color-mix(in srgb,var(--tint) 13%,transparent);
         border:1px solid color-mix(in srgb,var(--tint) 26%,transparent)
       }
-      footer span:last-child { color:var(--ink); font-weight:550 }
+      footer > .foot-r { color:var(--ink); font-weight:550; white-space:nowrap; margin-left:auto }
       @media (prefers-reduced-motion:reduce) { #arc,.bar i,section:popover-open { animation:none; transition:none } }
     </style>
     <button type="button" aria-expanded="false" aria-controls="usage">
@@ -76,7 +76,7 @@ export function installMeter() {
     </button>
     <section id="usage" popover="manual">
       <header><strong></strong><span class="head-right"><small></small><span id="pct"></span></span></header>
-      <div class="bar"></div><ul></ul><footer><span></span><span></span></footer>
+      <div class="bar"></div><ul></ul><footer><span class="foot-l"></span><span class="foot-r"></span></footer>
     </section>`
   const select = s => root.querySelector(s)
   const button = select('button')
@@ -942,8 +942,7 @@ export function installMeter() {
     }
     const free = Math.max(0, limit - used)
     const pace = data.pace
-    const footLeft = select('footer span')
-    footLeft.className = 'foot-l'
+    const footLeft = select('footer > .foot-l')
     footLeft.replaceChildren(document.createTextNode(zh ? '剩余容量' : 'Free capacity'))
     if (ratio >= .8 || (pace && pace.turnsLeft <= 3)) {
       const tip = document.createElement('span')
@@ -951,7 +950,7 @@ export function installMeter() {
       tip.textContent = zh ? '建议 /compact' : 'Try /compact'
       footLeft.append(tip)
     }
-    const footRight = select('footer span:last-child')
+    const footRight = select('footer > .foot-r')
     const turnText = pace && pace.turnsLeft <= 99
       ? (zh ? ' · 约 ' + pace.turnsLeft + ' 轮' : ' · ~' + pace.turnsLeft + (pace.turnsLeft === 1 ? ' turn' : ' turns'))
       : ''

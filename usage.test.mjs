@@ -396,7 +396,50 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
   otherSidebar.append(otherLink)
   const viewTitle = new FakeElement('div', { 'data-testid': 'plugin-view-title-bar-title' }).append(new FakeText('Zhiyun'))
 
-  body.append(splitSpan, rowLink, bubble, zhiyunSidebar, otherSidebar, viewTitle)
+  // 5. Queued messages panel: header translates, queued slash commands & user text stay untouched, row button aria-labels translate, sibling composer still translates
+  const composerArea = new FakeElement('div')
+  const queuedCard = new FakeElement('div')
+  const queuedHeader = new FakeElement('div')
+  const qLabel = new FakeElement('span').append(new FakeText('Queued messages'))
+  const qCount = new FakeElement('span').append(new FakeText('1'))
+  const qSub = new FakeElement('span').append(new FakeText('Sends after agent finishes working'))
+  const qToggle = new FakeElement('button', { 'aria-label': 'Collapse queued messages' })
+  queuedHeader.append(qLabel, qCount, qSub, qToggle)
+  const queuedList = new FakeElement('div')
+  const qRow = new FakeElement('div')
+  const qCmd = new FakeElement('span').append(new FakeText('Compact'))
+  const qText = new FakeElement('span').append(new FakeText('Continue'))
+  const qSendBtn = new FakeElement('button', { 'aria-label': 'Send now' })
+  qRow.append(qCmd, qText, qSendBtn)
+  queuedList.append(qRow)
+  queuedCard.append(queuedHeader, queuedList)
+  const composerBox = new FakeElement('div', { class: 'surface-composer' })
+  const fastMode = new FakeElement('span').append(new FakeText('Fast'))
+  composerBox.append(fastMode)
+  composerArea.append(queuedCard, composerBox)
+
+  // 6. Settings Conversation steps: Compact translates to 紧凑 even when ordered before Verbose, while standalone Compact outside Settings stays untouched
+  const stepsSetting = new FakeElement('div')
+  const stepsLabel = new FakeElement('span').append(new FakeText('Conversation steps'))
+  const stepsGroup = new FakeElement('div', { role: 'radiogroup' })
+  const compactBtn = new FakeElement('button').append(new FakeText('Compact'))
+  const verboseBtn = new FakeElement('button').append(new FakeText('Verbose'))
+  stepsGroup.append(compactBtn, verboseBtn)
+  stepsSetting.append(stepsLabel, stepsGroup)
+  const slashMenuCompact = new FakeElement('div', { role: 'menuitem' }).append(new FakeText('Compact'))
+
+  // 7. Collapsed queued card (header only, no count) right above composer must not block composer translation
+  const collapsedArea = new FakeElement('div')
+  const collapsedCard = new FakeElement('div')
+  const collapsedHeader = new FakeElement('button', { 'aria-label': 'Expand queued messages' })
+    .append(new FakeElement('span').append(new FakeText('Queued messages')))
+  collapsedCard.append(collapsedHeader)
+  const collapsedComposer = new FakeElement('div', { class: 'surface-composer' })
+  const planMode = new FakeElement('span').append(new FakeText('Plan'))
+  collapsedComposer.append(planMode)
+  collapsedArea.append(collapsedCard, collapsedComposer)
+
+  body.append(splitSpan, rowLink, bubble, zhiyunSidebar, otherSidebar, viewTitle, composerArea, stepsSetting, slashMenuCompact, collapsedArea)
 
   const doc = {
     documentElement: { lang: 'en' },
@@ -471,6 +514,32 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(otherLink.childNodes[0].childNodes[0].data, 'Settings') // other plugin names protected!
     assert.equal(viewTitle.childNodes[0].data, '知韫')
 
+    // Queued messages protection & header translation
+    assert.equal(qLabel.childNodes[0].data, '待发送消息')
+    assert.equal(qSub.childNodes[0].data, '智能体完成后发送')
+    assert.equal(qToggle.getAttribute('aria-label'), '收起待发送消息')
+    assert.equal(qCmd.childNodes[0].data, 'Compact')
+    assert.equal(qText.childNodes[0].data, 'Continue')
+    assert.equal(qSendBtn.getAttribute('aria-label'), '立即发送')
+    assert.equal(fastMode.childNodes[0].data, '快速')
+
+    // Context-aware Compact: translates in Settings Conversation steps, stays Compact in slash menu
+    assert.equal(verboseBtn.childNodes[0].data, '详细')
+    assert.equal(compactBtn.childNodes[0].data, '紧凑')
+    assert.equal(slashMenuCompact.childNodes[0].data, 'Compact')
+    assert.equal(collapsedHeader.childNodes[0].childNodes[0].data, '待发送消息')
+    assert.equal(planMode.childNodes[0].data, '计划')
+
+    // Dynamically appended queued item stays protected via MutationObserver
+    const qRow2 = new FakeElement('div')
+    const qPlan = new FakeElement('span').append(new FakeText('Plan'))
+    const qDelBtn = new FakeElement('button', { 'aria-label': 'Delete' })
+    qRow2.append(qPlan, qDelBtn)
+    queuedList.append(qRow2)
+    observerCb([{ type: 'childList', target: queuedList, addedNodes: [qRow2], removedNodes: [] }])
+    assert.equal(qPlan.childNodes[0].data, 'Plan')
+    assert.equal(qDelBtn.getAttribute('aria-label'), '删除')
+
     // React updates split text node from "5" to "6"
     tNum.data = '6'
     observerCb([{ type: 'characterData', target: tNum }])
@@ -488,6 +557,11 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(zhiyunLink.childNodes[0].childNodes[0].data, 'Zhiyun')
     assert.equal(zhiyunLink.getAttribute('aria-label'), 'Zhiyun')
     assert.equal(viewTitle.childNodes[0].data, 'Zhiyun')
+    assert.equal(qLabel.childNodes[0].data, 'Queued messages')
+    assert.equal(qSub.childNodes[0].data, 'Sends after agent finishes working')
+    assert.equal(qToggle.getAttribute('aria-label'), 'Collapse queued messages')
+    assert.equal(qSendBtn.getAttribute('aria-label'), 'Send now')
+    assert.equal(compactBtn.childNodes[0].data, 'Compact')
   } finally {
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete globalThis[k]
@@ -1784,5 +1858,119 @@ test('installMacLauncher copies real icon files, replaces stale symlinks, writes
     assert.throws(() => installMacLauncher({ platform: 'linux', appPath: fakeApp, destDir }), /requires macOS/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('installMeter capacity footer keeps compact-tip distinct from remaining capacity readout', () => {
+  const src = readFileSync(new URL('widgets.mjs', import.meta.url), 'utf8')
+  assert.equal(src.includes('footer span:last-child'), false)
+
+  class StubNode {
+    constructor(tag = '') {
+      this.tag = tag
+      this.id = ''
+      this.className = ''
+      this.textContent = ''
+      this.title = ''
+      this.children = []
+      this.parentElement = null
+      this.attrs = new Map()
+      this.style = { setProperty() {} }
+    }
+    append(...nodes) {
+      for (const n of nodes) {
+        if (typeof n === 'object' && n) n.parentElement = this
+        this.children.push(n)
+      }
+    }
+    replaceChildren(...nodes) { this.children = []; this.append(...nodes) }
+    setAttribute(k, v) { this.attrs.set(k, String(v)) }
+    matches() { return false }
+    cloneNode() { return new StubNode(this.tag) }
+    remove() {}
+    before() {}
+    contains() { return true }
+    getClientRects() { return [{}] }
+    querySelector(sel) {
+      if (sel === 'footer > .foot-l') return this._footLeft || null
+      if (sel === 'footer > .foot-r') return this._footRight || null
+      return this._map?.get(sel) || null
+    }
+    querySelectorAll() { return [] }
+  }
+
+  const footLeft = new StubNode('span')
+  footLeft.className = 'foot-l'
+  const footRight = new StubNode('span')
+  footRight.className = 'foot-r'
+  const capRoot = new StubNode('shadow')
+  capRoot._footLeft = footLeft
+  capRoot._footRight = footRight
+  capRoot._map = new Map([
+    ['button', new StubNode('button')],
+    ['section', new StubNode('section')],
+    ['#arc', new StubNode('circle')],
+    ['strong', new StubNode('strong')],
+    ['small', new StubNode('small')],
+    ['#pct', new StubNode('span')],
+    ['.bar', new StubNode('div')],
+    ['ul', new StubNode('ul')]
+  ])
+  const liveRoot = new StubNode('shadow')
+  liveRoot._map = new Map([
+    ['#live', new StubNode('button')],
+    ['#calls', new StubNode('section')],
+    ['#list', new StubNode('div')],
+    ['#close', new StubNode('button')],
+    ['#prev', new StubNode('button')],
+    ['#next', new StubNode('button')]
+  ])
+
+  const composer = new StubNode('div')
+  const sid = '12345678-1234-4123-8123-1234567890ab'
+  const saved = { window: globalThis.window, document: globalThis.document, location: globalThis.location }
+  const win = { addEventListener() {} }
+  let shadowIdx = 0
+  const doc = {
+    getElementById() { return null },
+    createElement(tag) {
+      const el = new StubNode(tag)
+      el.attachShadow = () => (shadowIdx++ === 0 ? capRoot : liveRoot)
+      return el
+    },
+    createTextNode(text) { return { nodeType: 3, textContent: String(text) } },
+    querySelectorAll(sel) { return sel === '.surface-composer' ? [composer] : [] },
+    querySelector() { return null },
+    addEventListener() {}
+  }
+  Object.assign(globalThis, { window: win, document: doc, location: { pathname: '/c/' + sid, search: '' } })
+  try {
+    assert.equal(installMeter(), true)
+    // First update: >3 turns left -> no compact-tip pill
+    win.zhiyunMeter.update(sid, {
+      page: 0, pages: 1, count: 1, entries: [],
+      capacity: { used: 329700, limit: 512000, groups: [{ label: ['消息', 'Messages'], tokens: 329700 }], pace: { growthPerTurn: 45000, turnsLeft: 4 } }
+    }, 'zh')
+    assert.equal(footLeft.children.length, 1)
+    assert.equal(footLeft.children[0].textContent, '剩余容量')
+    assert.equal(footRight.textContent, '182.3k Tokens · 约 4 轮')
+
+    // Second update: <=3 turns left -> compact-tip pill appears on the left without hijacking footRight
+    win.zhiyunMeter.update(sid, {
+      page: 0, pages: 1, count: 2, entries: [],
+      capacity: { used: 372500, limit: 512000, groups: [{ label: ['消息', 'Messages'], tokens: 372500 }], pace: { growthPerTurn: 60000, turnsLeft: 2 } }
+    }, 'zh')
+    assert.equal(footLeft.children.length, 2)
+    assert.equal(footLeft.children[0].textContent, '剩余容量')
+    assert.equal(footLeft.children[1].className, 'compact-tip')
+    assert.equal(footLeft.children[1].textContent, '建议 /compact')
+    assert.equal(footRight.textContent, '139.5k Tokens · 约 2 轮')
+
+    win.zhiyunMeter.dispose()
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete globalThis[k]
+      else globalThis[k] = v
+    }
   }
 })

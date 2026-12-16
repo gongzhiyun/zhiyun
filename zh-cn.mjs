@@ -238,6 +238,9 @@ export function localizeDesktop(enabled) {
     Voice speed|语速
     Voice volume|语音音量
     Queued messages|待发送消息
+    Sends after agent finishes working|智能体完成后发送
+    Sends after current tool call|本次工具调用后发送
+    Sends after the current tool call|本次工具调用后发送
     Queue|加入队列
     Queued|已排队
     Unsent draft|未发送的草稿
@@ -469,7 +472,6 @@ export function localizeDesktop(enabled) {
     Conversation steps|对话步骤
     Choose how much detail is shown during a conversation.|选择对话中展示的步骤详略。
     Verbose|详细
-    Compact|紧凑
     Narrow|窄
     Wide|宽
     Fill|铺满
@@ -3596,12 +3598,77 @@ export function localizeDesktop(enabled) {
   ].join(',')
   const zhiyunContainers = '[data-testid="plugin-sidebar-sortable-item"] a,[data-testid="plugin-view-title-bar-title"],[data-testid="plugin-suggested-prompt-row"]'
   const zhiyunOnly = /^(?:Zhiyun|Open Zhiyun to view today's call history and reference cost by conversation)$/i
+  const queuedToggleSel = '[aria-label="Collapse queued messages"],[aria-label="Expand queued messages"],[aria-label="收起待发送消息"],[aria-label="展开待发送消息"]'
+  const queuedHeadRe = /^\s*(?:Queued messages(?![A-Za-z])|待发送消息)/i
+  const queuedSubRe = /(?:Sends after|完成后发送|调用后发送|结束后发送)/i
+  const composerGuard = '.surface-composer,[data-lexical-editor],[data-testid="send-button"],[data-testid="stop-button"]'
+  const compactContextRe = /\b(?:Verbose|Conversation steps)\b|详细|对话步骤/i
   const attrs = ['title', 'aria-label', 'placeholder', 'aria-placeholder', 'aria-description', 'aria-valuetext', 'data-tooltip-content']
   const controls = 'button,[role="button"],[role="menuitem"],input,textarea,[data-lexical-editor],[data-testid="user-message-content"],svg[aria-label]'
   const rowMetaOnly = /^(?:just now|yesterday|today|working|thinking|running|waiting|idle|paused|failed|done|completed|archived|pinned|unread|needs input|needs attention|waiting for approval|requires approval|untitled conversation|a few seconds ago|less than a minute ago|a minute ago|an hour ago|a day ago|a week ago|a month ago|a year ago|\d+\s*(?:second|minute|hour|day|week|month|year)s?(?: ago)?|(?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+(?: ago)?)$/i
   const originals = new WeakMap()
   const observedRoots = new WeakSet()
   const shadowRefs = []
+
+  function textOf(node, limit = 200) {
+    let out = '', visited = 0
+    const visit = cur => {
+      if (!cur || out.length > limit || ++visited > 60) return
+      if (cur.nodeType === Node.TEXT_NODE) {
+        const t = cur.data || ''
+        if (t) out += (out && !/\s$/.test(out) && !/^\s/.test(t) ? ' ' : '') + t
+        return
+      }
+      if (cur.nodeType !== Node.ELEMENT_NODE) return
+      for (const c of cur.childNodes) {
+        visit(c)
+        if (out.length > limit || visited > 60) return
+      }
+    }
+    visit(node)
+    return out
+  }
+  function isCompactDensityOption(el) {
+    for (let cur = el, depth = 0; cur && cur !== document.body && depth < 6; cur = cur.parentElement, depth++) {
+      const text = textOf(cur, 420)
+      if (text.length > 420) break
+      if (compactContextRe.test(text)) return true
+    }
+    return false
+  }
+  function hasQueuedHeader(el) {
+    if (!el || el.nodeType !== Node.ELEMENT_NODE) return false
+    const text = textOf(el, 180)
+    if (text.length > 180 || !queuedHeadRe.test(text)) return false
+    return queuedSubRe.test(text) || el.matches(queuedToggleSel) || !!el.querySelector(queuedToggleSel)
+  }
+  function isQueuedHeaderNode(el) {
+    if (!hasQueuedHeader(el)) return false
+    if (el.matches(queuedToggleSel)) return true
+    let elemChildren = 0, childHasHeader = false
+    for (const c of el.childNodes) {
+      if (c.nodeType !== Node.ELEMENT_NODE) continue
+      elemChildren++
+      if (!childHasHeader && hasQueuedHeader(c)) childHasHeader = true
+    }
+    return !(elemChildren >= 2 && childHasHeader)
+  }
+  function inQueuedMessageList(el) {
+    for (let child = el, depth = 0; child && child !== document.body && depth < 8; child = child.parentElement, depth++) {
+      if (child.nodeType !== Node.ELEMENT_NODE) continue
+      if (child.matches(composerGuard) || child.querySelector(composerGuard)) return false
+      for (let sib = child.previousSibling; sib; sib = sib.previousSibling) {
+        if (sib.nodeType === Node.ELEMENT_NODE && isQueuedHeaderNode(sib)) return true
+      }
+    }
+    return false
+  }
+  function translateForElement(value, key, el) {
+    if (value && value.trim().toLowerCase() === 'compact' && isCompactDensityOption(el)) {
+      return value.replace(value.trim(), '紧凑')
+    }
+    return translate(value, key)
+  }
 
   function sourceOf(textNode) {
     const saved = originals.get(textNode)?.get('')
@@ -3615,7 +3682,7 @@ export function localizeDesktop(enabled) {
     const current = node.getAttribute(key)
     const saved = originals.get(node)?.get(key)
     if (saved && current === saved.translated) return
-    const translated = translate(current, key)
+    const translated = translateForElement(current, key, node)
     if (!translated || translated === current) return
     saveRecord(node, key, current, translated)
     node.setAttribute(key, translated)
@@ -3624,7 +3691,7 @@ export function localizeDesktop(enabled) {
     const raw = sourceOf(node)
     if (filterRe && !filterRe.test(raw.trim())) return
     const translated = raw.trim() === 'of' && node.parentElement?.closest?.('[data-testid="context-usage-panel"]')
-      ? ' /' : translate(raw, '')
+      ? ' /' : translateForElement(raw, '', node.parentElement)
     if (!translated || translated === raw) {
       const saved = originals.get(node)?.get('')
       if (saved && node.data === saved.translated && node.data !== raw) node.data = raw
@@ -3727,7 +3794,8 @@ export function localizeDesktop(enabled) {
       return
     }
     if (node.nodeType !== Node.ELEMENT_NODE || node.matches(ignored)) return
-    if (protectedText || node.matches(excluded)) {
+    const inQueued = !protectedText && inQueuedMessageList(node)
+    if (protectedText || inQueued || node.matches(excluded)) {
       if (node.matches(controls)) updateAttributes(node)
       if (node.matches('textarea,[contenteditable],[data-lexical-editor]')) return
       for (const control of node.querySelectorAll(controls)) {
@@ -3736,7 +3804,7 @@ export function localizeDesktop(enabled) {
       if (node.matches(zhiyunContainers) || (protectedText && node.closest(zhiyunContainers))) {
         walkFiltered(node, zhiyunOnly, false)
       }
-      if (!node.closest(strictProtected)) {
+      if (!inQueued && !node.closest(strictProtected)) {
         if (node.matches('a[href^="/c/"]') || (protectedText && node.closest('a[href^="/c/"]'))) {
           walkFiltered(node, rowMetaOnly, true)
         }
@@ -3775,7 +3843,8 @@ export function localizeDesktop(enabled) {
       const target = record.target
       const element = target.nodeType === Node.TEXT_NODE ? target.parentElement : target
       if (!element?.isConnected || element.closest(ignored)) continue
-      const protectedText = !!element.closest(excluded)
+      const inQueued = inQueuedMessageList(element)
+      const protectedText = inQueued || !!element.closest(excluded)
       if (record.type === 'attributes') {
         if (!protectedText || element.matches(controls)) updateAttr(target, record.attributeName)
       } else if (record.type === 'characterData') {
@@ -3785,9 +3854,9 @@ export function localizeDesktop(enabled) {
           translateRun(runContaining(target))
         } else if (element.closest(zhiyunContainers)) {
           translateRun(runContaining(target), zhiyunOnly)
-        } else if (element.closest('a[href^="/c/"]') && !element.closest(strictProtected)) {
+        } else if (!inQueued && element.closest('a[href^="/c/"]') && !element.closest(strictProtected)) {
           translateRun(runContaining(target), rowMetaOnly)
-        } else {
+        } else if (!inQueued) {
           const btn = element.closest('button,[role="button"],[role="menuitem"]')
           if (btn && btn.closest(safeButtonContainer) && !element.closest(strictProtected) &&
               !btn.querySelector('[data-file-uri],[data-project-name],[data-markdown-root]')) {
@@ -3806,8 +3875,8 @@ export function localizeDesktop(enabled) {
         if (sawText) {
           if (!protectedText) translateChildRuns(element)
           else if (element.closest(zhiyunContainers)) translateChildRuns(element, zhiyunOnly)
-          else if (element.closest('a[href^="/c/"]') && !element.closest(strictProtected)) translateChildRuns(element, rowMetaOnly)
-          else {
+          else if (!inQueued && element.closest('a[href^="/c/"]') && !element.closest(strictProtected)) translateChildRuns(element, rowMetaOnly)
+          else if (!inQueued) {
             const btn = element.closest('button,[role="button"],[role="menuitem"]')
             if (btn && btn.closest(safeButtonContainer) && !element.closest(strictProtected) &&
                 !btn.querySelector('[data-file-uri],[data-project-name],[data-markdown-root]')) {
