@@ -1,6 +1,6 @@
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -202,6 +202,34 @@ function writeJson(file, data) {
 }
 
 const RELAUNCH_SCRIPT = 'sleep 0.4; /usr/bin/osascript -e \'tell application "Antigravity" to quit\' >/dev/null 2>&1; i=0; while /usr/bin/pgrep -x Antigravity >/dev/null 2>&1 && [ "$i" -lt 40 ]; do /bin/sleep 0.3; i=$((i+1)); done; if ! /usr/bin/pgrep -x Antigravity >/dev/null 2>&1; then /usr/bin/open "$1" --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0; fi'
+const LAUNCHER_SCRIPT = `#!/bin/sh
+APP="/Applications/Antigravity.app"
+[ -d "$APP" ] || APP="$HOME/Applications/Antigravity.app"
+PORT_FILE="$HOME/Library/Application Support/Antigravity/DevToolsActivePort"
+
+if /usr/bin/pgrep -x Antigravity >/dev/null 2>&1; then
+  PORT=""
+  if [ -f "$PORT_FILE" ]; then
+    PORT=$(/usr/bin/head -n 1 "$PORT_FILE" | /usr/bin/tr -dc '0-9')
+  fi
+  if [ -n "$PORT" ] && /usr/bin/curl -sf --max-time 1 "http://127.0.0.1:\${PORT}/json/version" >/dev/null 2>&1; then
+    exec /usr/bin/open "$APP"
+  fi
+  /usr/bin/osascript -e 'tell application "Antigravity" to quit' >/dev/null 2>&1
+  i=0
+  while /usr/bin/pgrep -x Antigravity >/dev/null 2>&1 && [ "$i" -lt 40 ]; do
+    /bin/sleep 0.3
+    i=$((i + 1))
+  done
+  if /usr/bin/pgrep -x Antigravity >/dev/null 2>&1; then
+    exit 0
+  fi
+fi
+
+exec /usr/bin/open "$APP" --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0
+`
+const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
+const xmlEscape = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 function findAntigravityApp(platform = process.platform, home = homedir(), exists = p => !!statSync(p, { throwIfNoEntry: false })) {
   if (platform !== 'darwin') return null
@@ -217,6 +245,98 @@ function relaunchDesktop({ platform = process.platform, home = homedir(), appPat
   const child = spawner('/bin/sh', ['-c', RELAUNCH_SCRIPT, '_', target], { detached: true, stdio: 'ignore' })
   child?.unref?.()
   return { relaunching: true }
+}
+
+function installMacLauncher({
+  platform = process.platform,
+  home = homedir(),
+  appPath,
+  destDir,
+  bundleName = 'Antigravity (知韫).app',
+  exec = execFileSync
+} = {}) {
+  if (platform !== 'darwin') throw new Error('Launcher install requires macOS')
+  const target = appPath ?? findAntigravityApp(platform, home)
+  if (!target || !statSync(target, { throwIfNoEntry: false })) throw new Error('Antigravity.app not found')
+  const baseDir = destDir ?? join(home, 'Applications')
+  const bundle = join(baseDir, bundleName.endsWith('.app') ? bundleName : bundleName + '.app')
+  const contents = join(bundle, 'Contents')
+  const macosDir = join(contents, 'MacOS')
+  const resDir = join(contents, 'Resources')
+  mkdirSync(macosDir, { recursive: true })
+  mkdirSync(resDir, { recursive: true })
+
+  const launchPath = join(macosDir, 'launch')
+  writeFileSync(launchPath, LAUNCHER_SCRIPT, { mode: 0o755 })
+  chmodSync(launchPath, 0o755)
+
+  // Copy real icon files (never external symlinks, which macOS IconServices often refuses to resolve).
+  for (const stale of ['icon.icns', 'AppIcon.icns', 'Assets.car']) rmSync(join(resDir, stale), { force: true })
+  const srcRes = join(target, 'Contents', 'Resources')
+  const iconSrc = ['icon.icns', 'AppIcon.icns'].map(f => join(srcRes, f)).find(p => statSync(p, { throwIfNoEntry: false }))
+  let hasIcon = false
+  if (iconSrc) {
+    copyFileSync(iconSrc, join(resDir, 'AppIcon.icns'))
+    hasIcon = true
+  }
+  const carSrc = join(srcRes, 'Assets.car')
+  let hasAssetCatalog = false
+  if (statSync(carSrc, { throwIfNoEntry: false })) {
+    copyFileSync(carSrc, join(resDir, 'Assets.car'))
+    hasAssetCatalog = true
+  }
+
+  const displayName = xmlEscape(bundleName.replace(/\.app$/, ''))
+  const ver = xmlEscape(manifest.version || '1.0.0')
+  const iconKeys = [
+    hasIcon ? '\t<key>CFBundleIconFile</key>\n\t<string>AppIcon</string>' : '',
+    hasAssetCatalog ? '\t<key>CFBundleIconName</key>\n\t<string>AppIcon</string>' : ''
+  ].filter(Boolean).join('\n')
+  const plist = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+\t<key>CFBundleDevelopmentRegion</key>
+\t<string>en</string>
+\t<key>CFBundleDisplayName</key>
+\t<string>${displayName}</string>
+\t<key>CFBundleExecutable</key>
+\t<string>launch</string>
+${iconKeys ? iconKeys + '\n' : ''}\t<key>CFBundleIdentifier</key>
+\t<string>local.guanlan.antigravity</string>
+\t<key>CFBundleInfoDictionaryVersion</key>
+\t<string>6.0</string>
+\t<key>CFBundleName</key>
+\t<string>${displayName}</string>
+\t<key>CFBundlePackageType</key>
+\t<string>APPL</string>
+\t<key>CFBundleShortVersionString</key>
+\t<string>${ver}</string>
+\t<key>CFBundleVersion</key>
+\t<string>${ver}</string>
+\t<key>LSUIElement</key>
+\t<true/>
+</dict>
+</plist>
+`
+  writeFileSync(join(contents, 'Info.plist'), plist, 'utf8')
+
+  let signed = false
+  try {
+    exec('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', bundle], { stdio: 'ignore' })
+    signed = true
+  } catch {}
+  try {
+    const now = new Date()
+    utimesSync(bundle, now, now)
+  } catch {}
+  let registered = false
+  try {
+    exec(LSREGISTER, ['-f', bundle], { stdio: 'ignore' })
+    registered = true
+  } catch {}
+
+  return { status: 'launcher_installed', path: bundle, appPath: target, hasIcon, hasAssetCatalog, signed, registered }
 }
 
 function viewSettings(prefs) {
@@ -586,7 +706,7 @@ async function dispatch(method, params) {
   }
 }
 
-export { themes, accents, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge, findAntigravityApp, relaunchDesktop }
+export { themes, accents, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge, findAntigravityApp, relaunchDesktop, installMacLauncher }
 
 async function runCli(args) {
   const cmd = args[0]
@@ -622,6 +742,11 @@ async function runCli(args) {
   }
   if (cmd === '--relaunch') {
     console.log(JSON.stringify(relaunchDesktop(), null, 2))
+    return true
+  }
+  if (cmd === '--install-launcher') {
+    const bundleName = args.includes('--en') ? 'Antigravity (Zhiyun).app' : 'Antigravity (知韫).app'
+    console.log(JSON.stringify(installMacLauncher({ bundleName }), null, 2))
     return true
   }
   return false

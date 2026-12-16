@@ -98,13 +98,12 @@ Open a new conversation in Antigravity and paste this prompt—the agent will in
 Install the open-source Zhiyun plugin for me:
 1. Clone https://github.com/gongzhiyun/zhiyun.git into ~/.gemini/config/plugins/agy-tools (with plugin.json at the top level).
 2. Verify Node.js is 22.5+ and run `node --test usage.test.mjs`.
-3. If I'm on macOS, create an `Antigravity (Zhiyun).app` launcher in `~/Applications/` that runs:
-   /usr/bin/open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0
+3. If I'm on macOS, run `node ~/.gemini/config/plugins/agy-tools/server.mjs --install-launcher --en` to create `~/Applications/Antigravity (Zhiyun).app` (copies real app icons, ad-hoc signs, refreshes LaunchServices cache, and gracefully relaunches if running without debug flags).
 ```
 
 Once installed:
 1. Open **Customizations → Plugins** in the left sidebar to confirm **Zhiyun** is enabled (if the MCP server hasn't connected yet, refresh `agy-tools_guanlan` in MCP settings or restart Antigravity).
-2. **To enable main-window features** (titlebar capsule, context ring, wallpapers, Chinese UI): on macOS, quit Antigravity completely (`⌘Q`) and open `~/Applications/Antigravity (Zhiyun).app`; on Windows, launch Antigravity with `--remote-debugging-address=127.0.0.1 --remote-debugging-port=0` in its shortcut target.
+2. **To enable main-window features** (titlebar capsule, context ring, wallpapers, Chinese UI): on macOS, click **Restart & Enable** inside the Zhiyun panel or open `~/Applications/Antigravity (Zhiyun).app`; on Windows, launch Antigravity with `--remote-debugging-address=127.0.0.1 --remote-debugging-port=0` in its shortcut target.
 
 ### Option 2: Manual Terminal Install
 
@@ -114,7 +113,13 @@ Clone the repository into Antigravity's global plugins directory so `plugin.json
 git clone https://github.com/gongzhiyun/zhiyun.git ~/.gemini/config/plugins/agy-tools
 ```
 
-To enable the macOS live titlebar, context ring, main-window wallpapers, and Chinese UI, quit Antigravity completely (`⌘Q`) and launch with:
+To enable the macOS live titlebar, context ring, main-window wallpapers, and Chinese UI, install the macOS launcher (recommended):
+
+```sh
+node ~/.gemini/config/plugins/agy-tools/server.mjs --install-launcher --en
+```
+
+Or quit Antigravity completely (`⌘Q`) and launch with:
 
 ```sh
 open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0

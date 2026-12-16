@@ -98,13 +98,12 @@
 帮我安装开源插件「知韫 (Zhiyun)」：
 1. 将 https://github.com/gongzhiyun/zhiyun.git 克隆到 ~/.gemini/config/plugins/agy-tools（确保 plugin.json 在目录第一层）。
 2. 检查节点环境是否为 Node.js 22.5+，并运行 node --test usage.test.mjs 验证。
-3. 如果当前是 macOS，帮我在 ~/Applications/ 创建一个「Antigravity (知韫).app」启动器，内部执行：
-   /usr/bin/open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0
+3. 如果当前是 macOS，运行 `node ~/.gemini/config/plugins/agy-tools/server.mjs --install-launcher` 在 ~/Applications/ 创建「Antigravity (知韫).app」启动器（自动实体拷贝应用图标、签名并刷新图标缓存，且已打开未带调试参数时会自动优雅重启）。
 ```
 
 安装完成后：
 1. 在左侧 **自定义 → 插件（Customizations → Plugins）** 确认 **Zhiyun**（中文界面显示为 **知韫**）已启用（若右侧面板暂未接入数据，在 MCP 设置中刷新 `agy-tools_guanlan` 或重启一次应用即可）。
-2. **启用主窗口增强**（顶栏胶囊、容量环、实景壁纸、汉化）：macOS 按 `⌘Q` 完全退出 Antigravity，再打开 `~/Applications/Antigravity (知韫).app`；Windows 可为 Antigravity 快捷方式追加启动参数 `--remote-debugging-address=127.0.0.1 --remote-debugging-port=0`。
+2. **启用主窗口增强**（顶栏胶囊、容量环、实景壁纸、汉化）：macOS 可直接点击知韫面板顶部的**「重启并启用」**按钮，或直接打开 `~/Applications/Antigravity (知韫).app`；Windows 可为 Antigravity 快捷方式追加启动参数 `--remote-debugging-address=127.0.0.1 --remote-debugging-port=0`。
 
 ### 方式二：手动终端安装
 
@@ -114,7 +113,13 @@
 git clone https://github.com/gongzhiyun/zhiyun.git ~/.gemini/config/plugins/agy-tools
 ```
 
-如需启用 macOS 主窗口实时顶栏、容量环、实景壁纸与汉化，按 `⌘Q` 完全退出 Antigravity，再用终端执行：
+如需启用 macOS 主窗口实时顶栏、容量环、实景壁纸与汉化，可一键生成带图标的智能启动器（推荐）：
+
+```sh
+node ~/.gemini/config/plugins/agy-tools/server.mjs --install-launcher
+```
+
+或按 `⌘Q` 完全退出 Antigravity 后在终端执行：
 
 ```sh
 open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0

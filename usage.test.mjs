@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
@@ -20,7 +20,7 @@ import {
   splitOutput,
   usage
 } from './usage.mjs'
-import { accents, addRemote, configure, disableBridge, findAntigravityApp, initBridge, preferences, relaunchDesktop, startBridge, themes, windowTheme } from './server.mjs'
+import { accents, addRemote, configure, disableBridge, findAntigravityApp, initBridge, installMacLauncher, preferences, relaunchDesktop, startBridge, themes, windowTheme } from './server.mjs'
 import { localizeDesktop } from './zh-cn.mjs'
 import { installMeter } from './widgets.mjs'
 import {
@@ -1712,4 +1712,77 @@ test('findAntigravityApp and relaunchDesktop validate macOS app bundle and spawn
   assert.equal(spawned.args[3], '/Applications/Antigravity.app')
   assert.deepEqual(spawned.opts, { detached: true, stdio: 'ignore' })
   assert.equal(unreffed, true)
+})
+
+test('installMacLauncher copies real icon files, replaces stale symlinks, writes valid plist, and registers bundle', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agy-launcher-'))
+  try {
+    const fakeApp = join(dir, 'Antigravity.app')
+    const fakeRes = join(fakeApp, 'Contents', 'Resources')
+    const destDir = join(dir, 'UserApps')
+    mkdirSync(fakeRes, { recursive: true })
+    writeFileSync(join(fakeRes, 'icon.icns'), Buffer.from('icns-bytes'))
+    writeFileSync(join(fakeRes, 'Assets.car'), Buffer.from('car-bytes'))
+
+    // Seed an existing launcher with an external symlink icon.icns to ensure it gets replaced cleanly.
+    const existingRes = join(destDir, 'Antigravity (知韫).app', 'Contents', 'Resources')
+    mkdirSync(existingRes, { recursive: true })
+    symlinkSync(join(fakeRes, 'icon.icns'), join(existingRes, 'icon.icns'))
+
+    const calls = []
+    const res = installMacLauncher({
+      platform: 'darwin',
+      appPath: fakeApp,
+      destDir,
+      exec(cmd, args) { calls.push([cmd, args]) }
+    })
+
+    assert.equal(res.status, 'launcher_installed')
+    assert.equal(res.hasIcon, true)
+    assert.equal(res.hasAssetCatalog, true)
+    assert.equal(res.signed, true)
+    assert.equal(res.registered, true)
+
+    const bundle = res.path
+    assert.equal(statSync(join(bundle, 'Contents', 'Resources', 'icon.icns'), { throwIfNoEntry: false }), undefined)
+    const iconPath = join(bundle, 'Contents', 'Resources', 'AppIcon.icns')
+    const carPath = join(bundle, 'Contents', 'Resources', 'Assets.car')
+    assert.equal(lstatSync(iconPath).isSymbolicLink(), false)
+    assert.equal(lstatSync(carPath).isSymbolicLink(), false)
+    assert.equal(readFileSync(iconPath, 'utf8'), 'icns-bytes')
+    assert.equal(readFileSync(carPath, 'utf8'), 'car-bytes')
+
+    const plist = readFileSync(join(bundle, 'Contents', 'Info.plist'), 'utf8')
+    assert.match(plist, /<key>CFBundleIconFile<\/key>\s*<string>AppIcon<\/string>/)
+    assert.match(plist, /<key>CFBundleIconName<\/key>\s*<string>AppIcon<\/string>/)
+    assert.match(plist, /<key>CFBundleDisplayName<\/key>\s*<string>Antigravity \(知韫\)<\/string>/)
+
+    const launch = readFileSync(join(bundle, 'Contents', 'MacOS', 'launch'), 'utf8')
+    assert.match(launch, /DevToolsActivePort/)
+    assert.match(launch, /--remote-debugging-port=0/)
+    assert.equal((statSync(join(bundle, 'Contents', 'MacOS', 'launch')).mode & 0o111) !== 0, true)
+
+    assert.equal(calls.length, 2)
+    assert.equal(calls[0][0], '/usr/bin/codesign')
+    assert.match(calls[1][0], /lsregister$/)
+
+    // Without Assets.car, CFBundleIconName is omitted
+    rmSync(join(fakeRes, 'Assets.car'))
+    const resNoCar = installMacLauncher({
+      platform: 'darwin',
+      appPath: fakeApp,
+      destDir,
+      bundleName: 'Antigravity (Zhiyun).app',
+      exec() {}
+    })
+    assert.equal(resNoCar.hasIcon, true)
+    assert.equal(resNoCar.hasAssetCatalog, false)
+    const plist2 = readFileSync(join(resNoCar.path, 'Contents', 'Info.plist'), 'utf8')
+    assert.match(plist2, /CFBundleIconFile/)
+    assert.doesNotMatch(plist2, /CFBundleIconName/)
+
+    assert.throws(() => installMacLauncher({ platform: 'linux', appPath: fakeApp, destDir }), /requires macOS/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
