@@ -26,7 +26,7 @@ const isBridgePort = n => Number.isInteger(n) && n >= 1024 && n <= 65535
 const isBridgeToken = s => typeof s === 'string' && /^[a-f0-9]{32,128}$/i.test(s)
 const normalizeEndpoint = entry => entry && typeof entry === 'object' && isBridgePort(entry.port) && isBridgeToken(entry.token)
   ? { port: entry.port, token: entry.token } : null
-const resource = { uri: 'ui://guanlan/usage.html', name, mimeType: 'text/html;profile=mcp-app' }
+const resource = { uri: 'ui://zhiyun/usage.html', name, mimeType: 'text/html;profile=mcp-app' }
 const themes = {
   jade:  { background: '#f0f4f2', foregroundOverride: '#162725', primary: '#1c6459', primaryForegroundOverride: '#f5fcfb', codeForegroundOverride: '#19584f' },
   amber: { background: '#f8f3ea', foregroundOverride: '#2c2017', primary: '#945618', primaryForegroundOverride: '#fffcf7', codeForegroundOverride: '#7b4816' },
@@ -70,32 +70,32 @@ function windowTheme(prefs, paths = defaultPaths) {
     : `linear-gradient(90deg, ${veil(.54, 14)} 0%, ${veil(.20, 68)} 16%, ${veil(.08, 84)} 36%, ${veil(.06, 88)} 50%, ${veil(.08, 84)} 64%, ${veil(.20, 68)} 84%, ${veil(.54, 14)} 100%)`
   return `
     body:is([data-agy-theme],[data-zhiyun-theme]) {
-      --gl-photo: ${photo ? 'url("' + photo + '")' : 'none'};
-      --gl-accent: ${theme.primary};
-      --gl-base: ${theme.background};
-      --gl-ink: ${theme.foregroundOverride};
-      --gl-gold: ${tone.gold};
-      --gl-celadon: ${tone.celadon};
-      --gl-surface: ${tone.surface};
-      --gl-spec: ${tone.spec};
-      --gl-line: color-mix(in srgb, ${isInk ? '#d6eaf4' : 'var(--gl-ink)'} ${isInk ? '12%' : '11%'}, transparent);
+      --zy-photo: ${photo ? 'url("' + photo + '")' : 'none'};
+      --zy-accent: ${theme.primary};
+      --zy-base: ${theme.background};
+      --zy-ink: ${theme.foregroundOverride};
+      --zy-gold: ${tone.gold};
+      --zy-celadon: ${tone.celadon};
+      --zy-surface: ${tone.surface};
+      --zy-spec: ${tone.spec};
+      --zy-line: color-mix(in srgb, ${isInk ? '#d6eaf4' : 'var(--zy-ink)'} ${isInk ? '12%' : '11%'}, transparent);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) ::selection {
-      background: color-mix(in srgb, var(--gl-accent) ${isInk ? '26%' : '20%'}, transparent);
+      background: color-mix(in srgb, var(--zy-accent) ${isInk ? '26%' : '20%'}, transparent);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) :is(.agy-shell,.agy-inset-shell,.agy-sheet) {
       --shell-canvas: ${tone.sidebar};
       --sidebar: ${tone.sidebar};
-      --background: var(--gl-base);
-      --foreground: var(--gl-ink);
-      --primary: var(--gl-accent);
+      --background: var(--zy-base);
+      --foreground: var(--zy-ink);
+      --primary: var(--zy-accent);
       --primary-foreground: ${theme.primaryForegroundOverride};
-      --card: var(--gl-surface);
-      --border: var(--gl-line);
+      --card: var(--zy-surface);
+      --border: var(--zy-line);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home,
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"] {
-      background-color: var(--gl-base);
+      background-color: var(--zy-base);
       background-size: cover;
       background-position: center;
       background-repeat: no-repeat;
@@ -103,26 +103,26 @@ function windowTheme(prefs, paths = defaultPaths) {
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home {
       background-image:
         ${homeLayers},
-        var(--gl-photo);
+        var(--zy-photo);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"] {
       background-image:
         ${chatLayers},
-        var(--gl-photo);
+        var(--zy-photo);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="home-greeting"] :is(h1,h2) {
       font-family: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong","Noto Serif CJK SC",serif;
       font-weight: 600;
       letter-spacing: .045em;
       text-wrap: balance;
-      color: var(--gl-ink);
-      text-shadow: ${isInk ? '0 2px 24px rgba(8,16,24,.9), 0 1px 6px rgba(8,16,24,.68)' : '0 1px 18px var(--gl-base), 0 0 8px var(--gl-base)'};
+      color: var(--zy-ink);
+      text-shadow: ${isInk ? '0 2px 24px rgba(8,16,24,.9), 0 1px 6px rgba(8,16,24,.68)' : '0 1px 18px var(--zy-base), 0 0 8px var(--zy-base)'};
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home [data-testid="suggested-actions-section"] {
       border-radius: 16px;
-      background: color-mix(in srgb, var(--gl-surface) ${isInk ? '64%' : '58%'}, transparent);
+      background: color-mix(in srgb, var(--zy-surface) ${isInk ? '64%' : '58%'}, transparent);
       backdrop-filter: blur(20px) saturate(1.18);
-      box-shadow: 0 10px 32px ${tone.glow}, inset 0 1px 0 var(--gl-spec), inset 0 0 0 1px var(--gl-line);
+      box-shadow: 0 10px 32px ${tone.glow}, inset 0 1px 0 var(--zy-spec), inset 0 0 0 1px var(--zy-line);
       padding: 5px;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"] {
@@ -130,28 +130,28 @@ function windowTheme(prefs, paths = defaultPaths) {
       transition: background-color .16s ease;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"]:hover {
-      background-color: color-mix(in srgb, var(--gl-accent) ${isInk ? '12%' : '8%'}, transparent);
+      background-color: color-mix(in srgb, var(--zy-accent) ${isInk ? '12%' : '8%'}, transparent);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"] .text-secondary-foreground {
-      color: var(--gl-ink);
+      color: var(--zy-ink);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer {
-      background-color: color-mix(in srgb, var(--gl-surface) 88%, transparent);
-      box-shadow: 0 14px 42px ${tone.glow}, inset 0 1px 0 var(--gl-spec), inset 0 0 0 1px var(--gl-line);
+      background-color: color-mix(in srgb, var(--zy-surface) 88%, transparent);
+      box-shadow: 0 14px 42px ${tone.glow}, inset 0 1px 0 var(--zy-spec), inset 0 0 0 1px var(--zy-line);
       transition: box-shadow .18s ease, border-color .18s ease;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer:focus-within {
-      box-shadow: 0 16px 46px ${tone.glow}, inset 0 1px 0 var(--gl-spec), inset 0 0 0 1px color-mix(in srgb, var(--gl-accent) 38%, var(--gl-line));
+      box-shadow: 0 16px 46px ${tone.glow}, inset 0 1px 0 var(--zy-spec), inset 0 0 0 1px color-mix(in srgb, var(--zy-accent) 38%, var(--zy-line));
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer > .surface-composer-card {
-      background-color: color-mix(in srgb, var(--gl-surface) ${isInk ? '85%' : '84%'}, transparent);
+      background-color: color-mix(in srgb, var(--zy-surface) ${isInk ? '85%' : '84%'}, transparent);
       backdrop-filter: blur(24px) saturate(1.18);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row {
       transition: background-color .14s ease, color .14s ease;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row:hover {
-      background-color: color-mix(in srgb, var(--gl-accent) ${isInk ? '12%' : '8.5%'}, transparent);
+      background-color: color-mix(in srgb, var(--zy-accent) ${isInk ? '12%' : '8.5%'}, transparent);
     }`
 }
 
@@ -303,7 +303,7 @@ function installMacLauncher({
 \t<key>CFBundleExecutable</key>
 \t<string>launch</string>
 ${iconKeys ? iconKeys + '\n' : ''}\t<key>CFBundleIdentifier</key>
-\t<string>local.guanlan.antigravity</string>
+\t<string>local.zhiyun.antigravity</string>
 \t<key>CFBundleInfoDictionaryVersion</key>
 \t<string>6.0</string>
 \t<key>CFBundleName</key>

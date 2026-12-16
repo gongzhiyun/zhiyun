@@ -23,15 +23,15 @@ export function installMeter() {
       #track { opacity:.32 }
       #arc { transition:stroke-dasharray .4s cubic-bezier(.22,1,.36,1); stroke-linecap:round }
       section {
-        --ink:var(--gl-ink,var(--foreground,CanvasText));
+        --ink:var(--zy-ink,var(--foreground,CanvasText));
         --soft:color-mix(in srgb,var(--ink) 68%,transparent);
-        --line:var(--gl-line,color-mix(in srgb,var(--ink) 12%,transparent));
+        --line:var(--zy-line,color-mix(in srgb,var(--ink) 12%,transparent));
         position:fixed; inset:auto; margin:0; box-sizing:border-box; width:min(348px,calc(100vw - 20px));
-        background:color-mix(in srgb,var(--gl-surface,var(--popover,Canvas)) 95%,transparent);
+        background:color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 95%,transparent);
         backdrop-filter:blur(20px) saturate(1.15); color:var(--ink);
         border:1px solid var(--line); border-radius:16px;
         padding:14px 16px 13px;
-        box-shadow:0 14px 42px rgba(6,20,24,.20),0 2px 6px rgba(6,20,24,.07),inset 0 1px 0 var(--gl-spec,rgba(255,255,255,.12));
+        box-shadow:0 14px 42px rgba(6,20,24,.20),0 2px 6px rgba(6,20,24,.07),inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.12));
         font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
         font-variant-numeric:tabular-nums; text-align:left; white-space:normal
       }
@@ -122,13 +122,13 @@ export function installMeter() {
       <style>
         :host {
           display:inline-flex; flex:none; align-items:center; align-self:center; position:relative; margin:0 8px 0 6px;
-          --ink:var(--gl-ink,var(--foreground,CanvasText));
-          --accent:var(--gl-accent,var(--primary,#1c6459));
-          --gold:var(--gl-gold,#bd8028);
-          --celadon:var(--gl-celadon,#6b8779);
+          --ink:var(--zy-ink,var(--foreground,CanvasText));
+          --accent:var(--zy-accent,var(--primary,#1c6459));
+          --gold:var(--zy-gold,#bd8028);
+          --celadon:var(--zy-celadon,#6b8779);
           --muted:color-mix(in srgb,var(--ink) 66%,transparent);
           --sub:color-mix(in srgb,var(--ink) 52%,transparent);
-          --line:var(--gl-line,color-mix(in srgb,var(--ink) 12%,transparent));
+          --line:var(--zy-line,color-mix(in srgb,var(--ink) 12%,transparent));
           --hover:color-mix(in srgb,var(--accent) 8%,transparent);
           --folio:color-mix(in srgb,var(--accent) 6%,transparent);
           --err:#c44536;
@@ -590,7 +590,7 @@ export function installMeter() {
         hero.replaceChildren()
         const top = add(hero,'div','','hero-top')
         const rawModel = row?.model || txt(row?.checkpoint ? '上下文压缩' : '模型调用', row?.checkpoint ? 'Checkpoint' : 'Model call')
-        const modelText = zh && window.guanlanChinese ? window.guanlanChinese.model(rawModel) : rawModel
+        const modelText = zh && window.zhiyunChinese ? window.zhiyunChinese.model(rawModel) : rawModel
         const mTag = add(top,'span',modelText,'hero-model')
         mTag.title = modelText
         const liveMeta = add(top,'span','','hero-rate')
@@ -921,7 +921,7 @@ export function installMeter() {
     const pct = n => n > 0 && n < .001 ? '<0.1%' : +(100 * n).toFixed(1) + '%'
     const ratio = used / limit
     const title = zh ? '上下文容量' : 'Context window'
-    host.style.setProperty('--tint', ratio >= .95 ? '#cc4538' : ratio >= .8 ? '#d4861e' : 'var(--gl-accent, var(--primary, #2e8b7a))')
+    host.style.setProperty('--tint', ratio >= .95 ? '#cc4538' : ratio >= .8 ? '#d4861e' : 'var(--zy-accent, var(--primary, #2e8b7a))')
     button.setAttribute('aria-label', (zh ? '知韫 · ' : 'Zhiyun · ') + title + ' ' + pct(ratio))
     select('#arc').setAttribute('stroke-dasharray', Math.min(100, ratio * 100) + ' 100')
     select('strong').textContent = title

@@ -102,7 +102,7 @@
 ```
 
 安装完成后：
-1. 在左侧 **自定义 → 插件（Customizations → Plugins）** 确认 **Zhiyun**（中文界面显示为 **知韫**）已启用（若右侧面板暂未接入数据，在 MCP 设置中刷新 `agy-tools_guanlan` 或重启一次应用即可）。
+1. 在左侧 **自定义 → 插件（Customizations → Plugins）** 确认 **Zhiyun**（中文界面显示为 **知韫**）已启用（若右侧面板暂未接入数据，在 MCP 设置中刷新 `agy-tools_zhiyun` 或重启一次应用即可）。
 2. **启用主窗口增强**（顶栏胶囊、容量环、实景壁纸、汉化）：macOS 可直接点击知韫面板顶部的**「重启并启用」**按钮，或直接打开 `~/Applications/Antigravity (知韫).app`；Windows 可为 Antigravity 快捷方式追加启动参数 `--remote-debugging-address=127.0.0.1 --remote-debugging-port=0`。
 
 ### 方式二：手动终端安装
@@ -131,7 +131,7 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 
 ### 更新与卸载
 
-- **更新**：在插件目录执行 `git pull`（或直接对 Antigravity 说「更新 `~/.gemini/config/plugins/agy-tools` 里的知韫插件」），然后在 MCP 设置中刷新 `agy-tools_guanlan`（或重启 Antigravity）。
+- **更新**：在插件目录执行 `git pull`（或直接对 Antigravity 说「更新 `~/.gemini/config/plugins/agy-tools` 里的知韫插件」），然后在 MCP 设置中刷新 `agy-tools_zhiyun`（或重启 Antigravity）。
 - **卸载**：如需恢复安装前的 Antigravity 主题配色，请先在「主窗口主题」点击**「还原原主题」**，再在 **自定义 → 插件** 中卸载或删除 `~/.gemini/config/plugins/agy-tools`。
 
 ---

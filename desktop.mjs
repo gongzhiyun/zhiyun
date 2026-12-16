@@ -14,9 +14,9 @@ export function appDataDir(platform = process.platform, env = process.env, home 
 }
 const appData = appDataDir()
 const daemon = join(homedir(), '.gemini/antigravity/daemon')
-const worldName = 'guanlan.zh-cn'
+const worldName = 'zhiyun.zh-cn'
 const chinese = '(' + localizeDesktop.toString() + ')(true)'
-const english = '(window.guanlanChinese?.stop(), true)'
+const english = '(window.zhiyunChinese?.stop(), true)'
 const disposeMeter = '(window.zhiyunMeter?.dispose(), true)'
 const loopbackHosts = new Set(['127.0.0.1', 'localhost', '[::1]'])
 const probeBackoffMs = [2000, 4000, 8000, 15000, 30000, 60000]
@@ -60,7 +60,7 @@ export const verifyHub = `(() => {
 })()`
 
 export function installTheme(css) {
-  const id = 'guanlan-window-theme'
+  const id = 'zhiyun-window-theme'
   const current = document.getElementById(id)
   if (!css) {
     current?.remove()
@@ -80,11 +80,11 @@ export function installTheme(css) {
 export function checkHealth({ needTheme, needLang, needMeter }) {
   if (!document.body || !document.head) return false
   if (needTheme) {
-    const style = document.getElementById('guanlan-window-theme')
+    const style = document.getElementById('zhiyun-window-theme')
     if (!style || !style.sheet || !document.body.hasAttribute('data-zhiyun-theme')) return false
   }
   if (needLang) {
-    const zh = window.guanlanChinese
+    const zh = window.zhiyunChinese
     if (!zh || (typeof zh.alive === 'function' && !zh.alive())) return false
   }
   if (needMeter && !window.zhiyunMeter) return false

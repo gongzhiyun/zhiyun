@@ -180,7 +180,7 @@ test('preferences recovers from corrupt JSON and unknown theme names', () => {
     assert.equal(normalized.theme, 'jade')
     assert.equal(normalized.lang, 'zh')
     assert.equal(normalized.opacity, undefined)
-    assert.ok(windowTheme(normalized, paths).includes('--gl-accent: ' + themes.jade.primary))
+    assert.ok(windowTheme(normalized, paths).includes('--zy-accent: ' + themes.jade.primary))
   } finally {
     cleanup()
   }
@@ -534,7 +534,7 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
 
   try {
     assert.equal(localizeDesktop(true), true)
-    const { translate, model } = win.guanlanChinese
+    const { translate, model } = win.zhiyunChinese
 
     // Core phrases, trailing period handling, shortcuts, badges, compound labels, templates
     assert.equal(translate('Choose where terminal sessions appear', ''), '选择终端的显示位置')
@@ -646,7 +646,7 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(tUnit.data, '')
 
     // Stop restores all original English text cleanly
-    win.guanlanChinese.stop()
+    win.zhiyunChinese.stop()
     assert.equal(doc.documentElement.lang, 'en')
     assert.equal(tNum.data, '6')
     assert.equal(tUnit.data, ' minutes ago')
@@ -1052,14 +1052,14 @@ test('pageLiveUsage computes full-session summary and per-turn totals across pag
 test('checkHealth, discoverLocalHubPorts, readDevToolsPort, and diagnoseDesktop verify desktop readiness', async () => {
   // 1. checkHealth detects missing style, theme attribute, zh-CN alive(), or meter
   const makePage = ({ style = true, sheet = true, themeAttr = true, zh = true, zhAlive = true, meter = true } = {}) => {
-    const styleEl = style ? { id: 'guanlan-window-theme', sheet: sheet ? {} : null } : null
+    const styleEl = style ? { id: 'zhiyun-window-theme', sheet: sheet ? {} : null } : null
     const doc = {
       head: {},
       body: { hasAttribute: k => k === 'data-zhiyun-theme' && themeAttr },
-      getElementById: id => (id === 'guanlan-window-theme' ? styleEl : null)
+      getElementById: id => (id === 'zhiyun-window-theme' ? styleEl : null)
     }
     const win = {
-      guanlanChinese: zh ? { alive: () => zhAlive } : undefined,
+      zhiyunChinese: zh ? { alive: () => zhAlive } : undefined,
       zhiyunMeter: meter ? {} : undefined
     }
     return { window: win, document: doc }
@@ -1324,7 +1324,7 @@ test('desktopAppearance avoids permanent probe blacklist, reconciles concurrent 
     // 2. Concurrent set() while initial apply is in-flight must NOT be dropped
     ctl.set({ lang: 'en', css: 'body{color:blue}' })
     assert.equal(await waitFor(() => ctl.connected && appliedExprs.length >= 2), true)
-    assert.ok(appliedExprs[1].includes('guanlanChinese?.stop()'))
+    assert.ok(appliedExprs[1].includes('zhiyunChinese?.stop()'))
     assert.ok(appliedExprs[1].includes('body{color:blue}'))
     assert.equal(ctl.diagnostics.remoteReady, 1)
     assert.equal(ctl.diagnostics.localReady, 0)
@@ -2002,6 +2002,7 @@ test('installMacLauncher copies real icon files, replaces stale symlinks, writes
     assert.match(plist, /<key>CFBundleIconFile<\/key>\s*<string>AppIcon<\/string>/)
     assert.match(plist, /<key>CFBundleIconName<\/key>\s*<string>AppIcon<\/string>/)
     assert.match(plist, /<key>CFBundleDisplayName<\/key>\s*<string>Antigravity \(知韫\)<\/string>/)
+    assert.match(plist, /<key>CFBundleIdentifier<\/key>\s*<string>local\.zhiyun\.antigravity<\/string>/)
 
     const launch = readFileSync(join(bundle, 'Contents', 'MacOS', 'launch'), 'utf8')
     assert.match(launch, /DevToolsActivePort/)

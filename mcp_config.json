@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "guanlan": {
+    "zhiyun": {
       "command": "node",
       "args": ["${PLUGIN_ROOT}/server.mjs"]
     }

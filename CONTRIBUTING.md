@@ -24,7 +24,7 @@ node --check server.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs usage.test.m
 node --test usage.test.mjs
 ```
 
-修改后端 `.mjs` 文件后，在 Antigravity 的 MCP 设置中刷新 `agy-tools_guanlan`（或重启应用）即可立即生效；只改 `dashboard.html` 时重新打开知韫面板即可。
+修改后端 `.mjs` 文件后，在 Antigravity 的 MCP 设置中刷新 `agy-tools_zhiyun`（或重启应用）即可立即生效；只改 `dashboard.html` 时重新打开知韫面板即可。
 
 ### 常见贡献场景
 - **补充 / 更新模型单价**：修改 `usage.mjs` 中的 `rates` 表（注明官方定价来源与核对日期），同步更新 `README.md` 与 `README.en.md` 表格，并在 `usage.test.mjs` 补充用例。
@@ -55,7 +55,7 @@ node --check server.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs usage.test.m
 node --test usage.test.mjs
 ```
 
-After editing `.mjs` files, refresh `agy-tools_guanlan` in Antigravity MCP settings (or restart Antigravity). Edits to `dashboard.html` load on reopening the Zhiyun pane.
+After editing `.mjs` files, refresh `agy-tools_zhiyun` in Antigravity MCP settings (or restart Antigravity). Edits to `dashboard.html` load on reopening the Zhiyun pane.
 
 ### Common Contributions
 - **Model pricing updates**: Update `rates` in `usage.mjs`, keep the pricing tables in `README.md` and `README.en.md` in sync, and add a regression case in `usage.test.mjs`.

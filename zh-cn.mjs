@@ -2,7 +2,7 @@
 // It has no Node access, storage, or network calls.
 export function localizeDesktop(enabled) {
   if (window !== window.top) return false
-  window.guanlanChinese?.stop()
+  window.zhiyunChinese?.stop()
   if (!enabled) return true
 
   const normalize = text => text
@@ -3959,7 +3959,7 @@ export function localizeDesktop(enabled) {
     walk(document.body)
     observeRoot(document.body)
   }
-  window.guanlanChinese = {
+  window.zhiyunChinese = {
     model,
     translate,
     alive: () => Boolean(document.body && observedBody === document.body),
@@ -3974,7 +3974,7 @@ export function localizeDesktop(enabled) {
         const root = ref.deref()
         if (root) restoreTree(root)
       }
-      delete window.guanlanChinese
+      delete window.zhiyunChinese
     }
   }
   if (document.body) start()
