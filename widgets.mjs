@@ -742,9 +742,9 @@ export function installMeter() {
         if (cap && cap.limit > 0) {
           const capRatio = cap.used / cap.limit
           const turnsLeft = cap.pace?.turnsLeft
-          if (capRatio >= 0.65 || (turnsLeft != null && turnsLeft <= 8)) {
-            const hot = capRatio >= 0.90 || (turnsLeft != null && turnsLeft <= 2)
-            const warn = !hot && (capRatio >= 0.80 || (turnsLeft != null && turnsLeft <= 5))
+          if (capRatio >= 0.65 || (capRatio >= 0.55 && turnsLeft != null && turnsLeft <= 5)) {
+            const hot = capRatio >= 0.90 || (capRatio >= 0.70 && turnsLeft != null && turnsLeft <= 2)
+            const warn = !hot && (capRatio >= 0.80 || (capRatio >= 0.65 && turnsLeft != null && turnsLeft <= 4))
             const paceEl = add(hero,'div','','hero-pace' + (hot ? ' is-hot' : warn ? ' is-warn' : ''))
             const left = add(paceEl,'span','')
             left.append(document.createTextNode(txt('上下文 ','Context ')))
@@ -953,7 +953,7 @@ export function installMeter() {
     const pace = data.pace
     const footLeft = select('footer > .foot-l')
     footLeft.replaceChildren(document.createTextNode(zh ? '剩余容量' : 'Free capacity'))
-    if (ratio >= .8 || (pace && pace.turnsLeft <= 3)) {
+    if (ratio >= .8 || (ratio >= .65 && pace && pace.turnsLeft <= 3)) {
       const tip = document.createElement('span')
       tip.className = 'compact-tip'
       tip.textContent = zh ? '建议 /compact' : 'Try /compact'

@@ -238,25 +238,32 @@ const liveTurnKey = row => Number.isInteger(row.turn) && row.turn >= 0 ? String(
 function estimatePace(all, capacity) {
   if (!capacity || !(capacity.limit > 0) || !(capacity.used >= 0)) return null
   const free = Math.max(0, capacity.limit - capacity.used)
+  const chrono = [...all].sort((a, b) => (a.step ?? 0) - (b.step ?? 0) || (a.at ?? 0) - (b.at ?? 0))
+  let start = 0
+  for (let i = chrono.length - 1; i >= 0; i--) {
+    if (chrono[i].checkpoint) { start = i + 1; break }
+  }
   const turnPeaks = new Map()
-  for (const row of all) {
+  for (let i = start; i < chrono.length; i++) {
+    const row = chrono[i]
     if (!Number.isInteger(row.turn) || row.turn <= 0) continue
     const totalIn = (row.input || 0) + (row.cache || 0)
     if (totalIn > (turnPeaks.get(row.turn) || 0)) turnPeaks.set(row.turn, totalIn)
   }
   const ordered = [...turnPeaks.entries()].sort((a, b) => a[0] - b[0]).map(([, peak]) => peak)
+  if (!ordered.length || capacity.used < ordered[ordered.length - 1] * 0.7) return null
   const deltas = []
   for (let i = 1; i < ordered.length; i++) {
+    if (ordered[i] < ordered[i - 1] * 0.7) { deltas.length = 0; continue }
     const diff = ordered[i] - ordered[i - 1]
     if (diff > 0) deltas.push(diff)
   }
-  let growthPerTurn = 0
-  if (deltas.length) {
-    const recent = deltas.slice(-5)
-    growthPerTurn = Math.round(recent.reduce((s, v) => s + v, 0) / recent.length)
-  } else if (capacity.used >= 8000 && ordered.length >= 1) {
-    growthPerTurn = Math.max(2500, Math.round(capacity.used / ordered.length))
-  }
+  if (!deltas.length) return null
+  const recent = deltas.slice(-5).sort((a, b) => a - b)
+  const mid = recent.length >> 1
+  const growthPerTurn = recent.length % 2
+    ? recent[mid]
+    : Math.round((recent[mid - 1] + recent[mid]) / 2)
   if (!(growthPerTurn > 0)) return null
   return { growthPerTurn, turnsLeft: Math.max(0, Math.floor(free / growthPerTurn)) }
 }

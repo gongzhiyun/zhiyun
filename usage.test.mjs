@@ -1691,6 +1691,70 @@ test('buildTrend, yesterday comparison, and pageLiveUsage sparkline + pace estim
   assert.equal(live.spark[3].ttft, 1.2)
   assert.equal(live.capacity.pace.growthPerTurn, 20000)
   assert.equal(live.capacity.pace.turnsLeft, 10) // 200k free / 20k per turn = 10 turns
+
+  // Single-turn session must not infer per-turn growth from static system overhead
+  const firstTurn = pageLiveUsage({
+    title: 'Single Turn', busy: false, started: anchor,
+    capacity: { used: 97_000, limit: 512_000, groups: [{ label: ['消息', 'Messages'], tokens: 60_000 }] },
+    entries: [{ at: anchor, step: 1, turn: 1, input: 97_000, cache: 0, output: 200 }]
+  })
+  assert.equal(firstTurn.capacity.pace, undefined)
+
+  // Post-compact checkpoint clears stale pre-compact deltas until 2 post-compact turns exist
+  const preCompactHeavy = [
+    { at: anchor - 40_000, step: 4, turn: 4, input: 10_000, cache: 360_000, output: 300 }, // 370k (+100k)
+    { at: anchor - 50_000, step: 3, turn: 3, input: 10_000, cache: 260_000, output: 300 }, // 270k (+100k)
+    { at: anchor - 60_000, step: 2, turn: 2, input: 10_000, cache: 160_000, output: 300 }, // 170k (+100k)
+    { at: anchor - 70_000, step: 1, turn: 1, input: 70_000, cache: 0, output: 300 }        // 70k
+  ]
+  const rightAfterCompact = pageLiveUsage({
+    title: 'After Compact', busy: false, started: anchor,
+    capacity: { used: 97_000, limit: 512_000, groups: [] },
+    entries: [
+      { at: anchor - 10_000, step: 6, turn: 5, input: 7_000, cache: 90_000, output: 200 },
+      { at: anchor - 20_000, step: 5, turn: 4, checkpoint: true, input: 370_000, cache: 0, output: 500 },
+      ...preCompactHeavy
+    ]
+  })
+  assert.equal(rightAfterCompact.capacity.pace, undefined)
+
+  // Immediate capacity plunge after /compact (even before checkpoint row or new turn logs) clears stale pace
+  const plungeOnly = pageLiveUsage({
+    title: 'Plunge Only', busy: false, started: anchor,
+    capacity: { used: 97_000, limit: 512_000, groups: [] },
+    entries: preCompactHeavy
+  })
+  assert.equal(plungeOnly.capacity.pace, undefined)
+
+  // Two turns after compact (even without checkpoint flag) compute fresh post-compact pace only
+  const postCompactGrowing = pageLiveUsage({
+    title: 'Post Compact Growth', busy: false, started: anchor,
+    capacity: { used: 119_000, limit: 512_000, groups: [] },
+    entries: [
+      { at: anchor, step: 7, turn: 6, input: 12_000, cache: 107_000, output: 200 },         // 119k (+12k)
+      { at: anchor - 10_000, step: 6, turn: 5, input: 10_000, cache: 97_000, output: 200 }, // 107k (+10k)
+      { at: anchor - 20_000, step: 5, turn: 4, input: 7_000, cache: 90_000, output: 200 },  // 97k (dropped >30%)
+      ...preCompactHeavy.map(r => ({ ...r, turn: r.turn - 1 > 0 ? r.turn - 1 : 1 })).filter(r => r.step >= 2)
+    ]
+  })
+  assert.equal(postCompactGrowing.capacity.pace.growthPerTurn, 11000)
+  assert.equal(postCompactGrowing.capacity.pace.turnsLeft, Math.floor((512_000 - 119_000) / 11000))
+
+  // Median estimator resists a single-turn spike
+  const spikeEntries = [
+    { at: anchor, step: 6, turn: 6, input: 13_000, cache: 183_000, output: 200 },          // 196k (+13k)
+    { at: anchor - 10_000, step: 5, turn: 5, input: 11_000, cache: 172_000, output: 200 }, // 183k (+11k)
+    { at: anchor - 20_000, step: 4, turn: 4, input: 120_000, cache: 52_000, output: 200 }, // 172k (+120k spike)
+    { at: anchor - 30_000, step: 3, turn: 3, input: 12_000, cache: 40_000, output: 200 },  // 52k (+12k)
+    { at: anchor - 40_000, step: 2, turn: 2, input: 10_000, cache: 30_000, output: 200 },  // 40k (+10k)
+    { at: anchor - 50_000, step: 1, turn: 1, input: 30_000, cache: 0, output: 200 }        // 30k
+  ]
+  const spikeLive = pageLiveUsage({
+    title: 'Spike Resistant', busy: false, started: anchor,
+    capacity: { used: 196_000, limit: 512_000, groups: [] },
+    entries: spikeEntries
+  })
+  assert.equal(spikeLive.capacity.pace.growthPerTurn, 12000)
 })
 
 test('family attribution nests subagents under parent, rolls up family bills, supports family focus, and guards cycles', () => {
@@ -2056,6 +2120,14 @@ test('installMeter capacity footer keeps compact-tip distinct from remaining cap
   Object.assign(globalThis, { window: win, document: doc, location: { pathname: '/c/' + sid, search: '' } })
   try {
     assert.equal(installMeter(), true)
+    // Low utilization (19%) never shows compact-tip even with small turnsLeft
+    win.zhiyunMeter.update(sid, {
+      page: 0, pages: 1, count: 1, entries: [],
+      capacity: { used: 97_280, limit: 512_000, groups: [{ label: ['消息', 'Messages'], tokens: 60_000 }], pace: { growthPerTurn: 80_000, turnsLeft: 2 } }
+    }, 'zh')
+    assert.equal(footLeft.children.length, 1)
+    assert.equal(footLeft.children[0].textContent, '剩余容量')
+
     // First update: >3 turns left -> no compact-tip pill
     win.zhiyunMeter.update(sid, {
       page: 0, pages: 1, count: 1, entries: [],
@@ -2214,6 +2286,46 @@ test('installMeter live elapsed timer formats seconds, minutes, and hours cleanl
 
     runAt(null, 'zh')
     assert.equal(elapsedEl.textContent, '运行中')
+
+    // HUD hero-pace banner must not warn or suggest /compact at low utilization (19%)
+    const heroEl = liveRoot._map.get('#hero')
+    const findByClass = (node, cls) => {
+      if (!node || typeof node !== 'object') return null
+      if (String(node.className || '').split(/\s+/).includes(cls)) return node
+      for (const ch of node.children || []) {
+        const hit = findByClass(ch, cls)
+        if (hit) return hit
+      }
+      return null
+    }
+    const updateCap = (used, pace) => {
+      win.zhiyunMeter.update(sid, {
+        page: 0, pages: 1, count: 2, entries: [], busy: false,
+        summary: { input: 1000, cache: 9000, response: 200, thinking: 100, cost: 0.01, priced: 2, estimated: 0, turns: 2 },
+        capacity: { used, limit: 512_000, groups: [], ...(pace ? { pace } : {}) }
+      }, 'zh')
+    }
+
+    updateCap(97_280, { growthPerTurn: 80_000, turnsLeft: 5 }) // 19%
+    assert.equal(findByClass(heroEl, 'hero-pace'), null)
+
+    updateCap(297_000, { growthPerTurn: 50_000, turnsLeft: 4 }) // 58%: calm info only, no /compact hint
+    const calm = findByClass(heroEl, 'hero-pace')
+    assert.ok(calm)
+    assert.equal(calm.className, 'hero-pace')
+    assert.equal(findByClass(calm, 'pace-hint'), null)
+
+    updateCap(372_500, { growthPerTurn: 60_000, turnsLeft: 2 }) // 72.7% + <=2 turns: hot + /compact hint
+    const hot = findByClass(heroEl, 'hero-pace')
+    assert.ok(hot)
+    assert.equal(hot.className, 'hero-pace is-hot')
+    assert.equal(findByClass(hot, 'pace-hint')?.textContent, '建议 /compact')
+
+    updateCap(420_000, null) // 82% even without pace: warn + /compact hint
+    const warn = findByClass(heroEl, 'hero-pace')
+    assert.ok(warn)
+    assert.equal(warn.className, 'hero-pace is-warn')
+    assert.equal(findByClass(warn, 'pace-hint')?.textContent, '建议 /compact')
   } finally {
     win.zhiyunMeter?.dispose()
     Date.now = saved.now
