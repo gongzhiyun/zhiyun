@@ -5,6 +5,9 @@ export function installMeter() {
   const host = document.createElement('span')
   host.id = 'zhiyun-capacity'
   const root = host.attachShadow({ mode: 'closed' })
+  // Song-style serif for headings, and a faint paper grain under both popovers.
+  const SERIF = `"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif`
+  const GRAIN = `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0'/></filter><rect width='160' height='160' filter='url(%23g)'/></svg>") 0 0/160px 160px`
   root.innerHTML = `
     <style>
       :host { display:inline-flex; flex:none; align-items:center; align-self:center; vertical-align:middle; -webkit-app-region:no-drag }
@@ -28,7 +31,7 @@ export function installMeter() {
         --soft:color-mix(in srgb,var(--ink) 68%,transparent);
         --line:var(--zy-line,color-mix(in srgb,var(--ink) 12%,transparent));
         position:fixed; inset:auto; margin:0; box-sizing:border-box; width:min(348px,calc(100vw - 20px));
-        background:color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 95%,transparent);
+        background:${GRAIN},color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 95%,transparent);
         backdrop-filter:blur(20px) saturate(1.15); color:var(--ink);
         border:1px solid var(--line); border-radius:16px;
         padding:14px 16px 13px;
@@ -42,7 +45,7 @@ export function installMeter() {
       .head-right { display:inline-flex; align-items:center; gap:7px }
       small,b,em { font:inherit; font-style:normal; font-variant-numeric:tabular-nums }
       small,em,footer { color:var(--soft); font-size:11.5px }
-      strong { font-weight:580; font-size:13.5px; color:var(--ink) }
+      strong { font:600 14px/1.3 ${SERIF}; letter-spacing:.06em; color:var(--ink) }
       #pct {
         font-size:11px; font-weight:600; padding:1px 7px; border-radius:999px;
         color:var(--tint); background:color-mix(in srgb,var(--tint) 13%,transparent);
@@ -214,6 +217,7 @@ export function installMeter() {
           color:var(--hud-ink);
           color-scheme:dark;
           background:
+            ${GRAIN},
             radial-gradient(240px 120px at 8% 0%,var(--hud-glow-a),transparent 70%),
             radial-gradient(240px 130px at 94% 4%,var(--hud-glow-b),transparent 72%),
             var(--hud-bg);
@@ -244,7 +248,7 @@ export function installMeter() {
         .head-beat i:nth-child(3) { height:13px; background:var(--hud-think); animation-delay:-.15s }
         .head-beat i:last-child { height:7px; background:var(--hud-gold); animation-delay:-.55s }
         section.is-busy .head-beat i { opacity:1; animation:wave .9s ease-in-out infinite alternate }
-        #title { color:var(--hud-ink); font-weight:600; font-size:12.5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; flex:1 }
+        #title { color:var(--hud-ink); font:600 13px/1.35 ${SERIF}; letter-spacing:.03em; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; flex:1 }
         #live-pill {
           display:inline-flex; align-items:center; gap:5px; flex:none; height:21px; padding:0 8.5px; white-space:nowrap;
           border-radius:999px; font-size:10.5px; font-weight:600; color:var(--hud-good);
@@ -380,6 +384,7 @@ export function installMeter() {
           position:relative; z-index:1; flex:none; box-sizing:border-box; width:7px; height:7px; border-radius:50%;
           border:1.5px solid currentColor; background:#111a20
         }
+        .turn-head span { font-family:${SERIF}; letter-spacing:.08em }
         .turn-head em { font-size:10px; font-weight:450; letter-spacing:0; color:var(--hud-sub) }
         /* One quiet thread ties the steps of a turn together. */
         .turn-head::after,details::after {
@@ -444,6 +449,14 @@ export function installMeter() {
         footer .ico-btn:hover:not(:disabled) { border-color:color-mix(in srgb,var(--hud-in) 46%,transparent); color:var(--hud-in); background:color-mix(in srgb,var(--hud-in) 11%,transparent) }
         #page { padding:0 4px; color:var(--hud-ink); font-weight:560 }
         #empty { text-align:center; padding:24px; color:var(--hud-sub); font-size:12px }
+        #empty .verse { display:block; margin-top:8px; font:400 11.5px/1.6 ${SERIF}; font-style:normal; letter-spacing:.24em; opacity:.72 }
+        /* 知韫 seal: a small cinnabar mark, slightly askew like a hand-pressed stamp. */
+        .seal {
+          display:inline-grid; place-items:center; flex:none; width:15px; height:15px; border-radius:3px;
+          background:color-mix(in srgb,var(--hud-hot) 78%,#7a1d12); color:#fbefe6;
+          font:600 10px/1 ${SERIF}; transform:rotate(-4deg); opacity:.9;
+          box-shadow:inset 0 0 0 1px rgba(255,240,230,.26)
+        }
 
         @media(max-width:520px) { #live .seg { display:none } }
         @media(max-width:480px) {
@@ -475,6 +488,7 @@ export function installMeter() {
         <div id="hero" hidden></div>
         <div id="list"></div><div id="empty" hidden></div>
         <footer>
+          <span class="seal" title="知韫" aria-hidden="true">韫</span>
           <span id="count"></span>
           <button type="button" class="ico-btn" id="prev"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3.5-4.5 4.5L10 12.5"/></svg></button>
           <span id="page"></span>
@@ -875,8 +889,10 @@ export function installMeter() {
         }
       }
       list.scrollTop = newPage ? 0 : scroll
-      get('#empty').hidden = !!data.entries.length
-      get('#empty').textContent = txt('等待本次调用返回数据','Waiting for usage data')
+      const empty = get('#empty')
+      empty.hidden = !!data.entries.length
+      empty.replaceChildren(document.createTextNode(txt('等待本次调用返回数据','Waiting for usage data')))
+      if (zh) add(empty,'i','行到水穷处，坐看云起时','verse')
       const countText = sum?.turns
         ? unitTxt(sum.turns,'轮','turns','turn') + ' · ' + unitTxt(data.count,'步','steps','step')
         : unitTxt(data.count,'次调用','calls','call')

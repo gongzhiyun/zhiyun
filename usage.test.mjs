@@ -2043,6 +2043,10 @@ test('installMeter capacity footer keeps compact-tip distinct from remaining cap
   assert.match(src, /--hud-in:color-mix\(in srgb,var\(--celadon\)/)
   assert.match(src, /--hud-gold:color-mix\(in srgb,var\(--gold\)/)
   assert.doesNotMatch(src, /#38bdf8|#c084fc|#f472b6|prismFlow/)
+  // Headings use the Song serif; both popovers carry the paper grain; the seal marks the HUD.
+  assert.match(src, /strong \{ font:600 14px\/1\.3 \$\{SERIF\}/)
+  assert.equal((src.match(/\$\{GRAIN\}/g) || []).length, 2)
+  assert.match(src, /class="seal"/)
 
   class StubNode {
     constructor(tag = '') {
