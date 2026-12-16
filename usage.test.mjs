@@ -1972,6 +1972,8 @@ test('installMacLauncher copies real icon files, replaces stale symlinks, writes
 test('installMeter capacity footer keeps compact-tip distinct from remaining capacity readout', () => {
   const src = readFileSync(new URL('widgets.mjs', import.meta.url), 'utf8')
   assert.equal(src.includes('footer span:last-child'), false)
+  assert.match(src, /summary>span:first-child\s*\{[^}]*overflow:hidden/)
+  assert.match(src, /grid-template-columns:minmax\(0,1fr\)\s+138px\s+36px\s+64px/)
 
   class StubNode {
     constructor(tag = '') {

@@ -215,7 +215,7 @@ export function installMeter() {
             radial-gradient(220px 100px at 55% 100%,rgba(52,211,153,.09),transparent 75%),
             var(--hud-bg);
           backdrop-filter:blur(24px) saturate(1.38);
-          position:fixed; inset:auto; margin:0; width:min(454px,calc(100vw - 24px)); box-sizing:border-box;
+          position:fixed; inset:auto; margin:0; width:min(496px,calc(100vw - 24px)); box-sizing:border-box;
           border:1px solid rgba(148,163,184,.24); border-radius:16px;
           box-shadow:0 20px 56px rgba(4,8,20,.46),0 4px 14px rgba(4,8,20,.26),inset 0 1px 0 rgba(255,255,255,.14);
           padding:0; font:inherit; font-variant-numeric:tabular-nums; overflow:hidden; text-align:left; white-space:normal
@@ -362,11 +362,11 @@ export function installMeter() {
         }
         summary {
           list-style:none; cursor:pointer; display:grid; align-items:center;
-          grid-template-columns:1fr 142px 44px 68px; gap:6px;
+          grid-template-columns:minmax(0,1fr) 138px 36px 64px; gap:6px;
           padding:7.5px 14px; font-size:11.5px; text-align:right
         }
         summary::-webkit-details-marker { display:none }
-        summary>span:first-child { display:flex; align-items:center; gap:5px; text-align:left; min-width:0 }
+        summary>span:first-child { display:flex; align-items:center; gap:4px; text-align:left; min-width:0; overflow:hidden }
         summary svg { width:11px; height:11px; stroke:var(--hud-sub); transform:rotate(-90deg); opacity:.8 }
         details[open] summary svg { transform:none; stroke:var(--hud-cyan); opacity:1 }
         .turn-pill {
@@ -385,8 +385,8 @@ export function installMeter() {
         }
         .row-tools.is-err { color:#fda4af; background:rgba(251,113,133,.20); border-color:rgba(251,113,133,.42) }
         .trio {
-          display:inline-grid; grid-template-columns:44px 10px 36px 10px 38px;
-          align-items:baseline; justify-items:center; justify-self:end
+          display:inline-grid; grid-template-columns:44px 8px 38px 8px 40px;
+          align-items:baseline; justify-items:center; justify-self:end; white-space:nowrap
         }
         .trio i { font-style:normal; font-size:9.5px; color:var(--hud-sub); opacity:.36 }
         .trio .t-in { color:#7dd3fc }
@@ -434,10 +434,10 @@ export function installMeter() {
         #empty { text-align:center; padding:24px; color:var(--hud-sub); font-size:12px }
 
         @media(max-width:520px) { #live .seg { display:none } }
-        @media(max-width:440px) {
-          summary { padding-inline:10px; gap:4px; grid-template-columns:1fr 122px 58px }
+        @media(max-width:480px) {
+          summary { padding-inline:10px; gap:5px; grid-template-columns:minmax(0,1fr) 122px 58px }
           summary>.col-hit { display:none }
-          .trio { grid-template-columns:38px 8px 32px 8px 34px }
+          .trio { grid-template-columns:40px 6px 34px 6px 36px }
           .detail-body { padding-left:22px }
         }
         @media(prefers-reduced-motion:reduce) {
