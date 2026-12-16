@@ -3,6 +3,24 @@
 All notable changes to **Zhiyun (知韫)** are documented in this file.  
 本项目采用 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 风格记录主要版本变更。
 
+## [1.10.0] - 2026-12-16
+
+### Added / 新增
+- **新增「杏雨」「雪霁」两套四季宋式主题与 16:9 实景壁纸**（Apricot & Snow Song Themes）：在原有「汝青」「秋山」「松烟」基础上新增春季「杏雨 · 杏花春雨」（`assets/apricot.webp`，暖绯宣纸 `#f7f1ef` / 胭脂 `#9a3f4a` / 缃金 `#a8743a`）与冬季「雪霁 · 断桥残雪」（`assets/snow.webp`，雪素 `#eef1f4` / 黛蓝 `#34557a` / 绛红 `#8f4a3c`），主题工作室升级为五栏画廊并同步面板独立换肤与壁纸遮罩校验。
+- **macOS 一键重启启用与实景图标启动器生成**（One-Click macOS Relaunch & Launcher Installer）：`server.mjs` 新增 `--install-launcher` CLI（实体拷贝应用图标、自动签名并刷新 LaunchServices 缓存，在 `~/Applications/` 创建 `Antigravity (知韫).app` / `Antigravity (Zhiyun).app`）以及面板顶部「重启并启用」快捷动作，免去手敲调试参数。
+
+### Changed / 优化与调整
+- **宋式美学全链路打磨（看板与实时 HUD）**（Song-Aesthetic Visual Overhaul）：
+  - **看板画卷**：为概览画卷与明细账本卡片叠加轻量宣纸微纹（不铺满 `body`，滚动无噪点爬行）；将分区标题与空状态题词升级为宋体层级体系并配倾斜朱砂「韫」印；趋势图新增**水墨晕染面积滤镜（`#trInk`）**与**金色虚线均值参考线**；表格表头改为 `position: sticky` 滚动吸顶（配合 `ResizeObserver` 动态对齐顶栏高度与 `.ledger` `overflow: clip`），费用列弱化 `$` 符号并在金额达到 `$10` 后收拢为两位小数；诊断洞察三栏空态与底栏齐平，补齐首次加载与 HUD 翻页水墨骨架屏，主题化页面 `::selection` 与滚动条色。
+  - **实时 HUD 与容量环**：顶栏微面板改用随当前宋式主题联动的深墨宣纸色板（天青 / 藕荷 / 竹青 / 缃金）、弱化单位字重与更克制的动效，按轮次分组展示调用记录并配左侧细线与朱砂印落款；在浅色宿主下自动切换柔和的主题染色投影；输入框容量环常态下按上下文类别分段着彩，达到 80%/95% 切为单色预警弧。
+- **重构遗留标识符并更新双语文档与预览图**：将代码与样式中遗留的 `guanlan` / `--gl-*` 标识符统一收拢为 `zhiyun` / `--zy-*`；重拍 4 张高分 WebP 预览图（含五套宋式主题工作室、水墨趋势与轮次分组 Live HUD），并同步补全双语 README 五主题画廊与 34 项单测说明。
+
+### Fixed / 修复
+- **修复未拆分思考 Token 误显为 `0`**：对 Anthropic/Claude 与仅账本记录未单独汇报思考 Token 的调用统一显示「—」，避免误导为 0 思考。
+- **修复实时 HUD 计时格式与窄列重叠**：运行计时自动按 `Xs` / `Xm XXs` / `Xh XXm XXs` 格式化；加宽 HUD 弹层至 496px 并调整列宽避免轮次徽标与 Token 三元组碰撞。
+- **修复 `/compact` 压缩后续航估算与提醒阈值**：上下文压缩后立即重置旧增速基线，并按实际占用率门控「建议 `/compact`」提示，消除低占用误报及容量浮层底栏文本覆盖。
+- **加固简体中文汉化保护范围**：保护 `/compact` 等斜杠命令、自动补全菜单与待发送消息队列不被误译，细化多义词上下文匹配；全量单元测试扩充至 34 项。
+
 ## [1.9.0] - 2026-12-15
 
 ### Added / 新增

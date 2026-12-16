@@ -20,9 +20,9 @@
 
 **知韫（Zhiyun）** 是一款纯本机、零外部依赖的 Antigravity 插件，无需任何 API 密钥即可提供：
 
-- **顶栏实时胶囊与多彩微面板（Live HUD）**：采用独立于主窗口主题的流光深曜多彩配色；顶栏以极简形式展示五色动态波形、运行计时（仅生成中出现）、首字延迟（TTFT）与缓存命中率；点击展开动态微面板，速览本会话累计用量、流光命中条、**24px 极光趋势微曲线（`首字 / 命中` 切换）**、**子智能体家族实时费用条（含运行中脉冲状态）**、**上下文剩余轮次续航提醒（`/compact` 建议）**与可点开微详情的活动流。
-- **输入框上下文容量环**：紧贴发送键显示当前上下文占用率与 80%/95% 预警，悬停查看各类上下文构成、剩余容量与**基于近期增速推算的约剩轮次**。
-- **宋式跨会话用量监测与诊断面板**：采用统一宋式通栏画卷设计，融合**平衡四栏 KPI 与昨日环比**、**全宽平滑贝塞尔趋势丝带（分时 / 7 日 / 30 日）**、**缓存断点雷达与工具/MCP/高频文件三栏诊断洞察**，以及支持**主会话 + 子智能体家族账单归因**的「**会话 → 子智能体 / 轮次 → 步骤**」多级树形展开；支持按缓存断点、工具异常、MCP、写入与耗时/费用/时间排序检索，统一对齐展示 `输入 / 思考 / 输出`（`k` / `M` 单位），不统计总 Token。
+- **顶栏实时胶囊与宋式微面板（Live HUD）**：采用随当前宋式主题联动的深墨宣纸浮层（天青 / 藕荷 / 竹青 / 缃金），浅色宿主下自动适配柔和主题投影；顶栏以极简形式展示五色动态波形、运行计时（自动按 `s` / `m` / `h` 切换，仅生成中出现）、首字延迟（TTFT）与缓存命中率；点击展开微面板，速览本会话累计用量、命中进度条、**24px 趋势微曲线（`首字 / 命中` 切换）**、**子智能体家族实时费用条（含运行中脉冲状态）**、**上下文剩余轮次续航提醒（`/compact` 建议）**与**按轮次分组**的可点开活动流。
+- **输入框上下文容量环**：紧贴发送键以**按类别分色的弧段圆环**显示当前上下文占用率，达 80%/95% 切为单色预警；悬停查看各类上下文构成、剩余容量与**基于近期增速推算的约剩轮次**。
+- **宋式跨会话用量监测与诊断面板**：采用宣纸微纹通栏画卷与宋体层级排版，融合**平衡四栏 KPI 与昨日环比**、**水墨晕染全宽平滑贝塞尔趋势丝带（分时 / 7 日 / 30 日 + 金色均值参考线）**、**缓存断点雷达与工具/MCP/高频文件三栏诊断洞察**、**滚动吸顶表头**，以及支持**主会话 + 子智能体家族账单归因**的「**会话 → 子智能体 / 轮次 → 步骤**」多级树形展开；支持按缓存断点、工具异常、MCP、写入与耗时/费用/时间排序检索，统一对齐展示 `输入 / 思考 / 输出`（`k` / `M` 单位），不统计总 Token。
 - **宋式实景主题工作室与自愈挂载**：内置「杏雨」「汝青」「秋山」「雪霁」「松烟」五套配色与配套 16:9 实景壁纸，支持交互式「首页 / 对话」双视图预览、自选本机壁纸、背景不透明度调节、主窗口自愈重连与诊断提示、远程 SSH 窗口同步与一键还原原主题。
 - **主窗口简体中文汉化**：覆盖侧栏、对话操作、权限、设置、插件管理与自动化等 3,250+ 界面词条，自动跳过正文、代码与终端输出；支持随时一键切回纯英文界面与英文品牌元数据（`Zhiyun`）。
 
@@ -33,9 +33,9 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/dashboard-jade.webp" alt="知韫用量面板 · 汝青浅色（7 日平滑趋势与家族树）" />
+      <img src="docs/dashboard-jade.webp" alt="知韫用量面板 · 汝青浅色（7 日水墨趋势、均值参考线与家族树）" />
       <br />
-      <sub><b>宋式通栏用量面板（7 日平滑趋势 + 家族账单树）· 汝青（浅色）</b></sub>
+      <sub><b>宋式通栏用量面板（7 日水墨趋势、均值参考线 + 家族账单树）· 汝青（浅色）</b></sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/dashboard-ink.webp" alt="知韫用量面板 · 松烟深色（昨日环比与三栏诊断洞察）" />
@@ -45,22 +45,28 @@
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/live-hud.webp" alt="顶栏实时胶囊与多彩流光微面板" />
+      <img src="docs/live-hud.webp" alt="顶栏实时胶囊与宋式微面板（Live HUD）" />
       <br />
-      <sub><b>顶栏多彩实时微面板（Live HUD）</b>：独立流光深曜配色、极光微曲线、子智能体实时条与上下文续航</sub>
+      <sub><b>顶栏实时微面板（Live HUD）</b>：主题联动深墨宣纸浮层、时分秒计时、微曲线、子智能体实时条与轮次分组</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/theme-studio.webp" alt="Antigravity 主题工作室弹窗" />
+      <img src="docs/theme-studio.webp" alt="知韫主题工作室弹窗（五套宋式实景主题）" />
       <br />
-      <sub><b>主题工作室弹窗</b>：实时预览首页与对话区阅读淡化效果、自定义壁纸与不透明度</sub>
+      <sub><b>主题工作室弹窗（五套宋式实景主题）</b>：实时预览首页与对话区阅读淡化效果、自定义壁纸与不透明度</sub>
     </td>
   </tr>
 </table>
 
-### 三套宋式实景主题
+### 五套宋式实景主题
 
 <table>
   <tr>
+    <td align="center" width="33.3%">
+      <img src="assets/apricot.webp" alt="杏雨 · 杏花春雨" />
+      <br />
+      <b>杏雨 · 杏花春雨</b>（浅色）<br />
+      <sub>暖绯宣纸 <code>#f7f1ef</code> · <code>#9a3f4a</code> · <code>#a8743a</code></sub>
+    </td>
     <td align="center" width="33.3%">
       <img src="assets/jade.webp" alt="汝青 · 雨过天青" />
       <br />
@@ -73,7 +79,17 @@
       <b>秋山 · 秋山暮霭</b>（浅色）<br />
       <sub>暖宣纸米 <code>#f8f3ea</code> · <code>#945618</code> · <code>#bd8028</code></sub>
     </td>
-    <td align="center" width="33.3%">
+  </tr>
+</table>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/snow.webp" alt="雪霁 · 断桥残雪" />
+      <br />
+      <b>雪霁 · 断桥残雪</b>（浅色）<br />
+      <sub>清冷雪素 <code>#eef1f4</code> · <code>#34557a</code> · <code>#8f4a3c</code></sub>
+    </td>
+    <td align="center" width="50%">
       <img src="assets/ink.webp" alt="松烟 · 松烟月色" />
       <br />
       <b>松烟 · 松烟月色</b>（深色）<br />
@@ -138,21 +154,21 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 
 ## 功能详解
 
-### 顶栏实时胶囊与多彩微面板（Live HUD）
-顶栏每秒检查当前会话，采用独立于主窗口主题的**流光深曜多彩配色**，以紧凑胶囊呈现五色动态波形、仅生成期间出现的呼吸式 `运行中 Xs` 计时、首字延迟（TTFT）与缓存命中率（超窄窗口下自动隐藏数值仅保留波形）。点击胶囊原地展开轻量动态微面板：
-- **核心概览与极光微曲线**：顶部配流动棱镜光条、当前模型徽标、多彩分色的本会话累计 `输入 / 思考 / 输出` 三元组、流光命中进度条与参考费用；下方内置 **24px 极光 Sparkline**，可一键切换近 14 步「首字延迟 / 缓存命中率」曲线并对照均值。
+### 顶栏实时胶囊与宋式微面板（Live HUD）
+顶栏每秒检查当前会话，采用随当前宋式主题联动的**深墨宣纸色板**（天青 / 藕荷 / 竹青 / 缃金，浅色宿主下自动切换柔和主题染色投影），以紧凑胶囊呈现五色动态波形、仅生成期间出现的 `运行中` 计时（自动切换秒 / 分 / 时）、首字延迟（TTFT）与缓存命中率（超窄窗口下自动隐藏数值仅保留波形）。点击胶囊原地展开轻量微面板：
+- **核心概览与趋势微曲线**：顶部配细墨流光线、宋体标题、当前模型徽标、弱化单位字重的本会话累计 `输入 / 思考 / 输出` 三元组、缓存命中条与参考费用；下方内置 **24px Sparkline**，可一键切换近 14 步「首字延迟 / 缓存命中率」曲线并对照均值。
 - **子智能体实时家族条与上下文续航**：当主会话派生子智能体或 Swarm 任务时，自动呈现 `.hero-family` 实时家族条（含运行中呼吸绿点、角色分布、子智能体增量费用与家族总费用）；当上下文压力升高时自动浮现续航提醒条（`上下文 XX% · 约剩 N 轮 · 建议 /compact`）。
-- **紧凑活动流与微详情**：以 `轮N` 徽标与步骤号紧凑排列，点击任意步骤展开一行彩色微详情（耗时、首字延迟、速度、未缓存输入及工具/MCP 摘要），支持翻页、按 `Esc` 或点空白收起。
+- **轮次分组活动流与微详情**：以左侧细线按「第 N 轮」分组排列各步骤，点击任意步骤展开一行彩色微详情（耗时、首字延迟、速度、未缓存输入及工具/MCP 摘要），支持水墨骨架翻页、页脚朱砂「韫」印落款、按 `Esc` 或点空白收起。
 
 ### 会话上下文容量环
-在已有回复的会话中，发送按钮旁会出现容量小环：已用率达 80% 转为琥珀色，95% 转为红色。鼠标悬停预览或点击固定展开，查看已用/上限 Token、各上下文类别（消息、系统工具、MCP 工具、技能、系统提示词、规则、插件、子智能体及其他）占比、剩余容量以及按近期轮次增速估算的**约剩轮次**（自动忽略 `/compact` 压缩回落）。
+在已有回复的会话中，发送按钮旁会出现容量小环：常态下以**按类别着彩的分段弧**呼应构成条；已用率达 80% 转为琥珀色预警弧，95% 转为朱红色。鼠标悬停预览或点击固定展开，查看已用/上限 Token、各上下文类别（消息、系统工具、MCP 工具、技能、系统提示词、规则、插件、子智能体及其他）占比、剩余容量以及按近期轮次增速估算的**约剩轮次**（自动在 `/compact` 压缩后重置基线，避免误报提醒）。
 
 ### 宋式跨会话用量监测与诊断面板
 从左侧「插件」打开 **Zhiyun / 知韫**，面板可见时每 2 秒自动同步本机记录：
-- **统一宋式通栏概览与平衡 KPI 刻度轨**：顶置时段与筛选栏，将四栏 KPI（对齐底部刻度轨：输入/思考/输出占比条、缓存命中率 + 昨日环比 + `N 处断点` 快捷筛查、参考费用 + 昨日环比 + 主会话/子智能体费用占比条、工具调用 + 内置/MCP/失败三段占比条）、趋势丝带与诊断洞察整合为同一通栏画卷，消除多层嵌套叠盒感。
-- **全宽平滑趋势丝带**：纯内联 SVG 宋式趋势图（今日分时默认折叠，近 7 天 / 近 30 天自动展开），以圆角金柱展示费用、平滑单调三次贝塞尔曲线展示缓存命中率，并在基线下方以金菱形精准标记缓存断点，支持鼠标悬停与键盘聚焦实时读数。
+- **宣纸通栏概览与平衡 KPI 刻度轨**：顶置时段与筛选栏，将四栏 KPI（对齐底部刻度轨：输入/思考/输出占比条、缓存命中率 + 昨日环比 + `N 处断点` 快捷筛查、参考费用 + 昨日环比 + 主会话/子智能体费用占比条、工具调用 + 内置/MCP/失败三段占比条）、趋势丝带与诊断洞察整合为同一宣纸微纹画卷，配宋体层级小标题与水墨加载骨架屏。
+- **水墨晕染全宽趋势丝带**：纯内联 SVG 宋式趋势图（今日分时默认折叠，近 7 天 / 近 30 天自动展开），以圆角金柱展示费用、带**水墨晕染边缘（`#trInk`）**的平滑单调三次贝塞尔曲线展示缓存命中率、叠加**金色虚线均值参考线**，并在基线下方以金菱形精准标记缓存断点，支持鼠标悬停与键盘聚焦实时读数。
 - **缓存断点雷达与三栏诊断洞察**：自动在完整会话时序上识别缓存命中率骤降与大上下文冷启动，智能归因为**超时过期（TTL）**、**上下文压缩（`/compact`）**、**切换模型**、**前缀变化**或**大上下文冷启动**；同步在可折叠三栏画卷中汇总工具失败热点、MCP 服务分布与脱敏高频读写文件，并支持一键聚焦筛查。
-- **主会话 + 子智能体家族账单归因与多级树**：自动读取 `parent_conversation_id`（含父链循环保护与多级祖先归集），将子智能体账单折叠归属至主会话并按完整家族指标排序与分页；主会话行展示 `含 N 子智能体` 快捷徽标，多个子智能体聚合为带费用占比与角色分布的 `子智能体汇总` 行，逐级以居中对齐引导线展开「**会话 → 子智能体 / 轮次 → 步骤**」；会话下拉框自动按家族分组缩进，支持聚焦整个家族或单独查看某一子智能体。
+- **滚动吸顶表头与主会话/子智能体家族树**：长列表滚动时表头自动吸顶紧贴顶栏，费用列弱化 `$` 并在 `$10+` 自动收拢为两位小数；自动读取 `parent_conversation_id`（含父链循环保护与多级祖先归集），将子智能体账单折叠归属至主会话并按完整家族指标排序与分页；主会话行展示 `含 N 子智能体` 快捷徽标，多个子智能体聚合为带费用占比与角色分布的 `子智能体汇总` 行，逐级以居中对齐引导线展开「**会话 → 子智能体 / 轮次 → 步骤**」；空态呈现朱砂「韫」印与题词。
 - **多维筛选、步骤抽屉与独立换肤**：支持今日 / 近 7 天 / 近 30 天、会话、模型、筛选范围（全部 / 缓存断点 / 工具失败 / 仅 MCP / 有写入）与排序（最新 / 最早 / 费用 / 耗时）；全部筛选器采用自适应亮/暗主题自定义下拉列表；展开任意步骤可查看面包屑路径、缓存断点原因横幅、计价来源、未缓存输入、缓存读取、TTFT、输出速度及工具/文件记录。右上角支持面板独立换肤（或跟随主窗口）与一键中/英切换。
 
 ### 主窗口主题工作室与自愈挂载
@@ -218,11 +234,11 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 | --- | --- |
 | `server.mjs` | MCP JSON-RPC 服务（含断点/家族洞察摘要）、`--diagnose` 结构化诊断、主题配置原子读写、主窗口 CSS 生成与可选远程 SSH 回环遥测桥 |
 | `usage.mjs` | 本机日志/账本/SQLite 解析、缓存断点雷达与热点分析、趋势/昨日环比、极光曲线与上下文续航估算、主会话+子智能体家族账单归因、`会话 → 子智能体 / 轮次 → 步骤` 多级树与有界 LRU/冷却缓存 |
-| `dashboard.html` | 单文件宋式通栏用量面板（平衡 KPI 轨、平滑趋势 SVG、三栏诊断洞察、多级家族树、自适应下拉与主题工作室，全内联且兼容严格 CSP） |
+| `dashboard.html` | 单文件宋式通栏用量面板（宣纸微纹、平衡 KPI 轨、水墨趋势与均值线、三栏诊断洞察、吸顶表头多级家族树、自适应下拉与五主题工作室，全内联且兼容严格 CSP） |
 | `zh-cn.mjs` | 主窗口简体中文 3,250+ 条词典、DOM 翻译器与健康自检探针（零 Node 依赖） |
-| `widgets.mjs` | 顶栏紧凑多彩实时胶囊、流光微面板（含极光 Sparkline、子智能体实时条与上下文续航提醒）及上下文容量环（零 Node 依赖） |
+| `widgets.mjs` | 顶栏紧凑实时胶囊、随主题联动的深墨宣纸 HUD 弹层（含 Sparkline、子智能体实时条、轮次分组与上下文续航提醒）及分段上下文容量环（零 Node 依赖） |
 | `desktop.mjs` | 本机 CDP 端口热发现（本地与远程 SSH 窗口）、状态机串行收敛、延迟窗口热晋升、隔离世界注入与 DOM 自动自愈桥 |
-| `usage.test.mjs` | 基于 `node:test` 的 29 项自动化测试，覆盖计价、缓存断点、趋势环比、子智能体家族归因、桌面自愈、配置回滚与配色/遮罩同步校验 |
+| `usage.test.mjs` | 基于 `node:test` 的 34 项自动化测试，覆盖计价、思考拆分、缓存断点、趋势环比、子智能体家族归因、启动器安装、桌面自愈、配置回滚与配色/遮罩同步校验 |
 
 运行测试与语法检查：
 
@@ -242,9 +258,13 @@ node --test usage.test.mjs
 - 开源协议：[MIT License](LICENSE)
 
 <details>
-<summary>三幅宋式实景壁纸的生成提示词</summary>
+<summary>五幅宋式实景壁纸的生成提示词</summary>
 
-三幅 16:9 宋式极简实景壁纸均采用同一套建筑风景摄影语法生成（中画幅自然光、中心 60%+ 低频留白、左枝右榭不对称构图），以 WebP 随插件分发。
+五幅 16:9 宋式极简实景壁纸均采用同一套西湖亭榭风景摄影语法生成（中画幅自然光、中心 60%+ 低频留白、左枝右榭不对称构图），覆盖四季晨暮与夜色，以 WebP 随插件分发。
+
+**[杏雨 · 杏花春雨](assets/apricot.webp)**
+
+Photorealistic desktop wallpaper of misty West Lake in Hangzhou in gentle spring rain, 16:9 landscape. On the right edge, a partially cropped traditional Chinese lakeside pavilion with wet dark-grey tiled upturned eaves, damp wooden pillars, and rain-darkened stone steps descending into the lake. A graceful apricot and peach blossom branch entering from the top-left corner with pale pink blossoms, buds, and damp spring leaves. Faint misty hills and hints of fresh pale-green weeping willow trees along the far horizon; calm lake water with tiny rain ripples across the lower half; open low-contrast warm-white sky with a faint blush tint (`#f7f1ef`) and muted rouge accents across the center.
 
 **[汝青 · 雨过天青](assets/jade.webp)**
 
@@ -253,6 +273,10 @@ Full-bleed fine-art architectural landscape photograph (Hasselblad 50mm f/2.8, A
 **[秋山 · 秋山暮霭](assets/amber.webp)**
 
 Full-bleed fine-art golden-hour architectural landscape photograph from an open Southern Song hillside lake veranda near Hangzhou. Luminous sunlit rice-paper cream sky, warm champagne-gold mist, translucent backlit golden ginkgo leaves, warm honey-sandalwood timber, soft misty distant hills. Open 60% tranquil sunlit lake and layered receding hills across the center; slender weathered Song cedar column, minimalist veranda eave, and low wooden rail holding a single pale celadon tea cup along the right margin; airy backlit golden ginkgo branches softly framing the upper-left corner.
+
+**[雪霁 · 断桥残雪](assets/snow.webp)**
+
+Photorealistic desktop wallpaper of misty West Lake in Hangzhou in winter just after snowfall, 16:9 landscape. On the right edge, a partially cropped traditional Chinese lakeside pavilion with grey tiled upturned eaves, wooden pillars, and stone steps topped with a fresh blanket of clean white snow. A slender dark winter plum branch entering from the top-left corner carrying light snow along the twigs and sparse small deep-red plum blossoms. Faint blue-grey snowy distant hills along the horizon; calm mirror-still pale grey lake water across the lower half; bright airy overcast winter light near `#eef1f3` with muted indigo-slate shadows across the open center.
 
 **[松烟 · 松烟月色](assets/ink.webp)**
 

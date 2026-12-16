@@ -20,9 +20,9 @@
 
 **Zhiyun (知韫)** is a local-first, zero-dependency plugin for Antigravity Desktop. No API keys or external services required:
 
-- **Vibrant Titlebar Capsule & Live HUD**: Styled with an independent multi-tone obsidian-aurora palette; the titlebar pill distills live telemetry into a 5-color waveform, active elapsed timer (shown only while running), TTFT, and cache hit rate, opening a compact live HUD popover with session rollups, shimmer hit bar, **24px Aurora Sparkline (`TTFT / Hit` toggle)**, **live Subagent Family cost strip (with running pulse)**, **context remaining-turns pace banner (`/compact` nudge)**, and expandable step micro-details.
-- **Context Window Ring**: Sits beside the send button with 80% amber and 95% red warnings; hover or click to inspect token usage across messages, tools, MCP, skills, rules, subagents, free capacity, and **estimated remaining turns**.
-- **Song-Scroll Usage & Diagnostics Dashboard**: Unifies **balanced 4-column KPIs with yesterday deltas**, a **full-width smooth Bézier trend ribbon (hourly / 7d / 30d)**, a **3-column Cache Breakpoint Radar & Tool/MCP/File Hotspots panel**, and a **Session → Subagent / Turn → Step** tree with **Parent + Subagent Family Bill Attribution**. Filter by cache breaks, tool errors, MCP calls, or file writes, with column-aligned `Input / Think / Output` in `k` / `M` units (intentionally omitting misleading total token sums).
+- **Titlebar Capsule & Song-Style Live HUD**: Renders a dark ink-paper popover whose mineral highlights track your active Song theme (with a lighter theme-tinted shadow on light hosts); the titlebar pill distills live telemetry into a 5-color waveform, active elapsed timer (`s` / `m` / `h`, shown only while generating), TTFT, and cache hit rate, opening a live HUD with session rollups, hit bar, **24px Sparkline (`TTFT / Hit` toggle)**, **live Subagent Family cost strip**, **context remaining-turns pace banner (`/compact` nudge)**, and **turn-grouped** expandable step details.
+- **Segmented Context Window Ring**: Sits beside the send button as a **category-colored segmented ring** when calm and shifts to a solid amber (80%) or vermilion (95%) warning arc under pressure; hover or click to inspect token breakdown, free capacity, and **estimated remaining turns**.
+- **Song-Scroll Usage & Diagnostics Dashboard**: Combines xuan-paper card grain and Song serif section hierarchy with **balanced 4-column KPIs & yesterday deltas**, an **ink-wash Bézier trend ribbon (hourly / 7d / 30d + dashed gold mean line)**, a **3-column Cache Breakpoint Radar & Tool/MCP/File Hotspots panel**, **sticky table headers**, and a **Session → Subagent / Turn → Step** tree with **Parent + Subagent Family Bill Attribution**. Filter by cache breaks, tool errors, MCP calls, or file writes, with column-aligned `Input / Think / Output` in `k` / `M` units (intentionally omitting misleading total token sums).
 - **Song-Aesthetic Theme Studio & Self-Healing Attachment**: Five curated palettes and bespoke 16:9 architectural wallpapers (**Apricot**, **Celadon**, **Autumn**, **Snow**, **Pine ink**) with an interactive **Home / Chat** preview, custom local wallpaper support, adjustable veil opacity, self-healing desktop connection diagnostics, Remote SSH window sync, and one-click restore.
 - **Native Simplified Chinese Localization**: Localizes 3,250+ Antigravity UI strings on the fly in an isolated world while strictly skipping messages, code blocks, editors, and terminal output—switchable back to pure English (`Zhiyun` branding) anytime.
 
@@ -33,9 +33,9 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/dashboard-jade.webp" alt="Zhiyun Dashboard · Celadon Light (7-Day Trend & Family Tree)" />
+      <img src="docs/dashboard-jade.webp" alt="Zhiyun Dashboard · Celadon Light (7-Day Ink-Wash Trend, Mean Line & Family Tree)" />
       <br />
-      <sub><b>Song-Scroll Dashboard (7-Day Smooth Trend + Family Billing Tree) · Celadon (Light)</b></sub>
+      <sub><b>Song-Scroll Dashboard (7-Day Ink-Wash Trend, Mean Line + Family Tree) · Celadon (Light)</b></sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/dashboard-ink.webp" alt="Zhiyun Dashboard · Pine Ink Dark (Yesterday Deltas & Diagnostics)" />
@@ -45,22 +45,28 @@
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/live-hud.webp" alt="Zhiyun Live Titlebar Capsule and Vibrant HUD" />
+      <img src="docs/live-hud.webp" alt="Zhiyun Titlebar Capsule and Song-Style Live HUD" />
       <br />
-      <sub><b>Vibrant Titlebar Live HUD</b>: Independent obsidian-aurora glass, Aurora Sparkline, live Subagent strip &amp; context pace</sub>
+      <sub><b>Titlebar Live HUD</b>: Theme-tied ink-paper popover, h/m/s timer, sparkline, subagent strip &amp; turn-grouped calls</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/theme-studio.webp" alt="Antigravity Theme Studio Modal" />
+      <img src="docs/theme-studio.webp" alt="Zhiyun Theme Studio Modal (Five Song-Aesthetic Themes)" />
       <br />
-      <sub><b>Theme Studio</b>: Interactive Home &amp; Chat veil preview, custom wallpapers, and opacity control</sub>
+      <sub><b>Theme Studio (Five Song-Aesthetic Themes)</b>: Interactive Home &amp; Chat veil preview, custom wallpapers, and opacity control</sub>
     </td>
   </tr>
 </table>
 
-### Three Song-Aesthetic Themes
+### Five Song-Aesthetic Themes
 
 <table>
   <tr>
+    <td align="center" width="33.3%">
+      <img src="assets/apricot.webp" alt="Apricot · Spring drizzle" />
+      <br />
+      <b>Apricot · Spring drizzle</b> (Light)<br />
+      <sub>Warm blush paper <code>#f7f1ef</code> · <code>#9a3f4a</code> · <code>#a8743a</code></sub>
+    </td>
     <td align="center" width="33.3%">
       <img src="assets/jade.webp" alt="Celadon · Morning mist" />
       <br />
@@ -73,7 +79,17 @@
       <b>Autumn · Golden haze</b> (Light)<br />
       <sub>Sunlit parchment <code>#f8f3ea</code> · <code>#945618</code> · <code>#bd8028</code></sub>
     </td>
-    <td align="center" width="33.3%">
+  </tr>
+</table>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/snow.webp" alt="Snow · Snowy bridge" />
+      <br />
+      <b>Snow · Snowy bridge</b> (Light)<br />
+      <sub>Crisp winter snow <code>#eef1f4</code> · <code>#34557a</code> · <code>#8f4a3c</code></sub>
+    </td>
+    <td align="center" width="50%">
       <img src="assets/ink.webp" alt="Pine ink · Moonlit lake" />
       <br />
       <b>Pine ink · Moonlit lake</b> (Dark)<br />
@@ -138,21 +154,21 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 
 ## Feature Guide
 
-### Vibrant Titlebar Capsule & Live HUD
-Polls the active conversation every second using an **independent multi-tone obsidian-aurora palette**. The compact titlebar capsule surfaces only the essentials: a 5-color animated waveform, an active elapsed timer (`Running Xs`, shown only while generating), latest TTFT, and cache hit rate (gracefully collapsing metrics on ultra-narrow windows). Clicking the capsule opens a lightweight live HUD popover:
-- **Session Hero & Aurora Sparkline**: Animated prism top border, model pill, color-coded session `Input / Think / Output` totals, shimmer hit-rate bar, reference cost, and a **24px Aurora Sparkline** tracing the last 14 steps with one-click `TTFT / Hit` toggle and average readout.
-- **Live Subagent Family Strip & Context Pace**: Automatically displays a `.hero-family` strip whenever the active chat spawns subagents or swarms (pulsing green running indicator, active roles, incremental subagent cost, and combined family total), plus a context pressure banner (`Context XX% · ~N turns · Try /compact`) when remaining headroom tightens.
-- **Compact Activity Stream**: Tagged by turn and step—click any step to reveal a single-row colorful micro-detail (TTFT, duration, throughput, uncached input, and tool/MCP summary), with pagination and `Esc` / click-outside dismissal.
+### Titlebar Capsule & Song-Style Live HUD
+Polls the active conversation every second with a **dark ink-paper palette tied to your active Song theme** (switching automatically to a lighter theme-tinted shadow on light hosts). The compact titlebar capsule surfaces only the essentials: a 5-color waveform, an active elapsed timer (`s` / `m` / `h`, shown only while generating), latest TTFT, and cache hit rate (gracefully collapsing metrics on ultra-narrow windows). Clicking the capsule opens a lightweight live HUD popover:
+- **Session Hero & Sparkline**: Thin ink-wash top rule, Song serif title, model pill, quiet-unit session `Input / Think / Output` totals, cache hit bar, reference cost, and a **24px Sparkline** tracing the last 14 steps with one-click `TTFT / Hit` toggle and average readout.
+- **Live Subagent Family Strip & Context Pace**: Automatically displays a `.hero-family` strip whenever the active chat spawns subagents or swarms (pulsing green running indicator, active roles, incremental subagent cost, and combined family total), plus a context pressure banner (`Context XX% · ~N turns · Try /compact`) when utilization and remaining headroom tighten.
+- **Turn-Grouped Activity Stream**: Groups calls under subtle turn headers linked by a thin vertical thread—click any step to reveal a single-row micro-detail (TTFT, duration, throughput, uncached input, and tool/MCP summary), with ink-wash paging skeletons, cinnabar seal footer, and `Esc` / click-outside dismissal.
 
 ### Context Window Ring
-Appears next to the composer send button in active chats, shifting to amber at 80% and red at 95%. Hover to peek or click to pin a detailed breakdown across messages, system tools, MCP tools, skills, system prompt, rules, plugins, subagents, other overhead, free capacity, and **estimated remaining turns** (computed from recent per-turn growth while ignoring `/compact` drops).
+Appears next to the composer send button in active chats as a **category-colored segmented ring** when calm, shifting to a single amber arc at 80% and vermilion at 95%. Hover to peek or click to pin a detailed breakdown across messages, system tools, MCP tools, skills, system prompt, rules, plugins, subagents, other overhead, free capacity, and **estimated remaining turns** (automatically resetting growth baselines after `/compact` and gating compact hints by actual utilization).
 
 ### Song-Scroll Usage & Diagnostics Dashboard
 Open **Zhiyun** from the Plugins sidebar (refreshes every 2 seconds while visible):
-- **Unified Song-Scroll Overview Folio & Balanced KPI Rails**: Top-mounted filter bar above one seamless hairline folio combining 4 baseline-aligned KPI columns (`Input / Think / Output` split rail, Cache Hit Rate with yesterday delta & one-click `N breaks` pill, Reference Cost with yesterday delta & Main-vs-Subagent cost rail, and Tool Calls with Built-in / MCP / Error 3-segment rail), the Trend Ribbon, and the Diagnostics panel.
-- **Full-Width Smooth Trend Ribbon**: Inline SVG Song-scroll chart (hourly for Today collapsed by default; daily auto-expanded for 7d / 30d) featuring rounded gold cost bars, a smooth monotone cubic Bézier cache hit-rate curve, non-overlapping baseline gold diamond breakpoint markers, and interactive hover/focus readouts.
-- **Cache Breakpoint Radar & 3-Column Diagnostics**: Detects sudden cache hit-rate drops and large cold starts on full session timelines before filters apply, classifying each break as **TTL Expiry**, **Compaction (`/compact`)**, **Model Switch**, **Prefix Change**, or **Cold Start**. Summarizes tool error hotspots, MCP service volume, and scrubbed hot files in a collapsible 3-column hairline drawer with one-click drill-down.
-- **Parent + Subagent Family Bill Attribution**: Reads `parent_conversation_id` (with cycle guards and multi-level ancestor rollups) to fold child subagents under their parent session for unified family sorting and pagination. Root sessions display a clickable `N subagents` badge and a collapsible `Subagents` rollup row (with cost share % and role breakdown) alongside centered L1–L4 vertical guide lines; the Session dropdown groups children cleanly under their parent so you can focus an entire family or isolate one subagent.
+- **Xuan-Paper Overview Folio & Balanced KPI Rails**: Top-mounted filter bar above one seamless hairline folio overlaid with faint paper grain, Song serif section headings, and ink-wash loading skeletons, combining 4 baseline-aligned KPI columns (`Input / Think / Output` split rail, Cache Hit Rate with yesterday delta & one-click `N breaks` pill, Reference Cost with yesterday delta & Main-vs-Subagent cost rail, and Tool Calls with Built-in / MCP / Error 3-segment rail), the Trend Ribbon, and the Diagnostics panel.
+- **Ink-Wash Full-Width Trend Ribbon**: Inline SVG Song-scroll chart (hourly for Today collapsed by default; daily auto-expanded for 7d / 30d) featuring rounded gold cost bars, a smooth monotone cubic Bézier cache hit-rate curve with an **SVG ink-wash bleed (`#trInk`)**, a **dashed gold mean reference line**, non-overlapping baseline gold diamond breakpoint markers, and interactive hover/focus readouts.
+- **Cache Breakpoint Radar & 3-Column Diagnostics**: Detects sudden cache hit-rate drops and large cold starts on full session timelines before filters apply, classifying each break as **TTL Expiry**, **Compaction (`/compact`)**, **Model Switch**, **Prefix Change**, or **Cold Start**. Summarizes tool error hotspots, MCP service volume, and scrubbed hot files in a collapsible 3-column hairline drawer with aligned baselines and one-click drill-down.
+- **Sticky Headers & Parent + Subagent Family Tree**: Column headers stay pinned beneath the toolbar while scrolling long histories, with quiet `$` prefixes and compact 2-decimal formatting at `$10+`. Reads `parent_conversation_id` (with cycle guards and multi-level ancestor rollups) to fold child subagents under their parent session for unified family sorting and pagination; root sessions display a clickable `N subagents` badge and a collapsible `Subagents` rollup row alongside centered L1–L4 vertical guide lines, while empty states mirror the HUD's cinnabar seal and verse.
 - **Filter, Sort, Step Drawer & Independent Skin**: Scope to Today, 7 days, or 30 days; filter by conversation, model, scope (All / Cache Breaks / Tool Errors / MCP Only / File Writes), and sort (Newest / Oldest / Costliest / Slowest) via theme-aware custom dropdowns. Expand any step for its breadcrumb, cache-break banner, pricing provenance, TTFT, throughput, and tool/MCP/file activity. Switch panel skin or Simplified Chinese / English independently in the top toolbar.
 
 ### App Theme Studio & Self-Healing Attachment
@@ -218,11 +234,11 @@ Pure ESM, zero external dependencies, split strictly by responsibility:
 | --- | --- |
 | `server.mjs` | MCP JSON-RPC server (with breakpoint/family insights), `--diagnose` checks, atomic theme config read/write, main-window CSS generation & optional Remote SSH loopback telemetry bridge |
 | `usage.mjs` | Local JSONL/ledger/SQLite parsing, Cache Breakpoint Radar & hotspots, trend/yesterday deltas, sparkline & context pace estimation, Parent+Subagent family billing, multi-tier tree pagination & bounded LRU/cooldown caches |
-| `dashboard.html` | Single-file Song-scroll usage dashboard (balanced KPI rails, smooth trend SVG, 3-column diagnostics, family tree, custom themed dropdowns & Theme Studio; strict-CSP safe) |
+| `dashboard.html` | Single-file Song-scroll usage dashboard (xuan-paper grain, balanced KPI rails, ink-wash trend & mean line, 3-column diagnostics, sticky-header family tree, custom themed dropdowns & 5-theme Studio; strict-CSP safe) |
 | `zh-cn.mjs` | 3,250+ phrase Simplified Chinese dictionary, DOM MutationObserver translator & health probe (zero Node deps) |
-| `widgets.mjs` | Compact vibrant titlebar capsule, live HUD popover (with Aurora Sparkline, Subagent family strip & context pace banner) & context window ring (zero Node deps) |
+| `widgets.mjs` | Compact titlebar capsule, theme-tied ink-paper live HUD popover (with Sparkline, Subagent family strip, turn grouping & context pace banner) & segmented context window ring (zero Node deps) |
 | `desktop.mjs` | Localhost CDP hot discovery (local & SSH-forwarded windows), serialized convergence state machine, deferred window promotion, isolated-world injection & DOM self-healing bridge |
-| `usage.test.mjs` | 29-case `node:test` suite covering pricing, cache breaks, trend/deltas, family attribution, desktop self-healing, config rollback & UI sync invariants |
+| `usage.test.mjs` | 34-case `node:test` suite covering pricing, thinking splits, cache breaks, trend/deltas, family attribution, macOS launcher bundling, desktop self-healing, config rollback & UI sync invariants |
 
 Run checks and tests locally:
 
@@ -242,9 +258,13 @@ See the [GitHub Wiki](https://github.com/gongzhiyun/zhiyun/wiki) (macOS launcher
 - License: [MIT License](LICENSE)
 
 <details>
-<summary>Generation prompts for the three Song-aesthetic wallpapers</summary>
+<summary>Generation prompts for the five Song-aesthetic wallpapers</summary>
 
-All three 16:9 architectural landscape wallpapers share a unified medium-format natural-light grammar (60%+ tranquil center negative space, asymmetrical left-branch / right-pavilion framing) and ship as optimized WebP assets.
+All five 16:9 architectural landscape wallpapers share a unified West Lake medium-format natural-light grammar across seasons and hours (60%+ tranquil center negative space, asymmetrical left-branch / right-pavilion framing) and ship as optimized WebP assets.
+
+**[Apricot · Spring drizzle](assets/apricot.webp)**
+
+Photorealistic desktop wallpaper of misty West Lake in Hangzhou in gentle spring rain, 16:9 landscape. On the right edge, a partially cropped traditional Chinese lakeside pavilion with wet dark-grey tiled upturned eaves, damp wooden pillars, and rain-darkened stone steps descending into the lake. A graceful apricot and peach blossom branch entering from the top-left corner with pale pink blossoms, buds, and damp spring leaves. Faint misty hills and hints of fresh pale-green weeping willow trees along the far horizon; calm lake water with tiny rain ripples across the lower half; open low-contrast warm-white sky with a faint blush tint (`#f7f1ef`) and muted rouge accents across the center.
 
 **[Celadon · Morning mist](assets/jade.webp)**
 
@@ -253,6 +273,10 @@ Full-bleed fine-art architectural landscape photograph (Hasselblad 50mm f/2.8, A
 **[Autumn · Golden haze](assets/amber.webp)**
 
 Full-bleed fine-art golden-hour architectural landscape photograph from an open Southern Song hillside lake veranda near Hangzhou. Luminous sunlit rice-paper cream sky, warm champagne-gold mist, translucent backlit golden ginkgo leaves, warm honey-sandalwood timber, soft misty distant hills. Open 60% tranquil sunlit lake and layered receding hills across the center; slender weathered Song cedar column, minimalist veranda eave, and low wooden rail holding a single pale celadon tea cup along the right margin; airy backlit golden ginkgo branches softly framing the upper-left corner.
+
+**[Snow · Snowy bridge](assets/snow.webp)**
+
+Photorealistic desktop wallpaper of misty West Lake in Hangzhou in winter just after snowfall, 16:9 landscape. On the right edge, a partially cropped traditional Chinese lakeside pavilion with grey tiled upturned eaves, wooden pillars, and stone steps topped with a fresh blanket of clean white snow. A slender dark winter plum branch entering from the top-left corner carrying light snow along the twigs and sparse small deep-red plum blossoms. Faint blue-grey snowy distant hills along the horizon; calm mirror-still pale grey lake water across the lower half; bright airy overcast winter light near `#eef1f3` with muted indigo-slate shadows across the open center.
 
 **[Pine ink · Moonlit lake](assets/ink.webp)**
 
