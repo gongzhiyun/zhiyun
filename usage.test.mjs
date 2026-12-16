@@ -2039,6 +2039,10 @@ test('installMeter capacity footer keeps compact-tip distinct from remaining cap
   assert.equal(src.includes('footer span:last-child'), false)
   assert.match(src, /summary>span:first-child\s*\{[^}]*overflow:hidden/)
   assert.match(src, /grid-template-columns:minmax\(0,1fr\)\s+138px\s+36px\s+64px/)
+  // HUD palette follows the active Song theme instead of fixed neon hues.
+  assert.match(src, /--hud-in:color-mix\(in srgb,var\(--celadon\)/)
+  assert.match(src, /--hud-gold:color-mix\(in srgb,var\(--gold\)/)
+  assert.doesNotMatch(src, /#38bdf8|#c084fc|#f472b6|prismFlow/)
 
   class StubNode {
     constructor(tag = '') {
