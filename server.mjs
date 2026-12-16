@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -200,11 +201,30 @@ function writeJson(file, data) {
   writeFile(file, JSON.stringify(data, null, 2) + '\n')
 }
 
+const RELAUNCH_SCRIPT = 'sleep 0.4; /usr/bin/osascript -e \'tell application "Antigravity" to quit\' >/dev/null 2>&1; i=0; while /usr/bin/pgrep -x Antigravity >/dev/null 2>&1 && [ "$i" -lt 40 ]; do /bin/sleep 0.3; i=$((i+1)); done; if ! /usr/bin/pgrep -x Antigravity >/dev/null 2>&1; then /usr/bin/open "$1" --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0; fi'
+
+function findAntigravityApp(platform = process.platform, home = homedir(), exists = p => !!statSync(p, { throwIfNoEntry: false })) {
+  if (platform !== 'darwin') return null
+  for (const candidate of ['/Applications/Antigravity.app', join(home, 'Applications', 'Antigravity.app')]) {
+    if (exists(candidate)) return candidate
+  }
+  return null
+}
+
+function relaunchDesktop({ platform = process.platform, home = homedir(), appPath, exists, spawner = spawn } = {}) {
+  const target = appPath ?? findAntigravityApp(platform, home, exists)
+  if (platform !== 'darwin' || !target) throw new Error('Relaunch unavailable')
+  const child = spawner('/bin/sh', ['-c', RELAUNCH_SCRIPT, '_', target], { detached: true, stdio: 'ignore' })
+  child?.unref?.()
+  return { relaunching: true }
+}
+
 function viewSettings(prefs) {
   const diag = desktop?.diagnostics
   return {
     theme: prefs.theme, panel: prefs.panel ?? 'auto', background: prefs.background ?? 'preset', opacity: prefs.opacity ?? 76,
     lang: prefs.lang, canRestore: !!prefs.previous, desktopConnected: !!desktop?.connected,
+    canRelaunch: !!findAntigravityApp(),
     ...(diag ? { desktopStatus: {
       state: diag.state, port: diag.port, ready: diag.ready, attached: diag.attached,
       probing: diag.probing, heals: diag.heals, reconnects: diag.reconnects
@@ -330,7 +350,7 @@ const tools = [
   {
     name: 'set_appearance', description: 'Configure Zhiyun panel theme, toggle UI language, preview wallpapers, and apply or restore Antigravity main-window themes.', _meta: appOnly,
     inputSchema: { type: 'object', properties: {
-      action: { type: 'string', enum: ['panel', 'language', 'preview', 'apply', 'restore'] },
+      action: { type: 'string', enum: ['panel', 'language', 'preview', 'apply', 'restore', 'relaunch'] },
       value: { type: 'string', enum: ['zh', 'en', 'auto', ...Object.keys(themes)] },
       background: { type: 'string', enum: ['preset', 'custom', 'none'] },
       opacity: { type: 'integer', minimum: 0, maximum: 100 },
@@ -346,6 +366,9 @@ function result(text, structuredContent) {
 let writeQueue = Promise.resolve()
 async function callTool(tool, args) {
   if (tool === 'set_appearance') {
+    if (args.action === 'relaunch') {
+      return result('OK', { ...viewSettings(preferences()), ...relaunchDesktop() })
+    }
     const run = writeQueue.then(() => result('OK', configure(args)))
     writeQueue = run.catch(() => {})
     return run
@@ -563,7 +586,7 @@ async function dispatch(method, params) {
   }
 }
 
-export { themes, accents, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge }
+export { themes, accents, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge, findAntigravityApp, relaunchDesktop }
 
 async function runCli(args) {
   const cmd = args[0]
@@ -595,6 +618,10 @@ async function runCli(args) {
   if (cmd === '--bridge-off') {
     disableBridge()
     console.log(JSON.stringify({ status: 'bridge_disabled' }, null, 2))
+    return true
+  }
+  if (cmd === '--relaunch') {
+    console.log(JSON.stringify(relaunchDesktop(), null, 2))
     return true
   }
   return false

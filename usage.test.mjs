@@ -20,7 +20,7 @@ import {
   splitOutput,
   usage
 } from './usage.mjs'
-import { accents, addRemote, configure, disableBridge, initBridge, preferences, startBridge, themes, windowTheme } from './server.mjs'
+import { accents, addRemote, configure, disableBridge, findAntigravityApp, initBridge, preferences, relaunchDesktop, startBridge, themes, windowTheme } from './server.mjs'
 import { localizeDesktop } from './zh-cn.mjs'
 import { installMeter } from './widgets.mjs'
 import {
@@ -1684,4 +1684,32 @@ test('scan accepts a Set of session IDs matching the union of single-session sca
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('findAntigravityApp and relaunchDesktop validate macOS app bundle and spawn detached relauncher', () => {
+  assert.equal(findAntigravityApp('linux', '/home/u', () => true), null)
+  assert.equal(findAntigravityApp('darwin', '/Users/u', p => p === '/Applications/Antigravity.app'), '/Applications/Antigravity.app')
+  assert.equal(findAntigravityApp('darwin', '/Users/u', p => p === '/Users/u/Applications/Antigravity.app'), '/Users/u/Applications/Antigravity.app')
+  assert.equal(findAntigravityApp('darwin', '/Users/u', () => false), null)
+
+  assert.throws(() => relaunchDesktop({ platform: 'linux', appPath: '/Applications/Antigravity.app' }), /Relaunch unavailable/)
+  assert.throws(() => relaunchDesktop({ platform: 'darwin', exists: () => false }), /Relaunch unavailable/)
+
+  let spawned = null
+  let unreffed = false
+  const res = relaunchDesktop({
+    platform: 'darwin',
+    appPath: '/Applications/Antigravity.app',
+    spawner(cmd, args, opts) {
+      spawned = { cmd, args, opts }
+      return { unref() { unreffed = true } }
+    }
+  })
+  assert.deepEqual(res, { relaunching: true })
+  assert.equal(spawned.cmd, '/bin/sh')
+  assert.equal(spawned.args[0], '-c')
+  assert.match(spawned.args[1], /--remote-debugging-port=0/)
+  assert.equal(spawned.args[3], '/Applications/Antigravity.app')
+  assert.deepEqual(spawned.opts, { detached: true, stdio: 'ignore' })
+  assert.equal(unreffed, true)
 })

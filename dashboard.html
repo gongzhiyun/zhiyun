@@ -468,6 +468,32 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 #feedback { margin-top:10px; color:var(--accent); font-weight:500; padding:0 2px }
 #feedback.error { color:var(--error) }
 #custom .ico { width:13px; height:13px }
+.relaunch-bar {
+  display:flex; align-items:center; gap:9px; padding:8px 11px; margin-bottom:10px; border-radius:11px;
+  background:color-mix(in srgb,var(--warn) 9%,var(--card));
+  border:1px solid color-mix(in srgb,var(--warn) 32%,var(--line));
+  font-size:12px; color:var(--ink);
+}
+.relaunch-bar[hidden] { display:none }
+.relaunch-dot { flex:none; width:6px; height:6px; border-radius:50%; background:var(--warn) }
+.relaunch-msg { flex:1; min-width:0; line-height:1.4; color:var(--ink) }
+.relaunch-btn {
+  flex:none; height:27px; padding:0 11px; border-radius:8px; font-size:12px; font-weight:540;
+  color:var(--cta-ink); background:var(--cta-bg); border:1px solid var(--cta-border);
+}
+.relaunch-btn:hover:not(:disabled) { filter:brightness(1.07); color:var(--cta-ink); background:var(--cta-bg) }
+.relaunch-close {
+  flex:none; width:24px; height:24px; padding:0; display:grid; place-items:center; border-radius:7px;
+  border:1px solid transparent; background:transparent; color:var(--sub);
+}
+.relaunch-close:hover { color:var(--ink); background:var(--tray); border-color:var(--line) }
+.relaunch-close .ico { width:13px; height:13px }
+.host #relaunch-studio {
+  font-size:12.5px; font-weight:520; height:36px; padding:0 12px; border-radius:10px;
+  color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--card));
+  border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line));
+}
+.host #relaunch-studio:hover:not(:disabled) { background:color-mix(in srgb,var(--accent) 16%,var(--card)); border-color:color-mix(in srgb,var(--accent) 48%,var(--line)) }
 
 .segments {
   display:inline-flex; align-items:center; padding:3px; border-radius:10px;
@@ -1590,6 +1616,7 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
       <p id="scope"></p>
       <div class="host">
         <button id="restore" data-t="restore" hidden></button>
+        <button id="relaunch-studio" data-t="relaunchBtn" hidden></button>
         <button id="apply" data-t="apply"></button>
       </div>
       <p id="feedback" hidden role="status"></p>
@@ -1597,6 +1624,14 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   </dialog>
 </header>
 <main>
+  <div id="relaunch-bar" class="relaunch-bar" hidden role="status">
+    <span class="relaunch-dot" aria-hidden="true"></span>
+    <span id="relaunch-msg" class="relaunch-msg" data-t="relaunchHint"></span>
+    <button type="button" id="relaunch-btn" class="relaunch-btn" data-t="relaunchBtn"></button>
+    <button type="button" id="relaunch-dismiss" class="relaunch-close" data-label="close">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+  </div>
   <div class="selectors">
     <div class="segments period-tabs" id="period-tabs" role="group" data-label="period">
       <button type="button" data-days="1" data-t="today" aria-pressed="true"></button>
@@ -1740,6 +1775,9 @@ const words = {
   languageLocal:['仅面板','Panel only'],
   diagConnecting:['正在连接主窗口，完成后自动同步主题、语言与顶栏监控。','Connecting to Antigravity window…'],
   diagNoPort:['未检测到 DevToolsActivePort，请启用远程调试端口启动 Antigravity。','DevToolsActivePort not found; launch Antigravity with remote debugging enabled.'],
+  relaunchHint:['主窗口未开启调试端口，汉化、壁纸与顶栏监控暂未激活。','Main window started without debug port; Chinese UI, wallpaper & live HUD are inactive.'],
+  relaunchBtn:['重启并启用','Restart & Enable'],
+  relaunching:['正在重启…','Restarting…'],
   diagUnreachable:['CDP 端口暂不可达，等待 Antigravity 就绪后自动重连。','CDP port unreachable; will reconnect automatically.'],
   diagNoWindow:['未发现可挂载的主窗口，等待窗口就绪后自动重连。','No Antigravity window found yet; retrying automatically.'],
   panelTheme:['知韫配色','Panel theme'], followHost:['跟随主窗口主题','Match app theme'], garden:['雨过天青','Morning mist'],
@@ -1993,6 +2031,8 @@ function applySkin(settings) {
 let snapshot
 let query = { days:1, model:'', session:'', page:0, scope:'', sort:'latest', view:'tree' }
 let connected = false
+let relaunchDismissed = false
+let relaunching = false
 function desktopHint(settings) {
   const d = settings.desktopStatus
   if (!d) return ''
@@ -2031,6 +2071,14 @@ function applySettings(settings) {
   $('language-status').classList.toggle('is-local', !settings.desktopConnected)
   $('scope').textContent = t(settings.desktopConnected ? 'scope' : 'scopeOffline')
   $('scope').title = hint
+  const needsRelaunch = !settings.desktopConnected && settings.desktopStatus?.state === 'no_devtools_port' && !!settings.canRelaunch
+  if (settings.desktopConnected) { relaunching = false; relaunchDismissed = false }
+  $('relaunch-bar').hidden = !needsRelaunch || relaunchDismissed
+  $('relaunch-studio').hidden = !needsRelaunch
+  $('relaunch-btn').disabled = relaunching
+  $('relaunch-studio').disabled = relaunching
+  $('relaunch-btn').textContent = t(relaunching ? 'relaunching' : 'relaunchBtn')
+  $('relaunch-studio').textContent = t(relaunching ? 'relaunching' : 'relaunchBtn')
   if ($('settings').open) previewTheme()
   $('restore').hidden = !settings.canRestore
   $('live').textContent = connected ? t('live') : t('loading')
@@ -3816,6 +3864,27 @@ for (const button of all('[data-lang]')) button.onclick = () => save('language',
 $('lang').onclick = () => save('language', language === 'zh' ? 'en' : 'zh')
 $('apply').onclick = () => save('apply')
 $('restore').onclick = () => save('restore')
+async function relaunchApp() {
+  if (!ready || relaunching) return
+  relaunching = true
+  $('relaunch-btn').disabled = true
+  $('relaunch-studio').disabled = true
+  $('relaunch-btn').textContent = t('relaunching')
+  $('relaunch-studio').textContent = t('relaunching')
+  try {
+    await invoke('set_appearance', { action: 'relaunch' })
+  } catch {
+    relaunching = false
+    $('relaunch-btn').disabled = false
+    $('relaunch-studio').disabled = false
+    $('relaunch-btn').textContent = t('relaunchBtn')
+    $('relaunch-studio').textContent = t('relaunchBtn')
+    if (settingsDialog.open) feedback('failed', true)
+  }
+}
+$('relaunch-btn').onclick = relaunchApp
+$('relaunch-studio').onclick = relaunchApp
+$('relaunch-dismiss').onclick = () => { relaunchDismissed = true; $('relaunch-bar').hidden = true }
 $('refresh').onclick = refresh
 function explore(patch) {
   touched = false
