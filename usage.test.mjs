@@ -1015,6 +1015,10 @@ test('dashboard.html inline script parses cleanly', () => {
   const match = html.match(/<script>([\s\S]*?)<\/script>/)
   assert.ok(match)
   new Function(match[1])
+  // Ink-wash skeleton shows before the first reading and is cleared on render, offline, or error.
+  assert.equal((html.match(/ data-sk /g) || []).length, 2)
+  assert.match(match[1], /function render\(data\) \{\s+clearSkeleton\(\)/)
+  assert.equal((match[1].match(/(?<!function )clearSkeleton\(\)/g) || []).length, 3)
 })
 
 test('pageLiveUsage computes full-session summary and per-turn totals across pages', () => {

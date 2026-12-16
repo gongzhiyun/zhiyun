@@ -862,6 +862,36 @@ main { padding-top:18px; padding-bottom:36px }
 }
 #notice svg { width:15px; height:15px; flex:none }
 
+/* 水墨晕染 · Ink-wash placeholders that bloom like ink on xuan paper until the first reading lands. */
+.sk {
+  display:block; height:10px; border-radius:6px;
+  background:linear-gradient(100deg,
+    color-mix(in srgb,var(--ink) 6%,transparent) 20%,
+    color-mix(in srgb,var(--graph) 18%,transparent) 42%,
+    color-mix(in srgb,var(--gold) 13%,transparent) 55%,
+    color-mix(in srgb,var(--ink) 6%,transparent) 80%);
+  background-size:280% 100%;
+  animation:inkWash 2.6s ease-in-out infinite
+}
+@keyframes inkWash { from { background-position:100% 0 } to { background-position:0% 0 } }
+.sk-folio .kpi { gap:9px }
+.sk-label { width:42%; height:9px }
+.sk-val { width:66%; height:22px; border-radius:8px }
+.sk-bar { width:100%; height:4px }
+.sk-folio .kpi:nth-child(2) .sk-val { width:48% }
+.sk-folio .kpi:nth-child(3) .sk-val { width:56% }
+.sk-folio .kpi:nth-child(4) .sk-val { width:40% }
+.sk-rows { padding:6px 0 }
+.sk-row { display:grid; grid-template-columns:2.2fr 1fr 1.4fr .8fr; gap:18px; align-items:center; padding:15px 22px }
+.sk-row+.sk-row { border-top:1px solid var(--line) }
+.sk-row:nth-child(2n) .sk:first-child { width:78% }
+.sk-row:nth-child(3n) .sk:first-child { width:62% }
+.sk-row:nth-child(2) .sk { animation-delay:.12s }
+.sk-row:nth-child(3) .sk { animation-delay:.24s }
+.sk-row:nth-child(4) .sk { animation-delay:.36s }
+.sk-row:nth-child(5) .sk { animation-delay:.48s }
+.sk-row:nth-child(6) .sk { animation-delay:.6s }
+
 /* Porcelain / Inkstone Ledger Card */
 .ledger {
   background:var(--card); border:1px solid var(--line); border-radius:18px;
@@ -1783,9 +1813,25 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
     </details>
   </div>
 
+  <div class="overview-folio sk-folio" data-sk aria-hidden="true">
+    <div class="summary-strip">
+      <div class="kpi"><i class="sk sk-label"></i><i class="sk sk-val"></i><i class="sk sk-bar"></i></div>
+      <div class="kpi"><i class="sk sk-label"></i><i class="sk sk-val"></i><i class="sk sk-bar"></i></div>
+      <div class="kpi"><i class="sk sk-label"></i><i class="sk sk-val"></i><i class="sk sk-bar"></i></div>
+      <div class="kpi"><i class="sk sk-label"></i><i class="sk sk-val"></i><i class="sk sk-bar"></i></div>
+    </div>
+  </div>
   <p id="notice" role="status" hidden><svg class="ico" aria-hidden="true"><use href="#info"/></svg><span id="notice-text"></span></p>
 
   <section class="ledger" id="ledger">
+    <div class="sk-rows" data-sk aria-hidden="true">
+      <div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>
+      <div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>
+      <div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>
+      <div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>
+      <div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>
+      <div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>
+    </div>
     <table id="callsTable" data-label="history" hidden>
       <thead><tr>
         <th><div class="tree-head"><span data-t="hierarchy"></span><button type="button" id="toggle-all" class="tree-toggle-btn"></button></div></th>
@@ -2790,6 +2836,7 @@ function buildSessionDropdownItems(options, days) {
 }
 
 function render(data) {
+  clearSkeleton()
   const prev = snapshot
   snapshot = data
   query = { ...query, days:data.days, model:data.selected, session:data.session, page:data.page, scope:data.scope, sort:data.sort, view:'tree' }
@@ -3692,8 +3739,10 @@ async function invoke(name, args) {
 }
 let loading = false, queued = false, saving = false
 let ready = false
+function clearSkeleton() { for (const el of document.querySelectorAll('[data-sk]')) el.remove() }
 async function refresh() {
   if (window === window.parent) {
+    clearSkeleton()
     $('notice-text').textContent = t('direct')
     $('notice').hidden = false
     $('live').textContent = '—'
@@ -3721,6 +3770,7 @@ async function refresh() {
     }
   } catch {
     connected = false
+    clearSkeleton()
     document.body.classList.add('offline')
     $('live').textContent = t('retry')
     $('notice').hidden = false

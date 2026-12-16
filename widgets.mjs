@@ -449,6 +449,25 @@ export function installMeter() {
         footer .ico-btn:hover:not(:disabled) { border-color:color-mix(in srgb,var(--hud-in) 46%,transparent); color:var(--hud-in); background:color-mix(in srgb,var(--hud-in) 11%,transparent) }
         #page { padding:0 4px; color:var(--hud-ink); font-weight:560 }
         #empty { text-align:center; padding:24px; color:var(--hud-sub); font-size:12px }
+        .sk-row { display:grid; grid-template-columns:minmax(0,1fr) 138px 36px 64px; gap:6px; align-items:center; padding:11px 14px }
+        .sk-row+.sk-row { border-top:1px solid color-mix(in srgb,var(--hud-ink) 7%,transparent) }
+        .sk-row i {
+          display:block; height:9px; border-radius:5px;
+          background:linear-gradient(100deg,
+            color-mix(in srgb,var(--hud-ink) 7%,transparent) 20%,
+            color-mix(in srgb,var(--hud-in) 22%,transparent) 44%,
+            color-mix(in srgb,var(--hud-gold) 15%,transparent) 56%,
+            color-mix(in srgb,var(--hud-ink) 7%,transparent) 80%);
+          background-size:280% 100%; animation:inkWash 2.4s ease-in-out infinite
+        }
+        @keyframes inkWash { from { background-position:100% 0 } to { background-position:0% 0 } }
+        .sk-row i:first-child { width:74% }
+        .sk-row:nth-child(2n) i:first-child { width:58% }
+        .sk-row:nth-child(2) i { animation-delay:.1s }
+        .sk-row:nth-child(3) i { animation-delay:.2s }
+        .sk-row:nth-child(4) i { animation-delay:.3s }
+        .sk-row:nth-child(5) i { animation-delay:.4s }
+        .sk-row:nth-child(6) i { animation-delay:.5s }
         #empty .verse { display:block; margin-top:8px; font:400 11.5px/1.6 ${SERIF}; font-style:normal; letter-spacing:.24em; opacity:.72 }
         /* 知韫 seal: a small cinnabar mark, slightly askew like a hand-pressed stamp. */
         .seal {
@@ -518,6 +537,13 @@ export function installMeter() {
       openStep = null
       get('#prev').disabled = get('#next').disabled = true
       get('#page').textContent = '…'
+      // Ink-wash placeholders hold the list's shape until the next page lands.
+      list.replaceChildren()
+      get('#empty').hidden = true
+      for (let i = 0; i < 6; i++) {
+        const row = add(list,'div','','sk-row')
+        for (let j = 0; j < 4; j++) add(row,'i','')
+      }
     }
     get('#prev').onclick = () => turn(-1)
     get('#next').onclick = () => turn(1)
