@@ -70,9 +70,14 @@ function recordMetadata(cascadeId, generatorMetadata) {
     const output = intField(u.outputTokens)
     let thinking = intField(u.thinkingOutputTokens ?? u.thinkingTokens ?? u.thoughtTokens ?? u.reasoningTokens)
     let response = intField(u.responseOutputTokens ?? u.responseTokens)
+    // Anthropic / Vertex Claude merges thinking into outputTokens without reporting a separate count.
+    const unsplitThinking = /anthropic/i.test(u.apiProvider || '') ||
+      chatModel.customMetadata?.used_claude === 'true' ||
+      /claude/i.test(chatModel.responseModel || chatModel.modelDisplayName || u.model || '')
     if (output != null) {
-      if (thinking == null && response != null) thinking = Math.max(0, output - response)
-      else if (response == null && thinking != null) response = Math.max(0, output - thinking)
+      if (thinking == null && response != null) {
+        if (!unsplitThinking || output === 0) thinking = Math.max(0, output - response)
+      } else if (response == null && thinking != null) response = Math.max(0, output - thinking)
       else if (thinking == null && response == null && output === 0) { thinking = 0; response = 0 }
     }
     const entry = {}
@@ -611,18 +616,25 @@ function parseTranscript(text, session) {
 function parseLedger(text) {
   const rows = Object.values(JSON.parse(text).calls)
     .filter(call => call.status === 'final')
-    .map(call => ({
-      session: call.cascadeId, step: call.stepIndex, at: call.timestamp,
-      model: call.modelLabel || displayModel(call.model), modelKey: call.modelKey,
-      input: call.inputTokens, cache: call.cacheReadTokens ?? call.cacheTokens, output: call.outputTokens,
-      provisional: call.dateIsProvisional === true || call.dateSource === 'provisional',
-      canceled: call.outcomeStatus === 'canceled', duration: call.durationSec, ttft: call.ttftSec,
-      speed: call.tps,
-      thinking: Number.isSafeInteger(call.thinkingTokens) && call.thinkingTokens >= 0 ? call.thinkingTokens : undefined,
-      response: Number.isSafeInteger(call.responseTokens) && call.responseTokens >= 0 ? call.responseTokens : undefined,
-      ...(call.isPriced && Number.isFinite(call.costUSD) && call.costUSD >= 0
-        ? { cost: call.costUSD, source: call.isEstimated ? 'ledgerEstimate' : 'ledger' } : {})
-    }))
+    .map(call => {
+      const hasResponse = Number.isSafeInteger(call.responseTokens) && call.responseTokens >= 0
+      const rawThinking = Number.isSafeInteger(call.thinkingTokens) && call.thinkingTokens >= 0 ? call.thinkingTokens : undefined
+      const isClaude = /claude/i.test(call.modelKey || call.model || call.modelLabel || '')
+      // Antigravity writes thinkingTokens: 0 without responseTokens for transcript-scanned and Claude rows.
+      const thinking = rawThinking === 0 && call.outputTokens > 0 && (!hasResponse || isClaude) ? undefined : rawThinking
+      return {
+        session: call.cascadeId, step: call.stepIndex, at: call.timestamp,
+        model: call.modelLabel || displayModel(call.model), modelKey: call.modelKey,
+        input: call.inputTokens, cache: call.cacheReadTokens ?? call.cacheTokens, output: call.outputTokens,
+        provisional: call.dateIsProvisional === true || call.dateSource === 'provisional',
+        canceled: call.outcomeStatus === 'canceled', duration: call.durationSec, ttft: call.ttftSec,
+        speed: call.tps,
+        thinking,
+        response: hasResponse ? call.responseTokens : undefined,
+        ...(call.isPriced && Number.isFinite(call.costUSD) && call.costUSD >= 0
+          ? { cost: call.costUSD, source: call.isEstimated ? 'ledgerEstimate' : 'ledger' } : {})
+      }
+    })
   return { rows }
 }
 

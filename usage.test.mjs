@@ -81,6 +81,40 @@ test('recordMetadata infers proto3 omitted zero thinking/response tokens', () =>
   assert.deepEqual(splitOutput({ session: id, step: 13, output: 400 }), { thinking: undefined, response: 400 })
 })
 
+test('recordMetadata and ledger treat unsplit Anthropic/Claude thinking as unreported instead of 0', () => {
+  const id = 'test-anthropic-thinking'
+  recordMetadata(id, [
+    { stepIndices: [1], chatModel: { responseModel: 'claude-opus-5-5-high', usage: { apiProvider: 'API_PROVIDER_ANTHROPIC_VERTEX', outputTokens: '5140', responseOutputTokens: '5140' } } },
+    { stepIndices: [2], chatModel: { responseModel: 'claude-opus-5-5-high', usage: { apiProvider: 'API_PROVIDER_ANTHROPIC_VERTEX', outputTokens: '600', thinkingOutputTokens: '200', responseOutputTokens: '400' } } },
+    { stepIndices: [3], chatModel: { responseModel: 'claude-opus-5-5-high', usage: { apiProvider: 'API_PROVIDER_ANTHROPIC_VERTEX', outputTokens: '0', responseOutputTokens: '0' } } }
+  ])
+  assert.deepEqual(splitOutput({ session: id, step: 1, output: 5140 }), { thinking: undefined, response: 5140 })
+  assert.deepEqual(splitOutput({ session: id, step: 2, output: 600 }), { thinking: 200, response: 400 })
+  assert.deepEqual(splitOutput({ session: id, step: 3, output: 0 }), { thinking: 0, response: 0 })
+
+  const dir = mkdtempSync(join(tmpdir(), 'zhiyun-ledger-think-'))
+  try {
+    const ledgerPath = join(dir, 'pricing_ledger_v1.json')
+    const now = Date.now()
+    writeFileSync(ledgerPath, JSON.stringify({
+      calls: {
+        opusNoResp: { status: 'final', cascadeId: '11111111-1111-1111-1111-111111111111', stepIndex: 1, timestamp: now, modelKey: 'claude-opus-5-5', inputTokens: 100, cacheReadTokens: 1000, outputTokens: 500, thinkingTokens: 0 },
+        opusWithResp: { status: 'final', cascadeId: '11111111-1111-1111-1111-111111111111', stepIndex: 2, timestamp: now, modelKey: 'claude-opus-5-5', inputTokens: 100, cacheReadTokens: 1000, outputTokens: 500, thinkingTokens: 0, responseTokens: 500 },
+        geminiScan: { status: 'final', cascadeId: '11111111-1111-1111-1111-111111111111', stepIndex: 3, timestamp: now, modelKey: 'gemini-4-neon', inputTokens: 100, cacheReadTokens: 1000, outputTokens: 500, thinkingTokens: 0 },
+        geminiZeroThink: { status: 'final', cascadeId: '11111111-1111-1111-1111-111111111111', stepIndex: 4, timestamp: now, modelKey: 'gemini-4-neon', inputTokens: 100, cacheReadTokens: 1000, outputTokens: 500, thinkingTokens: 0, responseTokens: 500 }
+      }
+    }))
+    const { rows } = scan(0, '', { ledgerPath, brainDir: join(dir, 'none'), fileCache: new Map() })
+    const byStep = new Map(rows.map(r => [r.step, r]))
+    assert.equal(byStep.get(1).thinking, undefined)
+    assert.equal(byStep.get(2).thinking, undefined)
+    assert.equal(byStep.get(3).thinking, undefined)
+    assert.equal(byStep.get(4).thinking, 0)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('fmtTok formats k/M rounding boundaries consistently', () => {
   assert.equal(fmtTok(null), '—')
   assert.equal(fmtTok(0), '0')

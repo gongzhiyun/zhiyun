@@ -673,7 +673,11 @@ export function installMeter() {
         addTok(st,sum.thinking,sum.thinking ? 't-think' : 't-think dim')
         add(st,'i','/')
         addTok(st,sum.response,sum.response ? 't-out' : 't-out dim')
-        st.title = [txt('未缓存 ','Uncached ') + fmt(sum.input),txt('缓存 ','Cached ') + fmt(sum.cache),txt('思考 ','Think ') + (sum.thinking != null ? fmt(sum.thinking) : '—'),txt('输出 ','Out ') + fmt(sum.response)].join(' · ')
+        const thinkMissing = txt('—（未单独统计，含在输出中）', '— (not separated; incl. in output)')
+        const thinkSumTip = sum.thinking != null
+          ? fmt(sum.thinking) + (sum.thinkingCount < sum.count ? ` (${sum.thinkingCount}/${sum.count})` : '')
+          : thinkMissing
+        st.title = [txt('未缓存 ','Uncached ') + fmt(sum.input),txt('缓存 ','Cached ') + fmt(sum.cache),txt('思考 ','Think ') + thinkSumTip,txt('输出 ','Out ') + fmt(sum.response)].join(' · ')
 
         const c2 = add(stats,'div','','stat is-right')
         add(c2,'span',txt('缓存命中','Cache hit'),'stat-k')
@@ -865,7 +869,7 @@ export function installMeter() {
         addTok(trio,thinkVal,thinkVal ? 't-think' : 't-think dim')
         add(trio,'i','/')
         addTok(trio,respVal,respVal ? 't-out' : 't-out dim')
-        trio.title = [txt('输入 ','In ') + fmt(inputAll),txt('思考 ','Think ') + (thinkVal != null ? fmt(thinkVal) : '—'),txt('输出 ','Out ') + fmt(respVal)].join(' / ')
+        trio.title = [txt('输入 ','In ') + fmt(inputAll),txt('思考 ','Think ') + (thinkVal != null ? fmt(thinkVal) : txt('—（未单独统计，含在输出中）', '— (not separated; incl. in output)')),txt('输出 ','Out ') + fmt(respVal)].join(' / ')
 
         const hitN = rateNum(record)
         add(label,'span',hitN == null ? '—' : hitN.toFixed(0) + '%',hitN == null ? 'col-hit dim' : ('col-hit' + (hitN < 40 ? ' is-low' : '')))
