@@ -242,7 +242,7 @@ export function installMeter() {
         section.is-busy .head-beat i { opacity:1; animation:wave .66s ease-in-out infinite alternate }
         #title { color:var(--hud-ink); font-weight:600; font-size:12.5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; flex:1 }
         #live-pill {
-          display:inline-flex; align-items:center; gap:5px; flex:none; height:21px; padding:0 8.5px;
+          display:inline-flex; align-items:center; gap:5px; flex:none; height:21px; padding:0 8.5px; white-space:nowrap;
           border-radius:999px; font-size:10.5px; font-weight:600; color:#6ee7b7;
           background:linear-gradient(135deg,rgba(52,211,153,.20),rgba(56,189,248,.16));
           border:1px solid rgba(52,211,153,.38);
@@ -533,6 +533,15 @@ export function installMeter() {
         if (total < 3600) return Math.floor(total / 60) + 'm ' + (total % 60) + 's'
         return Math.floor(total / 3600) + 'h ' + Math.floor((total % 3600) / 60) + 'm'
       }
+      const fmtElapsed = sec => {
+        const total = Math.max(0, Math.floor(sec))
+        if (total < 60) return total + 's'
+        const h = Math.floor(total / 3600)
+        const m = Math.floor((total % 3600) / 60)
+        const s = total % 60
+        const pad = n => String(n).padStart(2, '0')
+        return h > 0 ? h + 'h ' + pad(m) + 'm ' + pad(s) + 's' : m + 'm ' + pad(s) + 's'
+      }
       const moneyVal = (n, digits = 4) => '$' + n.toFixed(n > 0 && n < 10 ** -digits ? 6 : digits)
       const cost = row => row?.cost == null ? '—' : (row.source === 'ledger' ? '' : '~') + moneyVal(row.cost)
       const rateNum = row => row && (row.cache + row.input) ? row.cache * 100 / (row.cache + row.input) : null
@@ -556,7 +565,7 @@ export function installMeter() {
       if (data.busy) {
         const started = data.started
         const elapsed = () => {
-          const text = txt('运行中','Running') + (started ? ' ' + Math.max(0,Math.floor((Date.now() - started)/1000)) + 's' : '')
+          const text = txt('运行中','Running') + (Number.isFinite(started) && started > 0 ? ' ' + fmtElapsed((Date.now() - started) / 1000) : '')
           get('.elapsed').textContent = text
           get('#live-pill span').textContent = text
         }

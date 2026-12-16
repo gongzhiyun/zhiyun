@@ -2082,3 +2082,143 @@ test('installMeter capacity footer keeps compact-tip distinct from remaining cap
     }
   }
 })
+
+test('installMeter live elapsed timer formats seconds, minutes, and hours cleanly', () => {
+  class StubNode {
+    constructor(tag = '') {
+      this.tag = tag
+      this.id = ''
+      this.className = ''
+      this.textContent = ''
+      this.title = ''
+      this.hidden = false
+      this.disabled = false
+      this.isConnected = false
+      this.scrollTop = 0
+      this.children = []
+      this.parentElement = null
+      this.attrs = new Map()
+      this.style = { setProperty() {} }
+      const classes = new Set()
+      this.classList = {
+        add(c) { classes.add(c) },
+        remove(c) { classes.delete(c) },
+        toggle(c, force) {
+          if (force === undefined) { if (classes.has(c)) classes.delete(c); else classes.add(c) }
+          else if (force) classes.add(c)
+          else classes.delete(c)
+        },
+        contains(c) { return classes.has(c) }
+      }
+    }
+    append(...nodes) {
+      for (const n of nodes) {
+        if (typeof n === 'object' && n) { n.parentElement = this; n.isConnected = true }
+        this.children.push(n)
+      }
+    }
+    replaceChildren(...nodes) { this.children = []; this.append(...nodes) }
+    setAttribute(k, v) { this.attrs.set(k, String(v)) }
+    matches() { return false }
+    cloneNode() { return new StubNode(this.tag) }
+    remove() { this.isConnected = false }
+    before() {}
+    contains() { return true }
+    getClientRects() { return [{}] }
+    querySelector(sel) { return this._map?.get(sel) || null }
+    querySelectorAll() { return [] }
+  }
+
+  const capRoot = new StubNode('shadow')
+  capRoot._map = new Map([
+    ['button', new StubNode('button')],
+    ['section', new StubNode('section')]
+  ])
+  const elapsedEl = new StubNode('span')
+  const livePillSpan = new StubNode('span')
+  const liveRoot = new StubNode('shadow')
+  liveRoot._map = new Map([
+    ['#live', new StubNode('button')],
+    ['#calls', new StubNode('section')],
+    ['#list', new StubNode('div')],
+    ['#close', new StubNode('button')],
+    ['#prev', new StubNode('button')],
+    ['#next', new StubNode('button')],
+    ['.elapsed', elapsedEl],
+    ['#live-pill', new StubNode('span')],
+    ['#live-pill span', livePillSpan],
+    ['.ttft b', new StubNode('b')],
+    ['.rate b', new StubNode('b')],
+    ['.rate', new StubNode('span')],
+    ['#title', new StubNode('span')],
+    ['#hero', new StubNode('div')],
+    ['#empty', new StubNode('div')],
+    ['#count', new StubNode('span')],
+    ['#page', new StubNode('span')]
+  ])
+  const titlebar = new StubNode('div')
+  const sid = '12345678-1234-4123-8123-1234567890ab'
+  const saved = { window: globalThis.window, document: globalThis.document, location: globalThis.location, now: Date.now }
+  const win = { addEventListener() {} }
+  let shadowIdx = 0
+  const doc = {
+    getElementById() { return null },
+    createElement(tag) {
+      const el = new StubNode(tag)
+      el.attachShadow = () => (shadowIdx++ === 0 ? capRoot : liveRoot)
+      return el
+    },
+    createTextNode(text) { return { nodeType: 3, textContent: String(text) } },
+    querySelectorAll() { return [] },
+    querySelector(sel) { return sel === '[class*="@container/titlebar"]' ? titlebar : null },
+    addEventListener() {}
+  }
+  const fixedNow = 1_750_000_000_000
+  Date.now = () => fixedNow
+  Object.assign(globalThis, { window: win, document: doc, location: { pathname: '/c/' + sid, search: '' } })
+  try {
+    assert.equal(installMeter(), true)
+    const runAt = (offsetMs, lang = 'zh') => {
+      win.zhiyunMeter.update(sid, {
+        page: 0, pages: 1, count: 0, entries: [], busy: true,
+        started: offsetMs == null ? offsetMs : fixedNow - offsetMs,
+        capacity: null
+      }, lang)
+    }
+
+    runAt(-3000, 'zh')
+    assert.equal(elapsedEl.textContent, '运行中 0s')
+    assert.equal(livePillSpan.textContent, '运行中 0s')
+
+    runAt(45_900, 'zh')
+    assert.equal(elapsedEl.textContent, '运行中 45s')
+
+    runAt(60_000, 'zh')
+    assert.equal(elapsedEl.textContent, '运行中 1m 00s')
+
+    runAt(125_400, 'zh')
+    assert.equal(elapsedEl.textContent, '运行中 2m 05s')
+    assert.equal(livePillSpan.textContent, '运行中 2m 05s')
+
+    runAt(3_599_000, 'en')
+    assert.equal(elapsedEl.textContent, 'Running 59m 59s')
+
+    runAt(3_600_000, 'zh')
+    assert.equal(elapsedEl.textContent, '运行中 1h 00m 00s')
+
+    runAt(3_665_000, 'en')
+    assert.equal(elapsedEl.textContent, 'Running 1h 01m 05s')
+    assert.equal(livePillSpan.textContent, 'Running 1h 01m 05s')
+
+    runAt(null, 'zh')
+    assert.equal(elapsedEl.textContent, '运行中')
+  } finally {
+    win.zhiyunMeter?.dispose()
+    Date.now = saved.now
+    for (const [k, v] of Object.entries(saved)) {
+      if (k === 'now') continue
+      if (v === undefined) delete globalThis[k]
+      else globalThis[k] = v
+    }
+  }
+})
