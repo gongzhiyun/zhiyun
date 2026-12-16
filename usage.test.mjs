@@ -334,6 +334,8 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
         if (s.startsWith('[contenteditable]')) return this.hasAttribute('contenteditable') && this.getAttribute('contenteditable') !== 'false'
         const eq = s.match(/^\[([a-z-]+)="([^"]+)"\]$/)
         if (eq) return this.getAttribute(eq[1]) === eq[2]
+        const sub = s.match(/^\[([a-z-]+)\*="([^"]+)"\]$/)
+        if (sub) return (this.getAttribute(sub[1]) || '').includes(sub[2])
         const has = s.match(/^\[([a-z-]+)\]$/)
         if (has) return this.hasAttribute(has[1])
         if (s.startsWith('.')) return (this.getAttribute('class') || '').split(/\s+/).includes(s.slice(1))
@@ -439,7 +441,63 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
   collapsedComposer.append(planMode)
   collapsedArea.append(collapsedCard, collapsedComposer)
 
-  body.append(splitSpan, rowLink, bubble, zhiyunSidebar, otherSidebar, viewTitle, composerArea, stepsSetting, slashMenuCompact, collapsedArea)
+  // 8. Typeahead / mention suggestions popup protects slash commands and user names
+  const typeahead = new FakeElement('div', { 'aria-label': 'Typeahead menu', role: 'listbox' })
+  const slashPlan = new FakeElement('div', { role: 'option' }).append(new FakeText('Plan'))
+  const mentionFile = new FakeElement('div', { role: 'option' }).append(new FakeText('Settings'))
+  typeahead.append(slashPlan, mentionFile)
+
+  // 9. Context-aware polysemous terms: Tabs, From, Free, Memory, Background, on the
+  const tabHeader = new FakeElement('div').append(new FakeText('Tabs'))
+  const indentRow = new FakeElement('div')
+  const indentSpaces = new FakeElement('button').append(new FakeText('Spaces'))
+  const indentTabs = new FakeElement('button').append(new FakeText('Tabs'))
+  indentRow.append(indentSpaces, indentTabs)
+
+  const mailCard = new FakeElement('div')
+  const mailFrom = new FakeElement('span').append(new FakeText('From:'))
+  const mailReply = new FakeElement('button').append(new FakeText('Reply'))
+  mailCard.append(mailFrom, mailReply)
+  const genericFrom = new FakeElement('span').append(new FakeText('From'))
+
+  const capPanel = new FakeElement('div', { 'data-testid': 'context-usage-panel' })
+  const capFree = new FakeElement('span').append(new FakeText('Free'))
+  capPanel.append(capFree)
+  const planCard = new FakeElement('div')
+  const planSub = new FakeElement('span').append(new FakeText('Subscription'))
+  const planFree = new FakeElement('span').append(new FakeText('Free'))
+  planCard.append(planSub, planFree)
+
+  const sysCard = new FakeElement('div')
+  const sysDisk = new FakeElement('span').append(new FakeText('Disk'))
+  const sysMem = new FakeElement('span').append(new FakeText('Memory'))
+  sysCard.append(sysDisk, sysMem)
+  const agentMemCard = new FakeElement('div')
+  const agentMemLabel = new FakeElement('span').append(new FakeText('Agent'))
+  const agentMem = new FakeElement('span').append(new FakeText('Memory'))
+  agentMemCard.append(agentMemLabel, agentMem)
+
+  const bgTaskCard = new FakeElement('div')
+  const bgTaskLabel = new FakeElement('span').append(new FakeText('Tasks'))
+  const bgTask = new FakeElement('span').append(new FakeText('Background'))
+  bgTaskCard.append(bgTaskLabel, bgTask)
+  const bgThemeCard = new FakeElement('div')
+  const bgThemeLabel = new FakeElement('span').append(new FakeText('Theme'))
+  const bgTheme = new FakeElement('span').append(new FakeText('Background'))
+  bgThemeCard.append(bgThemeLabel, bgTheme)
+
+  const repeatRow = new FakeElement('div')
+  const repeatLbl = new FakeElement('span').append(new FakeText('Repeat every'))
+  const repeatOn = new FakeElement('span').append(new FakeText('on the'))
+  repeatRow.append(repeatLbl, repeatOn)
+  const looseOnThe = new FakeElement('span').append(new FakeText('on the'))
+
+  body.append(
+    splitSpan, rowLink, bubble, zhiyunSidebar, otherSidebar, viewTitle,
+    composerArea, stepsSetting, slashMenuCompact, collapsedArea, typeahead,
+    tabHeader, indentRow, mailCard, genericFrom, capPanel, planCard,
+    sysCard, agentMemCard, bgTaskCard, bgThemeCard, repeatRow, looseOnThe
+  )
 
   const doc = {
     documentElement: { lang: 'en' },
@@ -498,6 +556,28 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(translate('Reading server.mjs', ''), '正在读取 server.mjs')
     assert.equal(translate('Read our privacy policy', ''), undefined)
     assert.equal(translate('1M', ''), undefined)
+    // Regression checks: relTime, Label: Value, stepVerb, Open in, attrActionRe
+    assert.equal(translate('Active plugins', ''), undefined)
+    assert.equal(translate('Pinned tabs', ''), undefined)
+    assert.equal(translate('Available in beta', ''), undefined)
+    assert.equal(translate('Starts in terminal', ''), undefined)
+    assert.equal(translate('Expires in 5m', ''), '5分钟后过期')
+    assert.equal(translate('AuthService (Proxy)', ''), undefined)
+    assert.equal(translate('MyProject (Files)', ''), undefined)
+    assert.equal(translate('Ran tests', ''), '已运行测试')
+    assert.equal(translate('Folder: Downloads', ''), '文件夹：Downloads')
+    assert.equal(translate('Project: Test', ''), '项目：Test')
+    assert.equal(translate('Server: Proxy', ''), '服务器：Proxy')
+    assert.equal(translate('Status: Running', ''), '状态：运行中')
+    assert.equal(translate('Running out of', ''), undefined)
+    assert.equal(translate('Waiting for you', ''), undefined)
+    assert.equal(translate('Testing your setup', ''), undefined)
+    assert.equal(translate('Open in a new window', ''), '在新窗口打开')
+    assert.equal(translate('Open in the current tab', ''), undefined)
+    assert.equal(translate('Add to Queue', ''), '加入队列')
+    assert.equal(translate('Run this command to inspect logs', 'title'), undefined)
+    assert.equal(translate('Allow the agent to run terminal commands without asking', 'aria-label'), undefined)
+    assert.equal(translate('Open foo.ts', 'aria-label'), '打开「foo.ts」')
     assert.equal(model('Claude Sonnet 4.6 · High'), 'Claude Sonnet 4.6 · 高')
     assert.equal(model('Gemini 4 Neon (XHigh)'), 'Gemini 4 Neon · 极高')
 
@@ -529,6 +609,25 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(slashMenuCompact.childNodes[0].data, 'Compact')
     assert.equal(collapsedHeader.childNodes[0].childNodes[0].data, '待发送消息')
     assert.equal(planMode.childNodes[0].data, '计划')
+
+    // Typeahead menu protects slash command and mention item names
+    assert.equal(slashPlan.childNodes[0].data, 'Plan')
+    assert.equal(mentionFile.childNodes[0].data, 'Settings')
+
+    // Context-aware polysemous terms
+    assert.equal(tabHeader.childNodes[0].data, '标签页')
+    assert.equal(indentSpaces.childNodes[0].data, '空格')
+    assert.equal(indentTabs.childNodes[0].data, '制表符')
+    assert.equal(mailFrom.childNodes[0].data, '发件人：')
+    assert.equal(genericFrom.childNodes[0].data, 'From')
+    assert.equal(capFree.childNodes[0].data, '可用')
+    assert.equal(planFree.childNodes[0].data, '免费版')
+    assert.equal(sysMem.childNodes[0].data, '内存')
+    assert.equal(agentMem.childNodes[0].data, '记忆')
+    assert.equal(bgTask.childNodes[0].data, '后台')
+    assert.equal(bgTheme.childNodes[0].data, '背景')
+    assert.equal(repeatOn.childNodes[0].data, '在每月')
+    assert.equal(looseOnThe.childNodes[0].data, 'on the')
 
     // Dynamically appended queued item stays protected via MutationObserver
     const qRow2 = new FakeElement('div')
@@ -562,6 +661,15 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(qToggle.getAttribute('aria-label'), 'Collapse queued messages')
     assert.equal(qSendBtn.getAttribute('aria-label'), 'Send now')
     assert.equal(compactBtn.childNodes[0].data, 'Compact')
+    assert.equal(indentTabs.childNodes[0].data, 'Tabs')
+    assert.equal(mailFrom.childNodes[0].data, 'From:')
+    assert.equal(capFree.childNodes[0].data, 'Free')
+    assert.equal(planFree.childNodes[0].data, 'Free')
+    assert.equal(sysMem.childNodes[0].data, 'Memory')
+    assert.equal(agentMem.childNodes[0].data, 'Memory')
+    assert.equal(bgTask.childNodes[0].data, 'Background')
+    assert.equal(bgTheme.childNodes[0].data, 'Background')
+    assert.equal(repeatOn.childNodes[0].data, 'on the')
   } finally {
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete globalThis[k]

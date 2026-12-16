@@ -241,6 +241,7 @@ export function localizeDesktop(enabled) {
     Sends after agent finishes working|智能体完成后发送
     Sends after current tool call|本次工具调用后发送
     Sends after the current tool call|本次工具调用后发送
+    Add to queue|加入队列
     Queue|加入队列
     Queued|已排队
     Unsent draft|未发送的草稿
@@ -301,7 +302,6 @@ export function localizeDesktop(enabled) {
     Select agent|选择智能体
     Agent edits|智能体修改
     Background tasks|后台任务
-    Background|背景
     No agents|暂无智能体
     No agents running|暂无运行中的智能体
     Steps|步骤
@@ -721,6 +721,7 @@ export function localizeDesktop(enabled) {
     Open in new tab|在新标签页打开
     Open in side pane|在侧面板打开
     Open in new window|在新窗口打开
+    Open in a new window|在新窗口打开
     Open side-by-side view|并排查看
     Open Antigravity IDE|打开 Antigravity IDE
     Open IDE|打开 IDE
@@ -1159,7 +1160,6 @@ export function localizeDesktop(enabled) {
     Custom models are only supported on Linux machines.|仅 Linux 设备支持自定义模型。
     Instructions and tools|指令与工具
     Free capacity|剩余容量
-    Free|可用
     Usage limits|用量限制
     Weekly limit|每周限额
     5-hour limit|5 小时限额
@@ -1932,7 +1932,6 @@ export function localizeDesktop(enabled) {
     builtin|内置
     This skill came from the marketplace, so you can add it again whenever you need it.|这项技能来自市场，需要时可以重新添加。
     Repeat every|重复间隔
-    on the|在每月
     Runs|运行记录
     in the same conversation|在同一对话中
     Runs in|运行位置
@@ -2151,7 +2150,6 @@ export function localizeDesktop(enabled) {
     Authenticated as|已通过认证，身份为
     Agent can|智能体可以
     Agent can run|智能体可以运行
-    at ref|引用
     Repositories|仓库
     A comma-separated list like repo-a, repo-b, or * for all.|用英文逗号分隔仓库名称，如 repo-a, repo-b，或用 * 表示全部。
     Contents|仓库内容
@@ -2194,7 +2192,6 @@ export function localizeDesktop(enabled) {
     Europe|欧洲
     Verify|验证
     Enlarged media|放大的媒体
-    From|发件人
     Sent|已发送
     Owner|所有者
     Reply|回复
@@ -2345,7 +2342,6 @@ export function localizeDesktop(enabled) {
     Don't show this for 2 days|两天内不再显示
     Resolving link|正在解析链接
     Pick up this remote conversation on your phone or in any browser. Scan the QR code or open the link below.|在手机或任意浏览器上继续这次远程对话。扫描二维码或打开下方链接。
-    here|此处
     Getting scripts...|正在获取脚本
     New Agent Script|新建智能体脚本
     Repo|仓库
@@ -2356,7 +2352,6 @@ export function localizeDesktop(enabled) {
     Hold|按住
     License|许可
     No matching results|未找到匹配结果
-    to exit|退出
     An error was thrown.|出现错误。
     Chosen|已选
     Image rendering blocked (strict mode enabled)|已阻止图片渲染（已开启严格模式）
@@ -3002,7 +2997,7 @@ export function localizeDesktop(enabled) {
     Lines|行
     Column|列
     Spaces|空格
-    Tabs|制表符
+    Tabs|标签页
     Encoding|编码
     End of line|行尾序列
     Plain text|纯文本
@@ -3064,7 +3059,6 @@ export function localizeDesktop(enabled) {
     Open data folder|打开数据目录
     Copy diagnostics|复制诊断信息
     System info|系统信息
-    Memory|内存
     Disk|磁盘
     Port|端口
     Are you sure?|确定要执行此操作吗？
@@ -3303,16 +3297,28 @@ export function localizeDesktop(enabled) {
     turn: '轮', question: '个问题', attempt: '次尝试', run: '次运行', file: '个文件',
     change: '项更改', tab: '个标签页', window: '个窗口'
   }
+  const relTimeWords = {
+    'just now': '刚刚', now: '现在', today: '今天', yesterday: '昨天',
+    'a few seconds ago': '几秒前', 'less than a minute ago': '不到 1 分钟前',
+    'a minute ago': '1 分钟前', 'an hour ago': '1 小时前',
+    'a day ago': '1 天前', 'a week ago': '1 周前',
+    'a month ago': '1 个月前', 'a year ago': '1 年前',
+    'a few seconds': '几秒', 'a minute': '1 分钟', 'an hour': '1 小时',
+    'a day': '1 天', 'a week': '1 周', 'a month': '1 个月', 'a year': '1 年'
+  }
   const relTime = raw => {
     const t = raw.trim()
-    const exact = phrases.get(t.toLowerCase())
-    if (exact) return exact
+    const low = t.toLowerCase()
+    if (relTimeWords[low]) return relTimeWords[low]
     let m = t.match(/^(\d+) (second|minute|hour|day|week|month|year)s?( ago)?$/i)
     if (m) return m[1] + ' ' + units[m[2].toLowerCase()] + (m[3] ? '前' : '')
     m = t.match(/^((?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+)( ago)?$/)
     if (m) return duration(m[1]) + (m[2] ? '前' : '')
     return ''
   }
+  const enumLabels = new Set(['status', 'mode', 'effort', 'scope'])
+  const isCodeTarget = t => /^[./~@"'`]|[/\\.]\w{1,8}$/.test(t) || (!/\s/.test(t) && (/[./\\:@"'`_-]/.test(t) || /[a-z][A-Z]|[A-Z]{2,}/.test(t)))
+  const plainPhraseStartRe = /^(?:a|an|the|this|that|these|those|your|my|our|all|any|some|and|or|to|for|with|from|into|in|on|at|of|it|them)\b/i
   const templates = [
     [/^(Worked|Working|Thought|Thinking|Ran|Running|Waited|Waiting|Elapsed|Completed|Finished|Took)(?: for| in|:)?\s+((?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+)$/i,
       (_, action, time) => ({worked:'处理用时',working:'已处理',thought:'思考用时',thinking:'已思考',ran:'运行用时',running:'已运行',waited:'已等待',waiting:'已等待',elapsed:'已用时',completed:'完成用时',finished:'完成用时',took:'耗时'})[action.toLowerCase()] + ' ' + duration(time)],
@@ -3331,7 +3337,10 @@ export function localizeDesktop(enabled) {
     [/^in ((?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+)$/, (_, time) => duration(time) + '后'],
     [/^Every (\d+) (second|minute|hour|day|week|month|year)s?$/i, (_, n, unit) => '每 ' + n + ' ' + units[unit.toLowerCase()]],
     [/^(Expires|Starts|Next run|Retries|Retrying|Resumes|Available|Unlocks|Refreshes|Resets?) in (.+)$/i,
-      (_, action, time) => (relTime(time) || duration(time)) + '后' + futureAction[action.toLowerCase()]],
+      (full, action, time) => {
+        const t = relTime(time)
+        return t ? t + '后' + futureAction[action.toLowerCase()] : full
+      }],
     [/^Resets? at (.+)$/i, '重置时间为 $1'],
     [/^(\d[\d,]*) lines? added, (\d[\d,]*) lines? removed$/i, '新增 $1 行，删除 $2 行'],
     [/^(\d[\d,]*) (?:additions?|insertions?), (\d[\d,]*) deletions?$/i, '新增 $1 行，删除 $2 行'],
@@ -3426,8 +3435,17 @@ export function localizeDesktop(enabled) {
     [/^(Gemini|Claude|GPT)([ -].+?)(?:\s*[·•—-]\s*|\s+\(?)(XHigh|Extra High|High|Medium|Low|Minimal|Max)\)?$/i, name => model(name)],
     [/^Model: (.+)$/i, (_, name) => '模型：' + model(name)],
     [/^(Project|Conversation|Workspace|File|Folder|Branch|Task|Command|Account|Agent|Status|Error|Worker|Coordinator|Swarm|Plugin|Server|Skill|Rule|Hook|Workflow|Mode|Effort|Scope|Target|Source|Host|Port|Version): (.+)$/i,
-      (_, label, value) => simple(label) + '：' + (phrases.get(stripTail(value.toLowerCase())) || value)],
-    [/^(Working|Thinking|Using browser|Running|Processing|Loading|Syncing|Waiting) \((.+)\)$/i, (_, label, time) => simple(label) + '（' + (relTime(time) || duration(time)) + '）'],
+      (_, label, value) => {
+        const low = label.toLowerCase()
+        const labelZh = low === 'server' ? '服务器' : simple(label)
+        const valZh = enumLabels.has(low) ? (phrases.get(stripTail(value.toLowerCase())) || value) : value
+        return labelZh + '：' + valZh
+      }],
+    [/^(Working|Thinking|Using browser|Running|Processing|Loading|Syncing|Waiting) \((.+)\)$/i,
+      (full, label, time) => {
+        const t = relTime(time)
+        return t ? simple(label) + '（' + t + '）' : full
+      }],
     [/^(Started voice chat|Stopped voice chat|Using browser) · (.+)$/i, (_, label, detail) => simple(label) + ' · ' + simple(duration(detail))],
     [/^View diff for (.+)$/i, '查看「$1」的差异'],
     [/^Remove (?:attachment|context) (?:from )?(.+)$/i, '移除「$1」'],
@@ -3440,7 +3458,7 @@ export function localizeDesktop(enabled) {
         const t = target.trim()
         const tZh = phrases.get(stripTail(t.toLowerCase()))
         if (tZh) return stepVerb[verb.toLowerCase()] + tZh
-        if (t.split(/\s+/).length <= 3 || /^[./~@"'`]|[/\\.]\w{1,8}$/.test(t)) return stepVerb[verb.toLowerCase()] + ' ' + t
+        if (isCodeTarget(t)) return stepVerb[verb.toLowerCase()] + ' ' + t
         return full
       }],
     [/^(Read|Edited|Wrote|Created|Deleted|Viewed|Analyzed|Checked|Listed|Searched|Ran|Called|Opened|Saved|Installed|Uninstalled|Updated) (?:for )?(.{1,100})$/,
@@ -3448,7 +3466,7 @@ export function localizeDesktop(enabled) {
         const t = target.trim()
         const tZh = phrases.get(stripTail(t.toLowerCase()))
         if (tZh) return stepVerb[verb.toLowerCase()] + tZh
-        if (/^[./~@"'`]|[/\\.]\w{1,8}$|^[\w.-]+$/.test(t)) return stepVerb[verb.toLowerCase()] + ' ' + t
+        if (isCodeTarget(t)) return stepVerb[verb.toLowerCase()] + ' ' + t
         return full
       }]
   ]
@@ -3540,10 +3558,10 @@ export function localizeDesktop(enabled) {
         const restZh = translateCore(rest, '', depth + 1)
         if (verbLow === 'open in') {
           if (restZh) return '在' + restZh + '中打开'
-          if (rest.length <= 28 && !/[.?!]/.test(rest)) return '在 ' + rest + ' 中打开'
+          if (rest.length <= 28 && !/[?!]|\.\s/.test(rest) && rest.split(/\s+/).length <= 4 && !plainPhraseStartRe.test(rest)) return '在 ' + rest + ' 中打开'
         } else if (verbLow === 'sign in with') {
           if (restZh) return '使用' + restZh + '登录'
-          if (rest.length <= 28 && !/[.?!]/.test(rest)) return '使用 ' + rest + ' 登录'
+          if (rest.length <= 28 && !/[?!]|\.\s/.test(rest) && rest.split(/\s+/).length <= 4 && !plainPhraseStartRe.test(rest)) return '使用 ' + rest + ' 登录'
         } else if (restZh) {
           return prefixActionMap[verbLow] + restZh
         }
@@ -3555,7 +3573,10 @@ export function localizeDesktop(enabled) {
       if (actionLabel) {
         const target = actionLabel[2].trim()
         const targetZh = depth < 1 ? translateCore(target, '', depth + 1) : ''
-        return simple(actionLabel[1]) + (targetZh ? targetZh : '「' + target + '」')
+        if (targetZh) return simple(actionLabel[1]) + targetZh
+        if (target.length <= 40 && !/[?!]|\.\s/.test(target) && target.split(/\s+/).length <= 3 && !plainPhraseStartRe.test(target)) {
+          return simple(actionLabel[1]) + '「' + target + '」'
+        }
       }
     }
   }
@@ -3587,7 +3608,9 @@ export function localizeDesktop(enabled) {
     '[data-testid="plugin-suggested-prompt-row"],[data-testid="coordinator-card-title"],[data-testid="webview-download-filename"]',
     '[data-testid="project-selector-item"],[data-testid="agent-embed"],[data-testid="csv-file-viewer"]',
     '[data-testid="plugin-view-title-bar-title"],[data-testid="chat-composer-attachment"]',
-    '[data-testid="chat-composer-context-files"],[data-testid="chat-composer-context-mentions"]'
+    '[data-testid="chat-composer-context-files"],[data-testid="chat-composer-context-mentions"]',
+    '[aria-label="Typeahead menu"],[aria-label="输入建议"],[aria-label="Mention suggestions"],[aria-label="引用建议"]',
+    '[id="typeahead-menu"],[data-testid*="typeahead"],[data-testid*="slash-command"]'
   ].join(',')
   const safeButtonContainer = '[data-testid="artifact-view"],[data-testid="agent-message-bubble"],[data-testid="conversation-navigator-card"]'
   const excluded = [
@@ -3602,7 +3625,6 @@ export function localizeDesktop(enabled) {
   const queuedHeadRe = /^\s*(?:Queued messages(?![A-Za-z])|待发送消息)/i
   const queuedSubRe = /(?:Sends after|完成后发送|调用后发送|结束后发送)/i
   const composerGuard = '.surface-composer,[data-lexical-editor],[data-testid="send-button"],[data-testid="stop-button"]'
-  const compactContextRe = /\b(?:Verbose|Conversation steps)\b|详细|对话步骤/i
   const attrs = ['title', 'aria-label', 'placeholder', 'aria-placeholder', 'aria-description', 'aria-valuetext', 'data-tooltip-content']
   const controls = 'button,[role="button"],[role="menuitem"],input,textarea,[data-lexical-editor],[data-testid="user-message-content"],svg[aria-label]'
   const rowMetaOnly = /^(?:just now|yesterday|today|working|thinking|running|waiting|idle|paused|failed|done|completed|archived|pinned|unread|needs input|needs attention|waiting for approval|requires approval|untitled conversation|a few seconds ago|less than a minute ago|a minute ago|an hour ago|a day ago|a week ago|a month ago|a year ago|\d+\s*(?:second|minute|hour|day|week|month|year)s?(?: ago)?|(?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+(?: ago)?)$/i
@@ -3628,11 +3650,11 @@ export function localizeDesktop(enabled) {
     visit(node)
     return out
   }
-  function isCompactDensityOption(el) {
-    for (let cur = el, depth = 0; cur && cur !== document.body && depth < 6; cur = cur.parentElement, depth++) {
-      const text = textOf(cur, 420)
-      if (text.length > 420) break
-      if (compactContextRe.test(text)) return true
+  function hasNearbyContext(el, re, maxDepth = 6, maxLen = 420) {
+    for (let cur = el, depth = 0; cur && cur !== document.body && depth < maxDepth; cur = cur.parentElement, depth++) {
+      const text = textOf(cur, maxLen)
+      if (text.length > maxLen) break
+      if (re.test(text)) return true
     }
     return false
   }
@@ -3663,9 +3685,38 @@ export function localizeDesktop(enabled) {
     }
     return false
   }
+  const contextualMap = new Map([
+    ['compact', el => hasNearbyContext(el, /\b(?:Verbose|Conversation steps)\b|详细|对话步骤/i) ? '紧凑' : ''],
+    ['tabs', el => hasNearbyContext(el, /\b(?:Spaces|Indent(?:ation)?)\b|空格|缩进/i) ? '制表符' : ''],
+    ['from', el => hasNearbyContext(el, /\b(?:Subject|Reply|Cc|Bcc|Sent)\b|收件人|主题|抄送|密送|已发送|回复/i) ? '发件人' : ''],
+    ['free', el => (el?.closest?.('[data-testid="context-usage-panel"]') || hasNearbyContext(el, /\b(?:Tokens?|Context|Used|Capacity|Disk|Storage)\b|上下文|已用|容量|磁盘|存储/i))
+      ? '可用'
+      : hasNearbyContext(el, /\b(?:Plans?|Subscription|Upgrade|Pricing|Billing|Pro|Ultra|Team)\b|方案|订阅|升级|计费|定价/i) ? '免费版' : ''],
+    ['memory', el => hasNearbyContext(el, /\b(?:Disk|CPU|RAM|System info|Diagnostics)\b|磁盘|系统信息|诊断/i)
+      ? '内存'
+      : hasNearbyContext(el, /\b(?:Agent|Knowledge|Customizations?|Rules?|Skills?)\b|智能体|知识|自定义|规则|技能/i) ? '记忆' : ''],
+    ['background', el => hasNearbyContext(el, /\b(?:Tasks?|Agents?|Terminals?|Process(?:es)?|Running|Run in)\b|任务|智能体|终端|运行中|进程/i)
+      ? '后台'
+      : hasNearbyContext(el, /\b(?:Theme|Color|Foreground|Opacity|Appearance|Wallpaper|Contrast|Style)\b|主题|颜色|前景|透明度|外观|壁纸|对比度/i) ? '背景' : ''],
+    ['on the', el => hasNearbyContext(el, /\b(?:Repeat every|month|monthly)\b|重复间隔|每月/i) ? '在每月' : ''],
+    ['to exit', el => hasNearbyContext(el, /\b(?:Hold|Press|Esc|Escape)\b|按住|按下/i) ? '退出' : ''],
+    ['at ref', el => hasNearbyContext(el, /\b(?:Agent can run|workflow|ref)\b|智能体可以运行|工作流/i) ? '引用' : '']
+  ])
   function translateForElement(value, key, el) {
-    if (value && value.trim().toLowerCase() === 'compact' && isCompactDensityOption(el)) {
-      return value.replace(value.trim(), '紧凑')
+    if (value) {
+      const trimmed = value.trim()
+      const low = stripTail(normalize(trimmed)).toLowerCase()
+      const resolve = contextualMap.get(low)
+      if (resolve) {
+        const hit = resolve(el)
+        if (hit) {
+          let out = hit
+          if (trimmed.endsWith(':') && !out.endsWith('：')) out += '：'
+          if ((trimmed.endsWith('…') || trimmed.endsWith('...')) && !out.endsWith('…')) out += '…'
+          return value.replace(trimmed, () => out)
+        }
+        if (low !== 'tabs') return
+      }
     }
     return translate(value, key)
   }
@@ -3706,7 +3757,7 @@ export function localizeDesktop(enabled) {
     const rawParts = run.map(sourceOf)
     const combined = rawParts.join('')
     const canCombine = !filterRe || filterRe.test(combined.trim())
-    const translated = canCombine ? translate(combined, '') : undefined
+    const translated = canCombine ? translateForElement(combined, '', run[0].parentElement) : undefined
     if (translated && translated !== combined) {
       saveRecord(run[0], '', rawParts[0], translated)
       if (run[0].data !== translated) run[0].data = translated
