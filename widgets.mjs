@@ -1228,6 +1228,7 @@ export function installMeter() {
         '[data-zhiyun-quota-row]{position:relative!important}' +
         '[data-zhiyun-quota-row="full"] a{padding-right:66px!important}' +
         '[data-zhiyun-quota-row="compact"] a{padding-right:34px!important}' +
+        '[data-zhiyun-hide-tip]{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}' +
         ':is([data-zhiyun-sidebar-row] img,[data-testid="plugin-sidebar-sortable-item"] :is(a[href*="agy-tools"],a[href*="zhiyun"],a[aria-label="Zhiyun"],a[aria-label="知韫"]) img,[data-testid="plugin-sidebar-sortable-item"] img:is([src*="agy-tools"],[alt="Zhiyun"],[alt="知韫"])){' +
         'object-fit:none!important;object-position:-9999px -9999px!important;' +
         'background:currentColor!important;background-clip:content-box!important;' +
@@ -1270,12 +1271,105 @@ export function installMeter() {
       row.setAttribute?.('data-zhiyun-quota-row', compact ? 'compact' : 'full')
     }
 
+    const tipWrapperSel = '[data-radix-popper-content-wrapper],[data-floating-ui-portal],[data-tippy-root],[data-slot="tooltip-content"]'
+    const tipNodeSel = tipWrapperSel + ',[role="tooltip"],[data-side],[data-state],[popover]'
+    const tipStopSel = '#root,#app,[data-radix-portal],[id*="portal"],.agy-shell,main,nav,aside'
+    const tipSkipSel = '[data-testid="conversation-view"],[data-testid="plugin-sidebar-sortable-item"],[data-testid="user-mcp-server-name"],[data-lexical-editor],main'
+    const tipRe = /^(?:(?:zhiyun|知韫)\s*\(\s*agy-tools(?:_zhiyun)?\s*\)\s*){1,2}$/i
+    const tipAttrRe = /\(\s*agy-tools(?:_zhiyun)?\s*\)|agy-tools_zhiyun/i
+    const hiddenTips = new Set()
+    const scrubbedAttrs = new Map()
+    let tipObserver = null
+
+    function scrubTooltipAttrs(root) {
+      if (!root) return
+      const nodes = [root, ...(root.querySelectorAll?.('[title],[data-tooltip-content]') || [])]
+      for (const el of nodes) {
+        if (!el || el === qHost) continue
+        for (const attr of ['title', 'data-tooltip-content']) {
+          const val = el.getAttribute?.(attr)
+          if (val && tipAttrRe.test(val)) {
+            let saved = scrubbedAttrs.get(el)
+            if (!saved) { saved = new Map(); scrubbedAttrs.set(el, saved) }
+            if (!saved.has(attr)) saved.set(attr, val)
+            el.removeAttribute?.(attr)
+          }
+        }
+      }
+    }
+
+    function isPositionedTip(el) {
+      if (!el || el === document.body) return false
+      if (el.matches?.(tipNodeSel)) return true
+      if (el.parentElement === document.body) return true
+      if (typeof getComputedStyle === 'function') {
+        try {
+          const pos = getComputedStyle(el).position
+          if (pos === 'fixed' || pos === 'absolute') return true
+        } catch {}
+      }
+      return false
+    }
+
+    function checkTipCandidate(node) {
+      if (!node) return
+      const el = node.nodeType === 1 ? node : node.parentElement
+      if (!el || el === document.body || el === qHost) return
+      const txt = (el.textContent || '').trim()
+      if (!txt || txt.length > 96 || !tipAttrRe.test(txt)) return
+      let target = el.closest?.(tipWrapperSel) || el.querySelector?.(tipWrapperSel)
+      if (!target || !tipRe.test((target.textContent || '').trim())) {
+        target = el
+        for (let i = 0; i < 4 && target.parentElement && target.parentElement !== document.body; i++) {
+          const p = target.parentElement
+          if (p.matches?.(tipStopSel)) break
+          if (!tipRe.test((p.textContent || '').trim())) break
+          if (isPositionedTip(target) && !p.matches?.(tipWrapperSel)) break
+          target = p
+        }
+      }
+      if (!tipRe.test((target.textContent || '').trim())) return
+      if (target.closest?.(tipSkipSel) || !isPositionedTip(target)) return
+      target.setAttribute?.('data-zhiyun-hide-tip', '')
+      hiddenTips.add(target)
+    }
+
+    function reconcileHiddenTips() {
+      for (const el of hiddenTips) {
+        if (!el.isConnected || !tipRe.test((el.textContent || '').trim())) {
+          el.removeAttribute?.('data-zhiyun-hide-tip')
+          hiddenTips.delete(el)
+        }
+      }
+    }
+
+    function watchZhiyunTooltips() {
+      if (typeof MutationObserver !== 'function' || !document.body) return
+      for (const el of document.querySelectorAll?.(tipNodeSel) || []) checkTipCandidate(el)
+      tipObserver = new MutationObserver(records => {
+        if (hiddenTips.size) reconcileHiddenTips()
+        for (const m of records) {
+          if (m.type === 'characterData') {
+            if (tipAttrRe.test(m.target?.data || '')) checkTipCandidate(m.target)
+            continue
+          }
+          if (m.target?.closest?.('[data-testid="conversation-view"],[data-lexical-editor]')) continue
+          for (const node of m.addedNodes || []) checkTipCandidate(node)
+        }
+      })
+      tipObserver.observe(document.body, { childList: true, subtree: true, characterData: true })
+    }
+
     function tagSidebarRow() {
-      if (taggedRow?.isConnected) return taggedRow
+      if (taggedRow?.isConnected) {
+        scrubTooltipAttrs(taggedRow)
+        return taggedRow
+      }
       const row = findSidebarRow()
       if (taggedRow && taggedRow !== row) taggedRow.removeAttribute?.('data-zhiyun-sidebar-row')
       taggedRow = row
       row?.setAttribute?.('data-zhiyun-sidebar-row', '')
+      scrubTooltipAttrs(row)
       return row
     }
 
@@ -1721,6 +1815,14 @@ export function installMeter() {
         taggedTitleImg.removeAttribute?.('data-zhiyun-seal-icon')
         taggedTitleImg = null
       }
+      tipObserver?.disconnect()
+      tipObserver = null
+      for (const el of hiddenTips) el.removeAttribute?.('data-zhiyun-hide-tip')
+      hiddenTips.clear()
+      for (const [el, attrs] of scrubbedAttrs) {
+        for (const [attr, val] of attrs) el.setAttribute?.(attr, val)
+      }
+      scrubbedAttrs.clear()
       document.getElementById(styleId)?.remove()
       qData = null
       qStamp = ''
@@ -1728,6 +1830,7 @@ export function installMeter() {
 
     ensureHostStyle()
     tagBrandIcons()
+    watchZhiyunTooltips()
 
     return {
       updateQuota,

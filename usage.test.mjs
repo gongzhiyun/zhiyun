@@ -2752,9 +2752,10 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
 
   const zhiyunRow = new QStub('div', { 'data-testid': 'plugin-sidebar-sortable-item' })
   zhiyunRow.isConnected = true
-  const zhiyunLink = new QStub('a', { href: '/plugins/agy-tools', 'aria-label': '知韫' })
+  const zhiyunLink = new QStub('a', { href: '/plugins/agy-tools', 'aria-label': '知韫', title: 'Zhiyun (agy-tools_zhiyun)', 'data-tooltip-content': 'Zhiyun (agy-tools_zhiyun)' })
   zhiyunLink.textContent = '知韫'
   zhiyunRow.append(zhiyunLink)
+  zhiyunRow.querySelectorAll = sel => (sel === '[title],[data-tooltip-content]' ? [zhiyunLink] : [])
 
   const titleWrap = new QStub('div')
   const titleImg = new QStub('img', { src: 'data:image/svg+xml;base64,abc' })
@@ -2768,11 +2769,20 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
   let shadowIdx = 0
   const saved = {
     window: globalThis.window, document: globalThis.document, location: globalThis.location,
-    innerWidth: globalThis.innerWidth, innerHeight: globalThis.innerHeight, now: Date.now
+    innerWidth: globalThis.innerWidth, innerHeight: globalThis.innerHeight, now: Date.now,
+    MutationObserver: globalThis.MutationObserver
   }
+  let observerCb = null, observerDisconnected = false
+  class FakeObserver {
+    constructor(cb) { observerCb = cb }
+    observe() {}
+    disconnect() { observerDisconnected = true }
+  }
+  const body = new QStub('body')
   const win = { addEventListener() {} }
   const doc = {
     head,
+    body,
     getElementById(id) { return id === 'zhiyun-quota-host-style' ? hostStyleEl : null },
     createElement(tag) {
       const el = new QStub(tag)
@@ -2798,7 +2808,7 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
 
   const fixedNow = Date.parse('2026-12-17T12:00:00Z')
   Date.now = () => fixedNow
-  Object.assign(globalThis, { window: win, document: doc, location: { pathname: '/', search: '' }, innerWidth: 1280, innerHeight: 800 })
+  Object.assign(globalThis, { window: win, document: doc, location: { pathname: '/', search: '' }, innerWidth: 1280, innerHeight: 800, MutationObserver: FakeObserver })
 
   const sampleQuota = {
     asOf: fixedNow,
@@ -2828,7 +2838,23 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
     assert.deepEqual(win.zhiyunMeter.state(), ['', 0, 0])
     assert.equal(zhiyunRow.getAttribute('data-zhiyun-sidebar-row'), '')
     assert.equal(otherRow.getAttribute('data-zhiyun-sidebar-row'), null)
+    assert.equal(zhiyunLink.getAttribute('title'), null)
+    assert.equal(zhiyunLink.getAttribute('data-tooltip-content'), null)
     assert.equal(titleImg.getAttribute('data-zhiyun-seal-icon'), '')
+
+    // Hovering Zhiyun suppresses Radix/DOM tooltip "Zhiyun (agy-tools_zhiyun)" and restores if reused for another plugin
+    const tipWrap = new QStub('div', { 'data-radix-popper-content-wrapper': '' })
+    tipWrap.nodeType = 1
+    tipWrap.isConnected = true
+    tipWrap.parentElement = body
+    tipWrap.textContent = 'Zhiyun (agy-tools_zhiyun)Zhiyun (agy-tools_zhiyun)'
+    tipWrap.matches = sel => sel.includes('data-radix-popper-content-wrapper')
+    tipWrap.closest = sel => (sel.includes('data-radix-popper-content-wrapper') ? tipWrap : null)
+    observerCb([{ type: 'childList', target: body, addedNodes: [tipWrap] }])
+    assert.equal(tipWrap.getAttribute('data-zhiyun-hide-tip'), '')
+    tipWrap.textContent = 'Other Plugin (other_mcp)'
+    observerCb([{ type: 'characterData', target: { data: 'Other Plugin (other_mcp)', parentElement: tipWrap } }])
+    assert.equal(tipWrap.getAttribute('data-zhiyun-hide-tip'), null)
 
     // Switching the plugin view title bar to another plugin strips data-zhiyun-seal-icon even if <img> is reused
     titleLabel.textContent = 'Other Plugin'
@@ -2909,7 +2935,10 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
     assert.equal(zhiyunRow.children.length, 1)
     assert.equal(zhiyunRow.getAttribute('data-zhiyun-quota-row'), null)
     assert.equal(zhiyunRow.getAttribute('data-zhiyun-sidebar-row'), null)
+    assert.equal(zhiyunLink.getAttribute('title'), 'Zhiyun (agy-tools_zhiyun)')
+    assert.equal(zhiyunLink.getAttribute('data-tooltip-content'), 'Zhiyun (agy-tools_zhiyun)')
     assert.equal(titleImg.getAttribute('data-zhiyun-seal-icon'), null)
+    assert.equal(observerDisconnected, true)
   } finally {
     win.zhiyunMeter?.dispose()
     Date.now = saved.now
