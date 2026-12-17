@@ -160,6 +160,7 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
   fetchRemoteQuotaFn = fetchRemoteQuota,
   pollIntervalMs = 1000,
   quotaPollIntervalMs = 30000,
+  quotaPartialRetryMs = 6000,
   connectTimeoutMs = 5000,
   requestTimeoutMs = 5000,
   healCooldownMs = 10000,
@@ -204,6 +205,7 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
   let lastQuotaSeq = 0
   let lastQuotaLang = ''
   let lastQuotaData = null
+  let quotaPartialStreak = 0
   let lastStepStamp = ''
   let current
   let interval = null
@@ -399,16 +401,20 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
         }
         const ts = now()
         const manualRefresh = quotaSeq > lastQuotaSeq
-        const due = manualRefresh || lastQuotaAt === 0 || (ts - lastQuotaAt >= quotaPollIntervalMs) || (stepChanged && ts - lastQuotaAt >= 5000)
+        const quotaInterval = quotaPartialStreak > 0
+          ? Math.min(quotaPollIntervalMs, quotaPartialRetryMs * quotaPartialStreak)
+          : quotaPollIntervalMs
+        const due = manualRefresh || lastQuotaAt === 0 || (ts - lastQuotaAt >= quotaInterval) || (stepChanged && ts - lastQuotaAt >= 5000)
         const langChanged = lastQuotaData != null && lastQuotaLang !== desired.lang
         if (due) {
+          const forceQuota = manualRefresh || stepChanged || quotaPartialStreak > 0
           lastQuotaSeq = quotaSeq
           lastQuotaAt = ts
           let nextQuota = null
           try {
             nextQuota = localHub
-              ? await quotaUsageFn(hub, { force: manualRefresh || stepChanged })
-              : await fetchRemoteQuotaFn(desired.remotes, manualRefresh || stepChanged)
+              ? await quotaUsageFn(hub, { force: forceQuota })
+              : await fetchRemoteQuotaFn(desired.remotes, forceQuota)
           } catch {
             nextQuota = null
           }
@@ -416,12 +422,16 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
           if (nextQuota) {
             lastQuotaData = nextQuota
             lastQuotaLang = desired.lang
+            quotaPartialStreak = nextQuota.partial ? Math.min(5, quotaPartialStreak + 1) : 0
             const qArgs = JSON.stringify([nextQuota, desired.lang, { refreshed: manualRefresh }])
             send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.updateQuota(...' + qArgs + ')' })
-          } else if (manualRefresh) {
-            lastQuotaLang = desired.lang
-            const qArgs = JSON.stringify([lastQuotaData, desired.lang, { refreshed: true, failed: true }])
-            send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.updateQuota(...' + qArgs + ')' })
+          } else {
+            if (quotaPartialStreak > 0) quotaPartialStreak = Math.min(5, quotaPartialStreak + 1)
+            if (manualRefresh) {
+              lastQuotaLang = desired.lang
+              const qArgs = JSON.stringify([lastQuotaData, desired.lang, { refreshed: true, failed: true }])
+              send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.updateQuota(...' + qArgs + ')' })
+            }
           }
         } else if (langChanged) {
           lastQuotaLang = desired.lang
@@ -491,6 +501,7 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
     lastQuotaSeq = 0
     lastQuotaLang = ''
     lastQuotaData = null
+    quotaPartialStreak = 0
     lastStepStamp = ''
     stopPolling()
     current = undefined
@@ -676,6 +687,7 @@ export function desktopAppearance(appearance, {
   discoverIntervalMs = 4000,
   pollIntervalMs = 1000,
   quotaPollIntervalMs = 30000,
+  quotaPartialRetryMs = 6000,
   connectTimeoutMs = 5000,
   requestTimeoutMs = 5000,
   healCooldownMs = 10000,
@@ -783,6 +795,7 @@ export function desktopAppearance(appearance, {
           fetchRemoteQuotaFn,
           pollIntervalMs,
           quotaPollIntervalMs,
+          quotaPartialRetryMs,
           connectTimeoutMs,
           requestTimeoutMs,
           healCooldownMs,

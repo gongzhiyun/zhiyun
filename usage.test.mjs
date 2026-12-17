@@ -2535,6 +2535,7 @@ test('normalizeQuotaSummary parses 5h/weekly buckets, proto3 zero omission, fall
           clientModelConfigs: [
             { label: 'Gemini 4 Neon', quotaInfo: { remainingFraction: 0.72, resetTime: '2026-12-17T16:00:00Z' } },
             { label: 'Gemini 4 Carbon', quotaInfo: { remainingFraction: 0.72, resetTime: '2026-12-17T16:00:00Z' } },
+            { label: 'Orchestrator (Neon)', quotaInfo: { remainingFraction: 0.72, resetTime: '2026-12-17T16:00:00Z' } },
             { label: 'Gemini 4 Hydrogen', quotaInfo: { remainingFraction: 1.0, resetTime: '2026-12-17T17:00:00Z' } },
             { label: 'Claude Opus 5.5', quotaInfo: { remainingFraction: 0.30, resetTime: '2026-12-17T18:00:00Z' } }
           ]
@@ -2598,6 +2599,38 @@ test('normalizeQuotaSummary parses 5h/weekly buckets, proto3 zero omission, fall
   }, null, fixedNow)
   assert.equal(nestedDual.summary.short.remaining, 0.9)
   assert.equal(nestedDual.summary.long.remaining, 0.45)
+
+  // 5. Cold-start partial RetrieveUserQuotaSummary (omitting Gemini) cross-fills Gemini from GetUserStatus configs
+  const coldPartial = normalizeQuotaSummary(
+    {
+      response: {
+        groups: [{
+          displayName: 'Claude and GPT models',
+          buckets: [
+            { bucketId: '3p-5h', window: '5h', remainingFraction: 1 },
+            { bucketId: '3p-weekly', window: 'weekly', remainingFraction: 0.65, resetTime: '2026-12-23T07:38:11Z' }
+          ]
+        }]
+      }
+    },
+    {
+      userStatus: {
+        userTier: { id: 'g1-ultra-lite-tier', name: 'Google AI Ultra' },
+        cascadeModelConfigData: {
+          clientModelConfigs: [
+            { label: 'Gemini 4 Neon (High)', quotaInfo: { remainingFraction: 0.71, resetTime: '2026-12-17T16:00:00Z' } },
+            { label: 'Claude Opus 5.5 (Low)', quotaInfo: { remainingFraction: 1, resetTime: '2026-12-17T18:00:00Z' } }
+          ]
+        }
+      }
+    },
+    null,
+    fixedNow
+  )
+  assert.equal(coldPartial.partial, true)
+  assert.deepEqual(coldPartial.groups.map(g => g.name), ['Gemini Models', 'Claude and GPT models'])
+  assert.equal(coldPartial.groups[0].buckets[0].remaining, 0.71)
+  assert.equal(coldPartial.summary.binding, 0.65)
 })
 
 test('quotaUsage caches per port, bypasses cache on force, and falls back to GetCommandModelConfigs', async () => {
@@ -2639,6 +2672,167 @@ test('quotaUsage caches per port, bypasses cache on force, and falls back to Get
   const fallback = await quotaUsage('5387', { force: true, hubClientFn: () => fakeCall, cache, now: () => nowMs })
   assert.equal(fallback.summary.short.remaining, 0.65)
   assert.deepEqual(calls.slice(2), ['RetrieveUserQuotaSummary', 'GetUserStatus', 'GetCommandModelConfigs'])
+})
+
+test('quotaUsage preserves transiently dropped groups/buckets, shortens retry TTL, and expires stale or switched plans', async () => {
+  const cache = new Map()
+  let nowMs = Date.parse('2026-12-17T09:24:00Z')
+  let mode = 'full'
+  let rpcCount = 0
+  const fakeCall = async method => {
+    if (method === 'RetrieveUserQuotaSummary') {
+      rpcCount++
+      if (mode === 'rpc-fail') throw new Error('upstream timeout')
+      if (mode === 'workspace') return { response: { groups: [] } }
+      if (mode === 'drop-gemini') {
+        return {
+          response: {
+            groups: [{
+              displayName: 'Claude and GPT models',
+              buckets: [
+                { bucketId: '3p-5h', window: '5h', remainingFraction: 1 },
+                { bucketId: '3p-weekly', window: 'weekly', remainingFraction: 0.65, resetTime: '2026-12-23T07:38:11Z' }
+              ]
+            }]
+          }
+        }
+      }
+      if (mode === 'drop-gemini-5h') {
+        return {
+          response: {
+            groups: [
+              {
+                displayName: 'Gemini Models',
+                buckets: [{ bucketId: 'gemini-weekly', window: 'weekly', remainingFraction: 0.36, resetTime: '2026-12-18T02:13:41Z' }]
+              },
+              {
+                displayName: 'Claude and GPT models',
+                buckets: [
+                  { bucketId: '3p-5h', window: '5h', remainingFraction: 1 },
+                  { bucketId: '3p-weekly', window: 'weekly', remainingFraction: 0.65, resetTime: '2026-12-23T07:38:11Z' }
+                ]
+              }
+            ]
+          }
+        }
+      }
+      return {
+        response: {
+          groups: [
+            {
+              displayName: 'Gemini Models',
+              buckets: [
+                { bucketId: 'gemini-5h', window: '5h', remainingFraction: mode === 'recovered' ? 0.68 : 0.71, resetTime: '2026-12-17T10:09:33Z' },
+                { bucketId: 'gemini-weekly', window: 'weekly', remainingFraction: mode === 'recovered' ? 0.35 : 0.37, resetTime: '2026-12-18T02:13:41Z' }
+              ]
+            },
+            {
+              displayName: 'Claude and GPT models',
+              buckets: [
+                { bucketId: '3p-5h', window: '5h', remainingFraction: 1 },
+                { bucketId: '3p-weekly', window: 'weekly', remainingFraction: 0.65, resetTime: '2026-12-23T07:38:11Z' }
+              ]
+            }
+          ]
+        }
+      }
+    }
+    if (method === 'GetUserStatus') {
+      if (mode === 'workspace') {
+        return { userStatus: { userTier: { id: 'team-standard', name: 'Team Standard' }, planStatus: { availableAiCredits: 900 } } }
+      }
+      return {
+        userStatus: {
+          userTier: { id: 'g1-ultra-lite-tier', name: 'Google AI Ultra' },
+          planStatus: { availableAiCredits: 500, planInfo: { monthlyAiCredits: 50000 } },
+          cascadeModelConfigData: mode === 'drop-gemini-permanent'
+            ? { clientModelConfigs: [{ label: 'Claude Opus 5.5', quotaInfo: { remainingFraction: 1, resetTime: '2026-12-17T14:00:00Z' } }] }
+            : {
+              clientModelConfigs: [
+                { label: 'Gemini 4 Neon', quotaInfo: { remainingFraction: 0.71, resetTime: '2026-12-17T10:09:33Z' } },
+                { label: 'Claude Opus 5.5', quotaInfo: { remainingFraction: 1, resetTime: '2026-12-17T14:00:00Z' } }
+              ]
+            }
+        }
+      }
+    }
+    return { clientModelConfigs: [] }
+  }
+
+  // 1. Healthy baseline with both Gemini and Claude/GPT
+  const base = await quotaUsage('51152', { hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  assert.equal(base.partial, undefined)
+  assert.deepEqual(base.groups.map(g => g.name), ['Gemini Models', 'Claude and GPT models'])
+  assert.equal(base.summary.short.remaining, 0.71)
+  assert.equal(base.summary.long.remaining, 0.37)
+
+  // 2. Upstream transiently drops Gemini Models: cached Gemini 5h+weekly is preserved and TTL shrinks to errorTtlMs (6s)
+  nowMs += 30_000
+  mode = 'drop-gemini'
+  const healed = await quotaUsage('51152', { hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  assert.equal(healed.partial, true)
+  assert.deepEqual(healed.groups.map(g => g.name), ['Gemini Models', 'Claude and GPT models'])
+  assert.equal(healed.summary.short.remaining, 0.71)
+  assert.equal(healed.summary.long.remaining, 0.37)
+  assert.equal(healed.summary.binding, 0.37)
+
+  // 3. After 6s (shorter than 25s normal TTL), next non-force call retries and heals with fresh Gemini data
+  const callsBeforeRetry = rpcCount
+  nowMs += 6_000
+  mode = 'recovered'
+  const recovered = await quotaUsage('51152', { hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  assert.equal(rpcCount, callsBeforeRetry + 1)
+  assert.equal(recovered.partial, undefined)
+  assert.equal(recovered.summary.short.remaining, 0.68)
+  assert.equal(recovered.summary.long.remaining, 0.35)
+
+  // 4. Upstream transiently drops only Gemini 5h bucket while resetAt is still in the future: 5h bucket preserved
+  nowMs += 30_000
+  mode = 'drop-gemini-5h'
+  const partialBucket = await quotaUsage('51152', { hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  assert.equal(partialBucket.partial, true)
+  assert.deepEqual(partialBucket.groups[0].buckets.map(b => [b.window, b.remaining]), [['5h', 0.68], ['weekly', 0.36]])
+
+  // 5. RetrieveUserQuotaSummary briefly fails while GetUserStatus succeeds: holds structured 5h/weekly within rpcGraceMs
+  nowMs += 30_000
+  mode = 'rpc-fail'
+  const heldRpc = await quotaUsage('51152', { force: true, hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  assert.equal(heldRpc.partial, true)
+  assert.equal(heldRpc.groups[0].buckets[0].window, '5h')
+
+  // 6. Past rpcGraceMs (90s), sustained RetrieveUserQuotaSummary outage cleanly falls back to clientModelConfigs
+  nowMs += 95_000
+  const degraded = await quotaUsage('51152', { force: true, hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  assert.equal(degraded.groups[0].buckets[0].window, 'other')
+  assert.equal(degraded.groups[0].buckets[0].remaining, 0.71)
+
+  // 7. Past groupStaleMs (5 min), permanently absent group expires cleanly instead of lingering forever
+  nowMs += 10_000
+  mode = 'full'
+  await quotaUsage('51152', { force: true, hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  nowMs += 5 * 60_000 + 5_000
+  mode = 'drop-gemini-permanent'
+  const origFake = fakeCall
+  const expired = await quotaUsage('51152', {
+    force: true,
+    hubClientFn: () => async m => m === 'RetrieveUserQuotaSummary'
+      ? { response: { groups: [{ displayName: 'Claude and GPT models', buckets: [{ bucketId: '3p-5h', window: '5h', remainingFraction: 1 }] }] } }
+      : origFake(m),
+    cache,
+    now: () => nowMs
+  })
+  assert.equal(expired.partial, undefined)
+  assert.deepEqual(expired.groups.map(g => g.name), ['Claude and GPT models'])
+
+  // 8. Switching to a Workspace plan clears carried-over personal groups immediately
+  nowMs += 5_000
+  mode = 'full'
+  await quotaUsage('51152', { force: true, hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  nowMs += 5_000
+  mode = 'workspace'
+  const ws = await quotaUsage('51152', { force: true, hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  assert.equal(ws.plan.isWorkspace, true)
+  assert.equal(ws.groups.length, 0)
 })
 
 test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, isolates clicks, refreshes, and survives clear()', () => {
@@ -2887,10 +3081,16 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
     assert.equal(qNum.textContent, '30')
     assert.equal(qBtn.classList.contains('is-warn'), true)
     assert.equal(qBtn.classList.contains('is-hot'), false)
+    assert.equal(qBtn.getAttribute('title'), null)
+    assert.ok(qBtn.getAttribute('aria-label').includes('Google AI Pro'))
     assert.equal(qTitle.textContent, '模型余量')
     assert.equal(qPlan.textContent, 'Google AI Pro')
     assert.equal(qHero.hidden, false)
+    assert.equal(qGroups.hidden, false)
     assert.equal(qGroups.children.length, 1)
+    // Reset countdown precedes right-aligned percentage in both hero rows and bucket headers so numeric columns align vertically
+    assert.deepEqual(qHeroRows.children[0].children[1].children.map(c => c.tag), ['small', 'b'])
+    assert.deepEqual(qGroups.children[0].children[1].children[0].children[1].children.map(c => c.className), ['q-breset', 'q-bpct'])
     assert.equal(qExtras.hidden, false)
     assert.equal(qExtras.children.length, 2) // AI credits + banked resets
 
@@ -3033,18 +3233,23 @@ test('desktopAppearance syncs quota on non-chat pages, honors manual refreshSeq,
     }
   }
 
+  const quotaForceHistory = []
   const ctl = desktopAppearance({ lang: 'zh', css: 'body{}', remotes: [] }, {
     readPort: () => ({ status: 'ok', port: '9222' }),
     discoverPorts: () => new Set(['5387']),
     fetchFn: async () => ({ ok: true, json: async () => targets }),
     quotaUsageFn: async (_port, opts) => {
       quotaCalls++
+      quotaForceHistory.push(Boolean(opts?.force))
+      if (quotaCalls === 3) return { ...makeQuota(0.55), partial: true }
+      if (quotaCalls === 4) return makeQuota(0.42)
       return makeQuota(opts?.force ? 0.61 : 0.91)
     },
     WebSocketCtor: FakeWebSocket,
     discoverIntervalMs: 500,
     pollIntervalMs: 25,
     quotaPollIntervalMs: 60_000,
+    quotaPartialRetryMs: 40,
     connectTimeoutMs: 200,
     requestTimeoutMs: 200
   })
@@ -3068,6 +3273,14 @@ test('desktopAppearance syncs quota on non-chat pages, honors manual refreshSeq,
     assert.equal(quotaCalls, 2)
     assert.ok(quotaUpdates[2].includes('0.61'))
     assert.ok(quotaUpdates[2].includes('"refreshed":true'))
+
+    // Partial quota snapshot triggers a fast force-retry (40ms instead of 60s) and recovers automatically
+    seq = 2
+    assert.equal(await waitFor(() => quotaUpdates.length >= 5, 1000), true)
+    assert.equal(quotaCalls, 4)
+    assert.equal(quotaForceHistory[3], true)
+    assert.ok(quotaUpdates[3].includes('0.55'))
+    assert.ok(quotaUpdates[4].includes('0.42'))
   } finally {
     ctl.close()
   }

@@ -474,6 +474,8 @@ const hubIndex = createHubIndex()
 
 const QUOTA_TTL_MS = 25_000
 const QUOTA_ERR_TTL_MS = 6_000
+const QUOTA_GROUP_STALE_MS = 5 * 60_000
+const QUOTA_RPC_GRACE_MS = 90_000
 const quotaCache = new Map()
 
 function clamp01(n) {
@@ -536,13 +538,77 @@ function classifyQuotaWindow(raw) {
 
 function inferModelFamily(label) {
   const s = String(label || '')
-  if (/gemini/i.test(s)) return 'Gemini Models'
-  if (/claude|anthropic|gpt|openai|oss/i.test(s)) return 'Claude & GPT'
+  if (/gemini|orchestrator/i.test(s)) return 'Gemini Models'
+  if (/claude|anthropic|gpt|openai|oss|3p/i.test(s)) return 'Claude & GPT'
   return 'Other Models'
 }
 
-const familyRank = name => /gemini/i.test(name) ? 0 : /claude|gpt|3p/i.test(name) ? 1 : 2
+function quotaGroupKey(name) {
+  const s = String(name || '').trim()
+  if (/gemini|orchestrator/i.test(s)) return 'gemini'
+  if (/claude|anthropic|gpt|openai|oss|3p/i.test(s)) return '3p'
+  return s.toLowerCase()
+}
+
+const familyRank = name => /gemini|orchestrator/i.test(name) ? 0 : /claude|gpt|3p/i.test(name) ? 1 : 2
 const windowRank = w => w === '5h' ? 0 : w === 'weekly' ? 1 : 2
+const PRIMARY_QUOTA_FAMILIES = new Set(['gemini', '3p'])
+const quotaBucketKey = b => (b.window === '5h' || b.window === 'weekly') ? b.window : String(b.id || b.label || b.window)
+const cloneQuotaGroup = g => ({
+  ...g,
+  models: Array.isArray(g.models) ? g.models.slice() : [],
+  buckets: Array.isArray(g.buckets) ? g.buckets.map(b => ({ ...b })) : []
+})
+
+function sameQuotaPlan(a, b) {
+  if (!a || !b) return true
+  if (Boolean(a.isWorkspace) !== Boolean(b.isWorkspace)) return false
+  if (a.tierId && b.tierId && a.tierId !== b.tierId) return false
+  if (a.name && b.name && a.name !== b.name) return false
+  return true
+}
+
+function buildQuotaSummary(groups, credits) {
+  const allBuckets = []
+  for (const g of groups) {
+    for (const b of g.buckets) {
+      if (b.remaining != null) allBuckets.push({ ...b, group: g.name })
+    }
+  }
+  const pickTightest = list => list.slice().sort((a, b) =>
+    a.remaining - b.remaining || (a.resetAt ?? Infinity) - (b.resetAt ?? Infinity) || familyRank(a.group) - familyRank(b.group)
+  )[0] || null
+
+  const fiveHour = allBuckets.filter(b => b.window === '5h')
+  const weekly = allBuckets.filter(b => b.window === 'weekly')
+  let short = pickTightest(fiveHour)
+  let long = pickTightest(weekly)
+
+  if (!short && !long && allBuckets.length) {
+    if (groups.length >= 2) {
+      const g0 = groups[0].buckets.filter(b => b.remaining != null)
+      const g1 = groups[1].buckets.filter(b => b.remaining != null)
+      if (g0.length) short = { ...pickTightest(g0.map(b => ({ ...b, group: groups[0].name }))), window: 'pool' }
+      if (g1.length) long = { ...pickTightest(g1.map(b => ({ ...b, group: groups[1].name }))), window: 'pool' }
+    } else {
+      const g0 = groups[0].buckets.filter(b => b.remaining != null).map(b => ({ ...b, group: groups[0].name }))
+      if (g0[0]) short = { ...g0[0], window: 'pool' }
+      if (g0[1]) long = { ...g0[1], window: 'pool' }
+    }
+  }
+
+  let binding = allBuckets.length ? Math.min(...allBuckets.map(b => b.remaining)) : null
+  if (binding == null && credits?.available != null && credits?.monthly > 0) {
+    binding = clamp01(credits.available / credits.monthly)
+  }
+
+  return {
+    short: short ? { remaining: short.remaining, resetAt: short.resetAt, group: short.group, label: short.label, window: short.window } : null,
+    long: long ? { remaining: long.remaining, resetAt: long.resetAt, group: long.group, label: long.label, window: long.window } : null,
+    binding,
+    exhausted: binding != null && binding <= 0
+  }
+}
 
 function extractSummaryGroups(raw) {
   if (!raw || typeof raw !== 'object') return []
@@ -707,8 +773,10 @@ function extractBankedResets(quotaRoot, userStatus) {
   return null
 }
 
-// Scrub all PII (email, personal name, userId, URLs) before returning quota state.
-export function normalizeQuotaSummary(quotaRes = null, statusRes = null, configsRes = null, now = Date.now()) {
+function normalizeQuotaParts(quotaRes = null, statusRes = null, configsRes = null, now = Date.now(), prev = null, {
+  groupStaleMs = QUOTA_GROUP_STALE_MS,
+  rpcGraceMs = QUOTA_RPC_GRACE_MS
+} = {}) {
   const quotaRoot = quotaRes && typeof quotaRes === 'object'
     ? (quotaRes.response || quotaRes.quotaSummary || quotaRes.quota_summary || quotaRes)
     : {}
@@ -716,16 +784,14 @@ export function normalizeQuotaSummary(quotaRes = null, statusRes = null, configs
     ? (statusRes.userStatus || statusRes.user_status || statusRes)
     : {}
   const statusSummaryGroups = extractSummaryGroups(userStatus.quotaSummary || userStatus.quota_summary || userStatus)
-  let groups = extractSummaryGroups(quotaRes)
-  if (!groups.length) groups = statusSummaryGroups
-  if (!groups.length) {
-    const configs = userStatus.cascadeModelConfigData?.clientModelConfigs
-      || userStatus.cascade_model_config_data?.client_model_configs
-      || configsRes?.clientModelConfigs
-      || configsRes?.client_model_configs
-      || []
-    groups = extractModelConfigGroups(configs)
-  }
+  const rawSummaryGroups = extractSummaryGroups(quotaRes)
+  const summaryGroups = rawSummaryGroups.length ? rawSummaryGroups : statusSummaryGroups
+  const configs = userStatus.cascadeModelConfigData?.clientModelConfigs
+    || userStatus.cascade_model_config_data?.client_model_configs
+    || configsRes?.clientModelConfigs
+    || configsRes?.client_model_configs
+    || []
+  const configGroups = extractModelConfigGroups(configs)
 
   const userTier = userStatus.userTier || userStatus.user_tier || {}
   const planStatus = userStatus.planStatus || userStatus.plan_status || {}
@@ -738,7 +804,7 @@ export function normalizeQuotaSummary(quotaRes = null, statusRes = null, configs
     quotaRoot.isWorkspace || quotaRoot.sharedQuota || userStatus.isWorkspace ||
     /team|workspace|enterprise|payg|starter/i.test(planName + ' ' + tierId)
   )
-  const plan = (planName || tierId) ? { name: planName || tierId, tierId, isWorkspace } : null
+  let plan = (planName || tierId) ? { name: planName || tierId, tierId, isWorkspace } : null
 
   const availPrompt = finiteNumber(
     planStatus.availableAiCredits ?? planStatus.available_ai_credits ??
@@ -753,7 +819,7 @@ export function normalizeQuotaSummary(quotaRes = null, statusRes = null, configs
   )
   const overageRaw = planStatus.overageEnabled ?? planStatus.enableAiCreditOverages ?? quotaRoot.overageEnabled ?? quotaRoot.enableAiCreditOverages
   const overageEnabled = typeof overageRaw === 'boolean' ? overageRaw : null
-  const credits = (availPrompt != null || overageEnabled != null)
+  let credits = (availPrompt != null || overageEnabled != null)
     ? {
       available: availPrompt != null ? Math.max(0, Math.round(availPrompt)) : null,
       monthly: monthlyPrompt != null && monthlyPrompt > 0 ? Math.round(monthlyPrompt) : null,
@@ -761,55 +827,122 @@ export function normalizeQuotaSummary(quotaRes = null, statusRes = null, configs
     }
     : null
 
-  const bankedResets = extractBankedResets(quotaRoot, userStatus)
-  if (!groups.length && !plan && !credits && bankedResets == null) return null
+  let bankedResets = extractBankedResets(quotaRoot, userStatus)
 
-  const allBuckets = []
-  for (const g of groups) {
-    for (const b of g.buckets) {
-      if (b.remaining != null) allBuckets.push({ ...b, group: g.name })
-    }
+  const prevData = prev?.data || null
+  const prevSeen = prev?.seenGroups instanceof Map ? prev.seenGroups : null
+  const planMatches = sameQuotaPlan(prevData?.plan ?? prev?.lastPlan, plan)
+  const allowCarryOver = Boolean(prevSeen?.size && planMatches && !plan?.isWorkspace)
+  let partial = false
+
+  // Hold recent plan/credits if GetUserStatus transiently fails while RetrieveUserQuotaSummary succeeds.
+  const hasPrevStatus = Boolean(prevData && prev?.at != null && now - prev.at <= rpcGraceMs && planMatches)
+  if (!statusRes && quotaRes && hasPrevStatus) {
+    if (!plan && prevData.plan) { plan = prevData.plan; partial = true }
+    if (!credits && prevData.credits) { credits = prevData.credits; partial = true }
+    if (bankedResets == null && prevData.bankedResets != null) { bankedResets = prevData.bankedResets; partial = true }
   }
-  const pickTightest = list => list.slice().sort((a, b) =>
-    a.remaining - b.remaining || (a.resetAt ?? Infinity) - (b.resetAt ?? Infinity) || familyRank(a.group) - familyRank(b.group)
-  )[0] || null
 
-  const fiveHour = allBuckets.filter(b => b.window === '5h')
-  const weekly = allBuckets.filter(b => b.window === 'weekly')
-  let short = pickTightest(fiveHour)
-  let long = pickTightest(weekly)
-
-  if (!short && !long && allBuckets.length) {
-    if (groups.length >= 2) {
-      const g0 = groups[0].buckets.filter(b => b.remaining != null)
-      const g1 = groups[1].buckets.filter(b => b.remaining != null)
-      if (g0.length) short = { ...pickTightest(g0.map(b => ({ ...b, group: groups[0].name }))), window: 'pool' }
-      if (g1.length) long = { ...pickTightest(g1.map(b => ({ ...b, group: groups[1].name }))), window: 'pool' }
-    } else {
-      const g0 = groups[0].buckets.filter(b => b.remaining != null).map(b => ({ ...b, group: groups[0].name }))
-      if (g0[0]) short = { ...g0[0], window: 'pool' }
-      if (g0[1]) long = { ...g0[1], window: 'pool' }
+  const nextSeen = new Map()
+  if (allowCarryOver) {
+    for (const [gk, entry] of prevSeen) {
+      if (now - entry.asOf <= groupStaleMs) nextSeen.set(gk, entry)
     }
   }
 
-  let binding = allBuckets.length ? Math.min(...allBuckets.map(b => b.remaining)) : null
-  if (binding == null && credits?.available != null && credits?.monthly > 0) {
-    binding = clamp01(credits.available / credits.monthly)
+  let groups = []
+  if (summaryGroups.length) {
+    const byKey = new Map()
+    for (const rawGroup of summaryGroups) {
+      const g = cloneQuotaGroup(rawGroup)
+      const gk = quotaGroupKey(g.name)
+      const prevEntry = nextSeen.get(gk)
+      const bucketAsOf = {}
+      for (const b of g.buckets) bucketAsOf[quotaBucketKey(b)] = now
+      // Preserve a transiently omitted 5h/weekly bucket inside a structured group if still fresh and un-reset.
+      if (prevEntry?.structured && now - prevEntry.asOf <= groupStaleMs) {
+        const present = new Set(g.buckets.map(quotaBucketKey))
+        for (const pb of prevEntry.group.buckets) {
+          const bk = quotaBucketKey(pb)
+          if ((pb.window !== '5h' && pb.window !== 'weekly') || present.has(bk)) continue
+          const bAge = prevEntry.bucketAsOf?.[bk] ?? prevEntry.asOf
+          if (now - bAge > groupStaleMs) continue
+          if (pb.resetAt != null && pb.resetAt <= now) continue
+          g.buckets.push({ ...pb })
+          bucketAsOf[bk] = bAge
+          partial = true
+        }
+        g.buckets.sort((a, b) => windowRank(a.window) - windowRank(b.window) || (a.remaining ?? 2) - (b.remaining ?? 2))
+      }
+      byKey.set(gk, g)
+      nextSeen.set(gk, { group: cloneQuotaGroup(g), asOf: now, structured: true, bucketAsOf })
+    }
+    // 1. Carry over recently-seen structured groups transiently omitted by RetrieveUserQuotaSummary.
+    for (const [gk, entry] of nextSeen) {
+      if (byKey.has(gk) || !entry.structured) continue
+      byKey.set(gk, cloneQuotaGroup(entry.group))
+      partial = true
+    }
+    // 2. Cold-start / expired-cache defense: fill any missing primary model family from GetUserStatus configs.
+    for (const cg of configGroups) {
+      const gk = quotaGroupKey(cg.name)
+      if (!PRIMARY_QUOTA_FAMILIES.has(gk) || byKey.has(gk)) continue
+      byKey.set(gk, cloneQuotaGroup(cg))
+      partial = true
+    }
+    groups = [...byKey.values()]
+  } else {
+    // RetrieveUserQuotaSummary returned no groups (failed, timed out, or empty).
+    // Hold recent structured 5h/weekly groups during a brief outage instead of downgrading to flat configs.
+    const freshStructured = allowCarryOver && statusRes && !configsRes
+      ? [...nextSeen.values()].filter(e => e.structured && now - e.asOf <= rpcGraceMs)
+      : []
+    if (freshStructured.length) {
+      groups = freshStructured.map(e => cloneQuotaGroup(e.group))
+      partial = true
+    } else if (configGroups.length) {
+      const byKey = new Map()
+      for (const rawGroup of configGroups) {
+        const g = cloneQuotaGroup(rawGroup)
+        const gk = quotaGroupKey(g.name)
+        byKey.set(gk, g)
+        const prevEntry = nextSeen.get(gk)
+        if (!prevEntry?.structured) {
+          nextSeen.set(gk, { group: cloneQuotaGroup(g), asOf: now, structured: false, bucketAsOf: {} })
+        }
+      }
+      for (const [gk, entry] of nextSeen) {
+        if (byKey.has(gk)) continue
+        byKey.set(gk, cloneQuotaGroup(entry.group))
+        partial = true
+      }
+      groups = [...byKey.values()]
+    } else if (allowCarryOver && (quotaRes || statusRes || configsRes) && nextSeen.size) {
+      groups = [...nextSeen.values()].map(e => cloneQuotaGroup(e.group))
+      partial = true
+    }
   }
 
-  return {
+  groups.sort((a, b) => familyRank(a.name) - familyRank(b.name))
+  if (!groups.length && !plan && !credits && bankedResets == null) {
+    return { data: null, seenGroups: nextSeen, partial: false }
+  }
+
+  const data = {
     asOf: now,
     plan,
     groups,
     credits,
     bankedResets,
-    summary: {
-      short: short ? { remaining: short.remaining, resetAt: short.resetAt, group: short.group, label: short.label, window: short.window } : null,
-      long: long ? { remaining: long.remaining, resetAt: long.resetAt, group: long.group, label: long.label, window: long.window } : null,
-      binding,
-      exhausted: binding != null && binding <= 0
-    }
+    summary: buildQuotaSummary(groups, credits)
   }
+  if (partial) data.partial = true
+  return { data, seenGroups: nextSeen, partial }
+}
+
+// Scrub all PII (email, personal name, userId, URLs) before returning quota state.
+export function normalizeQuotaSummary(quotaRes = null, statusRes = null, configsRes = null, now = Date.now()) {
+  return normalizeQuotaParts(quotaRes, statusRes, configsRes, now).data
 }
 
 export async function quotaUsage(port = '', {
@@ -819,6 +952,8 @@ export async function quotaUsage(port = '', {
   cache = quotaCache,
   ttlMs = QUOTA_TTL_MS,
   errorTtlMs = QUOTA_ERR_TTL_MS,
+  groupStaleMs = QUOTA_GROUP_STALE_MS,
+  rpcGraceMs = QUOTA_RPC_GRACE_MS,
   now = () => Date.now()
 } = {}) {
   const key = String(port || 'auto')
@@ -835,7 +970,14 @@ export async function quotaUsage(port = '', {
       if (index.liveClients.length) call = makeHubCall(index.liveClients[0], 3000)
     }
     if (!call) {
-      cache.set(key, { at: ts, until: ts + errorTtlMs, data: null })
+      cache.set(key, {
+        at: cached?.at ?? ts,
+        until: ts + errorTtlMs,
+        data: null,
+        lastPlan: cached?.data?.plan ?? cached?.lastPlan ?? null,
+        seenGroups: cached?.seenGroups,
+        partialStreak: 0
+      })
       return null
     }
     const [qRes, sRes] = await Promise.allSettled([
@@ -845,16 +987,41 @@ export async function quotaUsage(port = '', {
     const quotaRes = qRes.status === 'fulfilled' ? qRes.value : null
     const statusRes = sRes.status === 'fulfilled' ? sRes.value : null
     let configsRes = null
-    const preliminary = normalizeQuotaSummary(quotaRes, statusRes, null, ts)
-    if (!preliminary?.groups?.length) {
+    const opts = { groupStaleMs, rpcGraceMs }
+    const preliminary = normalizeQuotaParts(quotaRes, statusRes, null, ts, cached, opts)
+    if (!preliminary.data?.groups?.length) {
       try { configsRes = await call('GetCommandModelConfigs', {}) } catch {}
     }
-    const data = configsRes ? normalizeQuotaSummary(quotaRes, statusRes, configsRes, ts) : preliminary
-    cache.set(key, { at: ts, until: ts + (data ? ttlMs : errorTtlMs), data })
+    const result = configsRes
+      ? normalizeQuotaParts(quotaRes, statusRes, configsRes, ts, cached, opts)
+      : preliminary
+    const data = result.data
+    const rpcRejected = qRes.status === 'rejected' || sRes.status === 'rejected'
+    const partial = Boolean(data && (result.partial || rpcRejected))
+    if (partial && !data.partial) data.partial = true
+    const partialStreak = partial ? Math.min(5, (cached?.partialStreak || 0) + 1) : 0
+    const nextTtl = !data ? errorTtlMs
+      : partial ? Math.min(ttlMs, errorTtlMs * Math.min(4, partialStreak))
+      : ttlMs
+    cache.set(key, {
+      at: data ? ts : (cached?.at ?? ts),
+      until: ts + nextTtl,
+      data,
+      lastPlan: data?.plan ?? cached?.data?.plan ?? cached?.lastPlan ?? null,
+      seenGroups: result.seenGroups,
+      partialStreak
+    })
     if (cache.size > 32) cache.delete(cache.keys().next().value)
     return data
   } catch {
-    cache.set(key, { at: ts, until: ts + errorTtlMs, data: cached?.data ?? null })
+    cache.set(key, {
+      at: cached?.at ?? ts,
+      until: ts + errorTtlMs,
+      data: cached?.data ?? null,
+      lastPlan: cached?.data?.plan ?? cached?.lastPlan ?? null,
+      seenGroups: cached?.seenGroups,
+      partialStreak: cached?.partialStreak || 0
+    })
     return cached?.data ?? null
   }
 }

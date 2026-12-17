@@ -1048,7 +1048,7 @@ export function installMeter() {
 
         section#q-pop {
           position:fixed; inset:auto; margin:0; box-sizing:border-box;
-          width:min(352px,calc(100vw - 24px)); max-height:min(540px,calc(100vh - 24px));
+          width:min(360px,calc(100vw - 24px)); max-height:min(540px,calc(100vh - 24px));
           background:${GRAIN},color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 96%,transparent);
           backdrop-filter:blur(22px) saturate(1.18); color:var(--ink);
           border:1px solid var(--line); border-radius:16px; padding:0; overflow:hidden;
@@ -1063,15 +1063,16 @@ export function installMeter() {
           background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 68%,transparent) 26%,var(--gold) 52%,color-mix(in srgb,var(--accent) 68%,transparent) 76%,transparent);
           opacity:.55
         }
-        .q-head { display:flex; align-items:center; gap:7px; padding:12px 14px 10px; border-bottom:1px solid var(--line); flex:none }
-        .q-head strong { font:600 13.5px/1.3 ${SERIF}; letter-spacing:.05em; color:var(--ink) }
+        .q-head { display:flex; align-items:center; gap:8px; padding:11px 14px 10px; border-bottom:1px solid var(--line); flex:none }
+        .q-head strong { font:600 13.5px/1.25 ${SERIF}; letter-spacing:.05em; color:var(--ink) }
         #q-plan {
-          font-size:10.5px; font-weight:580; padding:1.5px 7px; border-radius:999px;
+          display:inline-flex; align-items:center; font-size:10.5px; font-weight:580; line-height:1.3;
+          padding:2px 8px; border-radius:999px;
           color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent);
           border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);
-          max-width:142px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap
+          max-width:152px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap
         }
-        .q-head-actions { display:inline-flex; align-items:center; gap:3px; margin-left:auto; flex:none }
+        .q-head-actions { display:inline-flex; align-items:center; gap:2px; margin-left:auto; margin-right:-5px; flex:none }
         .q-ico {
           display:inline-grid; place-items:center; width:24px; height:24px; border-radius:7px;
           border:0; padding:0; background:transparent; color:var(--sub); cursor:pointer;
@@ -1083,10 +1084,10 @@ export function installMeter() {
         #q-refresh.is-spinning svg { animation:qSpin .85s linear infinite }
         @keyframes qSpin { to { transform:rotate(360deg) } }
 
-        .q-body { flex:1; min-height:0; overflow-y:auto; padding:12px 14px; display:flex; flex-direction:column; gap:11px; scrollbar-width:thin }
+        .q-body { flex:1; min-height:0; overflow-y:auto; padding:12px 14px; display:flex; flex-direction:column; gap:10px; scrollbar-width:thin }
         #q-hero {
-          display:grid; grid-template-columns:auto 1fr; align-items:center; gap:13px;
-          padding:11px 13px; border-radius:12px;
+          display:grid; grid-template-columns:48px minmax(0,1fr); align-items:center; gap:12px;
+          padding:11px 12px; border-radius:11px;
           background:
             radial-gradient(110px 64px at 14% 50%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 74%),
             color-mix(in srgb,var(--ink) 3%,transparent);
@@ -1095,30 +1096,36 @@ export function installMeter() {
         .q-hero-svg { filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 18%,transparent)) }
         .q-hero-rows { display:flex; flex-direction:column; gap:7px; min-width:0 }
         .q-hero-row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0 }
-        .q-hero-k { display:inline-flex; align-items:center; gap:5.5px; font-size:11.5px; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-        .q-hero-k .q-glyph { display:inline-grid; place-items:center; width:10px; height:10px; flex:none; color:var(--dot,var(--accent)) }
-        .q-hero-k .q-glyph svg { display:block }
-        .q-hero-k .q-glyph-ring { box-sizing:border-box; border-radius:50%; border:1.75px solid var(--dot,var(--accent)) }
-        .q-hero-v { display:inline-flex; align-items:baseline; gap:5px; white-space:nowrap; flex:none }
-        .q-hero-v b { font-size:13px; font-weight:640; color:var(--ink) }
+        .q-hero-k { display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+        .q-hero-k .q-glyph { display:inline-grid; place-items:center; width:11px; height:11px; flex:none; color:var(--dot,var(--accent)); transform:translateY(.5px) }
+        .q-hero-k .q-glyph svg { display:block; width:10px; height:10px }
+        .q-hero-k .q-glyph-ring { box-sizing:border-box; width:9px; height:9px; margin:0 1px; border-radius:50%; border:1.7px solid var(--dot,var(--accent)) }
+        .q-hero-v { display:inline-flex; align-items:baseline; justify-content:flex-end; gap:8px; white-space:nowrap; flex:none }
+        .q-hero-v b { display:inline-flex; align-items:baseline; justify-content:flex-end; min-width:38px; font-size:13px; font-weight:640; color:var(--ink); text-align:right }
         .q-hero-v b.is-warn { color:var(--gold) }
         .q-hero-v b.is-hot { color:var(--hot) }
-        .q-hero-v small { font-size:10.5px; color:var(--sub) }
+        .q-hero-v small { font-size:10.5px; color:var(--sub); text-align:right }
 
-        #q-groups { display:flex; flex-direction:column; gap:10px }
-        .q-group { display:flex; flex-direction:column; gap:7px }
-        .q-group + .q-group { padding-top:9px; border-top:1px solid var(--line) }
+        #q-groups {
+          display:flex; flex-direction:column; gap:10px;
+          padding:11px 12px; border-radius:11px;
+          background:color-mix(in srgb,var(--ink) 2.2%,transparent);
+          border:1px solid var(--line)
+        }
+        .q-group { display:flex; flex-direction:column; gap:8px }
+        .q-group + .q-group { padding-top:10px; border-top:1px solid var(--line) }
         .q-ghead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0 }
         .q-gname { font:600 12px/1.3 ${SERIF}; letter-spacing:.03em; color:var(--ink); white-space:nowrap }
-        .q-bucket { display:flex; flex-direction:column; gap:4.5px }
+        .q-bucket { display:flex; flex-direction:column; gap:5px }
         .q-btop { display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:11.5px }
-        .q-blabel { color:var(--soft); font-weight:500 }
-        .q-bright { display:inline-flex; align-items:baseline; gap:6px; white-space:nowrap }
-        .q-bpct { font-weight:620; color:var(--ink) }
+        .q-blabel { color:var(--soft); font-weight:500; white-space:nowrap }
+        .q-bright { display:inline-flex; align-items:baseline; justify-content:flex-end; gap:8px; white-space:nowrap; flex:none }
+        .q-bpct { display:inline-flex; align-items:baseline; justify-content:flex-end; min-width:38px; font-weight:620; color:var(--ink); text-align:right }
         .q-bpct.is-warn { color:var(--gold) }
         .q-bpct.is-hot { color:var(--hot) }
-        .q-breset { font-size:10.5px; color:var(--sub) }
+        .q-breset { font-size:10.5px; color:var(--sub); text-align:right }
         .q-btag {
+          display:inline-flex; align-items:center; justify-content:center; min-width:38px;
           font-size:10px; font-weight:620; padding:0.5px 6px; border-radius:999px;
           color:var(--hot); background:color-mix(in srgb,var(--hot) 13%,transparent);
           border:1px solid color-mix(in srgb,var(--hot) 32%,transparent)
@@ -1134,13 +1141,13 @@ export function installMeter() {
         }
 
         #q-extras {
-          display:flex; flex-direction:column; gap:6px; padding:9px 11px; border-radius:11px;
+          display:flex; flex-direction:column; gap:6px; padding:10px 12px; border-radius:11px;
           background:color-mix(in srgb,var(--accent) 5.5%,transparent);
           border:1px solid color-mix(in srgb,var(--accent) 16%,transparent)
         }
         .q-extra-row { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px }
-        .q-extra-row span { color:var(--soft) }
-        .q-extra-row b { font-weight:600; color:var(--ink) }
+        .q-extra-row > span { display:inline-flex; align-items:center; color:var(--soft) }
+        .q-extra-row b { font-weight:600; color:var(--ink); text-align:right }
         .q-extra-note { font-size:11px; color:var(--soft); line-height:1.45 }
         .q-pill {
           font-size:10px; font-weight:600; padding:1px 6px; border-radius:999px; margin-left:5px;
@@ -1150,17 +1157,17 @@ export function installMeter() {
 
         .q-foot {
           display:flex; align-items:center; justify-content:space-between; gap:8px;
-          padding:8px 14px; border-top:1px solid var(--line); font-size:11px; color:var(--sub);
+          padding:9px 14px; border-top:1px solid var(--line); font-size:11px; color:var(--sub);
           background:color-mix(in srgb,var(--ink) 2.5%,transparent); flex:none
         }
-        .q-foot-l { display:inline-flex; align-items:center; gap:6px; min-width:0 }
+        .q-foot-l { display:inline-flex; align-items:center; gap:6px; min-width:0; line-height:1.2 }
         .q-seal {
           display:inline-grid; place-items:center; flex:none; width:14px; height:14px; border-radius:3px;
           background:linear-gradient(135deg,var(--zy-seal-1,#cc3f2e),var(--zy-seal-3,#8f1c14)); color:var(--zy-seal-ink,#fff8f1);
           font:600 9.5px/1 ${SERIF}; transform:rotate(-4deg); opacity:.92;
           box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--zy-seal-ink,#fff8f1) 26%,transparent)
         }
-        .q-foot-r { color:var(--sub); white-space:nowrap }
+        .q-foot-r { color:var(--sub); white-space:nowrap; line-height:1.2 }
         @media (prefers-reduced-motion:reduce) {
           .q-fill,.q-bolt-fill,.q-bar i,section#q-pop:popover-open,#q-refresh.is-spinning svg { animation:none; transition:none }
         }
@@ -1434,7 +1441,7 @@ export function installMeter() {
       if (!qBtn || !qPop) return
       const rect = qBtn.getBoundingClientRect?.()
       if (!rect) return
-      const popW = qPop.offsetWidth || 348
+      const popW = qPop.offsetWidth || 360
       const popH = qPop.offsetHeight || 280
       let left = rect.right + 12
       if (left + popW > innerWidth - 10) left = Math.max(10, rect.left - popW - 10)
@@ -1648,8 +1655,8 @@ export function installMeter() {
       if (qData.plan?.name) tipBits.push(qData.plan.name)
       if (sum.short) tipBits.push((sum.short.window === '5h' ? txt('5h ', '5h ') : groupLabel(sum.short.group, zh) + ' ') + pctText(sum.short.remaining))
       if (sum.long) tipBits.push((sum.long.window === 'weekly' ? txt('周 ', 'Wk ') : groupLabel(sum.long.group, zh) + ' ') + pctText(sum.long.remaining))
-      qBtn.title = tipBits.join(' · ')
-      qBtn.setAttribute('aria-label', qBtn.title)
+      qBtn.removeAttribute?.('title')
+      qBtn.setAttribute('aria-label', tipBits.join(' · '))
 
       const stamp = qLang + '|' + Math.floor(nowMs / 30000) + '|' + JSON.stringify(qData)
       if (!force && qStamp === stamp) return
@@ -1698,13 +1705,13 @@ export function installMeter() {
               : groupLabel(item.group || item.label, zh)
             k.append(document.createTextNode(name))
             const v = qAdd(row, 'span', '', 'q-hero-v')
-            const bLvl = levelOf(item.remaining)
-            addPct(v, 'b', item.remaining, bLvl === 'hot' ? 'is-hot' : bLvl === 'warn' ? 'is-warn' : '')
             const rs = fmtReset(item.resetAt, zh, nowMs)
             if (rs.short) {
               const sm = qAdd(v, 'small', rs.short)
               if (rs.full) sm.title = txt('重置时间：', 'Resets at ') + rs.full
             }
+            const bLvl = levelOf(item.remaining)
+            addPct(v, 'b', item.remaining, bLvl === 'hot' ? 'is-hot' : bLvl === 'warn' ? 'is-warn' : '')
           }
           addHeroLine(boltItem, 'var(--ring-bot)', 'bolt')
           addHeroLine(ringItem, 'var(--ring-top)', 'ring')
@@ -1714,7 +1721,9 @@ export function installMeter() {
       const groupsEl = qSel('#q-groups')
       if (groupsEl) {
         groupsEl.replaceChildren()
-        for (const g of qData.groups || []) {
+        const groupsList = qData.groups || []
+        groupsEl.hidden = !groupsList.length
+        for (const g of groupsList) {
           const card = qAdd(groupsEl, 'div', '', 'q-group')
           const ghead = qAdd(card, 'div', '', 'q-ghead')
           const gname = qAdd(ghead, 'span', groupLabel(g.name, zh), 'q-gname')
@@ -1725,16 +1734,16 @@ export function installMeter() {
             const top = qAdd(bEl, 'div', '', 'q-btop')
             qAdd(top, 'span', bucketLabel(b, zh), 'q-blabel')
             const right = qAdd(top, 'span', '', 'q-bright')
+            const rs = fmtReset(b.resetAt, zh, nowMs)
+            if (rs.short) {
+              const rEl = qAdd(right, 'span', rs.short, 'q-breset')
+              if (rs.full) rEl.title = txt('重置时间：', 'Resets at ') + rs.full
+            }
             const bLvl = levelOf(b.remaining)
             if (b.remaining != null && b.remaining <= 0) {
               qAdd(right, 'span', txt('已用尽', 'Exhausted'), 'q-btag')
             } else {
               addPct(right, 'span', b.remaining, 'q-bpct' + (bLvl === 'hot' ? ' is-hot' : bLvl === 'warn' ? ' is-warn' : ''))
-            }
-            const rs = fmtReset(b.resetAt, zh, nowMs)
-            if (rs.short) {
-              const rEl = qAdd(right, 'span', rs.short, 'q-breset')
-              if (rs.full) rEl.title = txt('重置时间：', 'Resets at ') + rs.full
             }
             const bar = qAdd(bEl, 'div', '', 'q-bar')
             const fill = qAdd(bar, 'i')
