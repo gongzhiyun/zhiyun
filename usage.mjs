@@ -472,6 +472,397 @@ export function createHubIndex({
 }
 const hubIndex = createHubIndex()
 
+const QUOTA_TTL_MS = 25_000
+const QUOTA_ERR_TTL_MS = 6_000
+const quotaCache = new Map()
+
+function clamp01(n) {
+  return Math.max(0, Math.min(1, n))
+}
+
+function finiteNumber(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null
+  if (typeof v === 'string' && v.trim() !== '') {
+    const n = Number(v)
+    return Number.isFinite(n) ? n : null
+  }
+  return null
+}
+
+function parseTimestampMs(val) {
+  if (val == null || val === '') return null
+  if (typeof val === 'string') {
+    const ms = Date.parse(val)
+    return Number.isFinite(ms) ? ms : null
+  }
+  if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
+    return val < 1e12 ? Math.round(val * 1000) : Math.round(val)
+  }
+  if (typeof val === 'object') {
+    const sec = finiteNumber(val.seconds)
+    if (sec != null && sec > 0) {
+      const nanos = finiteNumber(val.nanos) || 0
+      return Math.round(sec * 1000 + nanos / 1e6)
+    }
+  }
+  return null
+}
+
+function parseQuotaFraction(obj, resetAt) {
+  if (!obj || typeof obj !== 'object') return null
+  const remFrac = finiteNumber(obj.remainingFraction ?? obj.remaining_fraction ?? obj.fractionRemaining)
+  if (remFrac != null) return clamp01(remFrac)
+  const remPct = finiteNumber(obj.remainingPercent ?? obj.remaining_percent ?? obj.remainingPercentage ?? obj.remaining_percentage)
+  if (remPct != null) return clamp01(remPct / 100)
+  const usedFrac = finiteNumber(obj.usedFraction ?? obj.used_fraction)
+  if (usedFrac != null) return clamp01(1 - usedFrac)
+  const usedPct = finiteNumber(obj.usedPercent ?? obj.used_percent ?? obj.usedPercentage ?? obj.used_percentage)
+  if (usedPct != null) return clamp01(1 - usedPct / 100)
+  // Proto3 omits 0.0 float values; an active resetTime or exhausted flag indicates 0% remaining.
+  if (obj.isExhausted === true || obj.is_exhausted === true || obj.exhausted === true || resetAt != null) return 0
+  return null
+}
+
+function classifyQuotaWindow(raw) {
+  const hay = [
+    raw?.window, raw?.windowType, raw?.window_type,
+    raw?.bucketId, raw?.bucket_id, raw?.id,
+    raw?.displayName, raw?.display_name, raw?.label, raw?.period
+  ].filter(Boolean).join(' ').toLowerCase()
+  if (/(?:^|[^a-z0-9])(?:5h|5[-_\s]?hour|five[-_\s]?hour|short[-_\s]?term)(?:[^a-z0-9]|$)|5h|five_?hour/.test(hay)) return '5h'
+  if (/(?:^|[^a-z0-9])(?:weekly|week|7d|7[-_\s]?day|seven[-_\s]?day)(?:[^a-z0-9]|$)|weekly/.test(hay)) return 'weekly'
+  return 'other'
+}
+
+function inferModelFamily(label) {
+  const s = String(label || '')
+  if (/gemini/i.test(s)) return 'Gemini Models'
+  if (/claude|anthropic|gpt|openai|oss/i.test(s)) return 'Claude & GPT'
+  return 'Other Models'
+}
+
+const familyRank = name => /gemini/i.test(name) ? 0 : /claude|gpt|3p/i.test(name) ? 1 : 2
+const windowRank = w => w === '5h' ? 0 : w === 'weekly' ? 1 : 2
+
+function extractSummaryGroups(raw) {
+  if (!raw || typeof raw !== 'object') return []
+  const root = raw.response || raw.quotaSummary || raw.quota_summary || raw
+  const list = root.groups || root.quotaGroups || root.quota_groups || root.modelGroups || root.model_groups
+  if (!Array.isArray(list)) {
+    const flat = root.buckets || root.quotaBuckets || root.quota_buckets
+    if (!Array.isArray(flat) || !flat.length) return []
+    const byFam = new Map()
+    for (const b of flat) {
+      if (!b || typeof b !== 'object') continue
+      const resetAt = parseTimestampMs(b.resetTime ?? b.reset_time ?? b.resetAt ?? b.reset_at)
+      const remaining = parseQuotaFraction(b, resetAt)
+      if (remaining == null && resetAt == null) continue
+      const fam = inferModelFamily(b.groupName || b.modelId || b.displayName || b.bucketId || '')
+      const win = classifyQuotaWindow(b)
+      const label = String(b.displayName || b.display_name || b.label || '').trim()
+        || (win === '5h' ? '5-hour limit' : win === 'weekly' ? 'Weekly limit' : 'Quota')
+      let entry = byFam.get(fam)
+      if (!entry) { entry = { name: fam, description: '', models: [], buckets: [] }; byFam.set(fam, entry) }
+      entry.buckets.push({ id: String(b.bucketId || b.bucket_id || b.id || win), label, window: win, remaining, resetAt })
+    }
+    const groups = [...byFam.values()].filter(g => g.buckets.length)
+    for (const g of groups) g.buckets.sort((a, b) => windowRank(a.window) - windowRank(b.window) || (a.remaining ?? 2) - (b.remaining ?? 2))
+    groups.sort((a, b) => familyRank(a.name) - familyRank(b.name))
+    return groups
+  }
+  const groups = []
+  for (const g of list) {
+    if (!g || typeof g !== 'object') continue
+    const name = String(g.displayName || g.display_name || g.name || g.groupName || g.group_name || '').trim() || 'Model Quota'
+    const rawDesc = String(g.description || '').trim()
+    const rawModels = g.models || g.modelNames || g.model_names
+    const models = Array.isArray(rawModels)
+      ? rawModels.map(m => typeof m === 'string' ? m.trim() : String(m?.label || m?.displayName || '').trim()).filter(Boolean).slice(0, 8)
+      : []
+    const rawBuckets = g.buckets || g.quotaBuckets || g.quota_buckets || []
+    const buckets = []
+    if (Array.isArray(rawBuckets)) {
+      for (const b of rawBuckets) {
+        if (!b || typeof b !== 'object') continue
+        const resetAt = parseTimestampMs(b.resetTime ?? b.reset_time ?? b.resetAt ?? b.reset_at)
+        const remaining = parseQuotaFraction(b, resetAt)
+        if (remaining == null && resetAt == null) continue
+        const win = classifyQuotaWindow(b)
+        const label = String(b.displayName || b.display_name || b.label || '').trim()
+          || (win === '5h' ? '5-hour limit' : win === 'weekly' ? 'Weekly limit' : 'Quota')
+        buckets.push({
+          id: String(b.bucketId || b.bucket_id || b.id || win),
+          label,
+          window: win,
+          remaining,
+          resetAt
+        })
+      }
+    }
+    if (!buckets.length) continue
+    buckets.sort((a, b) => windowRank(a.window) - windowRank(b.window) || (a.remaining ?? 2) - (b.remaining ?? 2))
+    groups.push({ name, description: rawDesc.slice(0, 140), models, buckets })
+  }
+  groups.sort((a, b) => familyRank(a.name) - familyRank(b.name))
+  return groups
+}
+
+function extractModelConfigGroups(configs) {
+  if (!Array.isArray(configs) || !configs.length) return []
+  const byFamily = new Map()
+  for (const cfg of configs) {
+    if (!cfg || typeof cfg !== 'object') continue
+    const q = cfg.quotaInfo || cfg.quota_info
+    if (!q || typeof q !== 'object') continue
+    const label = String(cfg.label || cfg.displayName || cfg.modelOrAlias?.model || cfg.modelOrAlias?.alias || '').trim()
+    if (!label) continue
+    const family = inferModelFamily(label)
+    let fam = byFamily.get(family)
+    if (!fam) {
+      fam = { name: family, pools: new Map(), models: new Set() }
+      byFamily.set(family, fam)
+    }
+    fam.models.add(label)
+    const nestedBuckets = q.buckets || q.quotaBuckets || q.quota_buckets
+    const dualEntries = []
+    if (q.fiveHour || q.five_hour || q.shortTerm) dualEntries.push({ ...(q.fiveHour || q.five_hour || q.shortTerm), window: '5h' })
+    if (q.weekly || q.weeklyQuota || q.longTerm) dualEntries.push({ ...(q.weekly || q.weeklyQuota || q.longTerm), window: 'weekly' })
+    const structured = Array.isArray(nestedBuckets) && nestedBuckets.length ? nestedBuckets : dualEntries
+    if (structured.length) {
+      for (const b of structured) {
+        const resetAt = parseTimestampMs(b.resetTime ?? b.reset_time ?? b.resetAt ?? b.reset_at)
+        const remaining = parseQuotaFraction(b, resetAt)
+        if (remaining == null && resetAt == null) continue
+        const win = classifyQuotaWindow(b)
+        const key = `${win}|${remaining == null ? 'x' : Math.round(remaining * 1000)}|${resetAt || 0}`
+        let pool = fam.pools.get(key)
+        if (!pool) {
+          pool = {
+            id: String(b.bucketId || b.bucket_id || win),
+            label: String(b.displayName || b.display_name || b.label || '').trim()
+              || (win === '5h' ? '5-hour limit' : win === 'weekly' ? 'Weekly limit' : 'Quota'),
+            window: win,
+            remaining,
+            resetAt,
+            models: []
+          }
+          fam.pools.set(key, pool)
+        }
+        if (!pool.models.includes(label)) pool.models.push(label)
+      }
+      continue
+    }
+    const resetAt = parseTimestampMs(q.resetTime ?? q.reset_time ?? q.resetAt ?? q.reset_at)
+    const remaining = parseQuotaFraction(q, resetAt)
+    if (remaining == null && resetAt == null) continue
+    const win = classifyQuotaWindow(q)
+    const key = `${win}|${remaining == null ? 'x' : Math.round(remaining * 1000)}|${resetAt || 0}`
+    let pool = fam.pools.get(key)
+    if (!pool) {
+      pool = { id: win + '-' + fam.pools.size, label: '', window: win, remaining, resetAt, models: [] }
+      fam.pools.set(key, pool)
+    }
+    if (!pool.models.includes(label)) pool.models.push(label)
+  }
+  const groups = []
+  for (const fam of byFamily.values()) {
+    const pools = [...fam.pools.values()]
+    if (!pools.length) continue
+    pools.sort((a, b) => windowRank(a.window) - windowRank(b.window) || (a.remaining ?? 2) - (b.remaining ?? 2))
+    const multiOther = pools.filter(p => p.window === 'other').length > 1
+    const buckets = pools.map(p => ({
+      id: p.id,
+      label: p.label || (p.window === '5h' ? '5-hour limit' : p.window === 'weekly' ? 'Weekly limit'
+        : multiOther ? p.models.slice(0, 2).join(' / ') : 'Remaining quota'),
+      window: p.window,
+      remaining: p.remaining,
+      resetAt: p.resetAt
+    }))
+    groups.push({
+      name: fam.name,
+      description: '',
+      models: [...fam.models].slice(0, 8),
+      buckets
+    })
+  }
+  groups.sort((a, b) => familyRank(a.name) - familyRank(b.name))
+  return groups
+}
+
+function extractBankedResets(quotaRoot, userStatus) {
+  const candidates = [
+    quotaRoot?.bankedResets, quotaRoot?.banked_resets, quotaRoot?.availableBankedResets,
+    quotaRoot?.resetVault, userStatus?.bankedResets, userStatus?.banked_resets,
+    userStatus?.availableBankedResets, userStatus?.planStatus?.bankedResets
+  ]
+  for (const raw of candidates) {
+    if (raw == null) continue
+    const direct = finiteNumber(raw)
+    if (direct != null && direct >= 0) return Math.floor(direct)
+    if (typeof raw === 'object') {
+      const nested = finiteNumber(raw.available ?? raw.remaining ?? raw.count ?? raw.total)
+      if (nested != null && nested >= 0) return Math.floor(nested)
+    }
+  }
+  return null
+}
+
+// Scrub all PII (email, personal name, userId, URLs) before returning quota state.
+export function normalizeQuotaSummary(quotaRes = null, statusRes = null, configsRes = null, now = Date.now()) {
+  const quotaRoot = quotaRes && typeof quotaRes === 'object'
+    ? (quotaRes.response || quotaRes.quotaSummary || quotaRes.quota_summary || quotaRes)
+    : {}
+  const userStatus = statusRes && typeof statusRes === 'object'
+    ? (statusRes.userStatus || statusRes.user_status || statusRes)
+    : {}
+  const statusSummaryGroups = extractSummaryGroups(userStatus.quotaSummary || userStatus.quota_summary || userStatus)
+  let groups = extractSummaryGroups(quotaRes)
+  if (!groups.length) groups = statusSummaryGroups
+  if (!groups.length) {
+    const configs = userStatus.cascadeModelConfigData?.clientModelConfigs
+      || userStatus.cascade_model_config_data?.client_model_configs
+      || configsRes?.clientModelConfigs
+      || configsRes?.client_model_configs
+      || []
+    groups = extractModelConfigGroups(configs)
+  }
+
+  const userTier = userStatus.userTier || userStatus.user_tier || {}
+  const planStatus = userStatus.planStatus || userStatus.plan_status || {}
+  const planInfo = planStatus.planInfo || planStatus.plan_info || {}
+  const planName = String(
+    userTier.name || planInfo.planName || planInfo.plan_name || quotaRoot.planName || quotaRoot.tierName || ''
+  ).trim().slice(0, 64)
+  const tierId = String(userTier.id || planInfo.teamsTier || planInfo.teams_tier || '').trim().slice(0, 64)
+  const isWorkspace = Boolean(
+    quotaRoot.isWorkspace || quotaRoot.sharedQuota || userStatus.isWorkspace ||
+    /team|workspace|enterprise|payg|starter/i.test(planName + ' ' + tierId)
+  )
+  const plan = (planName || tierId) ? { name: planName || tierId, tierId, isWorkspace } : null
+
+  const availPrompt = finiteNumber(
+    planStatus.availableAiCredits ?? planStatus.available_ai_credits ??
+    planStatus.availableCredits ?? planStatus.available_credits ??
+    planStatus.availablePromptCredits ?? planStatus.available_prompt_credits ??
+    quotaRoot.availableCredits ?? quotaRoot.available_credits ?? quotaRoot.creditBalance ?? quotaRoot.aiCredits
+  )
+  const monthlyPrompt = finiteNumber(
+    planInfo.monthlyAiCredits ?? planInfo.monthly_ai_credits ??
+    planInfo.monthlyPromptCredits ?? planInfo.monthly_prompt_credits ??
+    planInfo.monthlyCredits ?? planInfo.monthly_credits
+  )
+  const availFlow = finiteNumber(planStatus.availableFlowCredits ?? planStatus.available_flow_credits)
+  const monthlyFlow = finiteNumber(planInfo.monthlyFlowCredits ?? planInfo.monthly_flow_credits)
+  const overageRaw = planStatus.overageEnabled ?? planStatus.enableAiCreditOverages ?? quotaRoot.overageEnabled ?? quotaRoot.enableAiCreditOverages
+  const overageEnabled = typeof overageRaw === 'boolean' ? overageRaw : null
+  const credits = (availPrompt != null || availFlow != null || overageEnabled != null)
+    ? {
+      available: availPrompt != null ? Math.max(0, Math.round(availPrompt)) : null,
+      monthly: monthlyPrompt != null && monthlyPrompt > 0 ? Math.round(monthlyPrompt) : null,
+      flowAvailable: availFlow != null ? Math.max(0, Math.round(availFlow)) : null,
+      flowMonthly: monthlyFlow != null && monthlyFlow > 0 ? Math.round(monthlyFlow) : null,
+      overageEnabled
+    }
+    : null
+
+  const bankedResets = extractBankedResets(quotaRoot, userStatus)
+  if (!groups.length && !plan && !credits && bankedResets == null) return null
+
+  const allBuckets = []
+  for (const g of groups) {
+    for (const b of g.buckets) {
+      if (b.remaining != null) allBuckets.push({ ...b, group: g.name })
+    }
+  }
+  const pickTightest = list => list.slice().sort((a, b) =>
+    a.remaining - b.remaining || (a.resetAt ?? Infinity) - (b.resetAt ?? Infinity) || familyRank(a.group) - familyRank(b.group)
+  )[0] || null
+
+  const fiveHour = allBuckets.filter(b => b.window === '5h')
+  const weekly = allBuckets.filter(b => b.window === 'weekly')
+  let short = pickTightest(fiveHour)
+  let long = pickTightest(weekly)
+
+  if (!short && !long && allBuckets.length) {
+    if (groups.length >= 2) {
+      const g0 = groups[0].buckets.filter(b => b.remaining != null)
+      const g1 = groups[1].buckets.filter(b => b.remaining != null)
+      if (g0.length) short = { ...pickTightest(g0.map(b => ({ ...b, group: groups[0].name }))), window: 'pool' }
+      if (g1.length) long = { ...pickTightest(g1.map(b => ({ ...b, group: groups[1].name }))), window: 'pool' }
+    } else {
+      const g0 = groups[0].buckets.filter(b => b.remaining != null).map(b => ({ ...b, group: groups[0].name }))
+      if (g0[0]) short = { ...g0[0], window: 'pool' }
+      if (g0[1]) long = { ...g0[1], window: 'pool' }
+    }
+  }
+
+  let binding = allBuckets.length ? Math.min(...allBuckets.map(b => b.remaining)) : null
+  if (binding == null && credits?.available != null && credits?.monthly > 0) {
+    binding = clamp01(credits.available / credits.monthly)
+  }
+
+  return {
+    asOf: now,
+    plan,
+    groups,
+    credits,
+    bankedResets,
+    summary: {
+      short: short ? { remaining: short.remaining, resetAt: short.resetAt, group: short.group, label: short.label, window: short.window } : null,
+      long: long ? { remaining: long.remaining, resetAt: long.resetAt, group: long.group, label: long.label, window: long.window } : null,
+      binding,
+      exhausted: binding != null && binding <= 0
+    }
+  }
+}
+
+export async function quotaUsage(port = '', {
+  force = false,
+  hubClientFn = hubClient,
+  hubIndexFn = hubIndex,
+  cache = quotaCache,
+  ttlMs = QUOTA_TTL_MS,
+  errorTtlMs = QUOTA_ERR_TTL_MS,
+  now = () => Date.now()
+} = {}) {
+  const key = String(port || 'auto')
+  const ts = now()
+  const cached = cache.get(key)
+  if (!force && cached && ts < cached.until) return cached.data
+  try {
+    let call = null
+    if (port) {
+      call = hubClientFn(port, 3000)
+    } else {
+      let index = await hubIndexFn()
+      if (!index.liveClients.length) index = await hubIndexFn(true)
+      if (index.liveClients.length) call = makeHubCall(index.liveClients[0], 3000)
+    }
+    if (!call) {
+      cache.set(key, { at: ts, until: ts + errorTtlMs, data: null })
+      return null
+    }
+    const [qRes, sRes] = await Promise.allSettled([
+      call('RetrieveUserQuotaSummary', {}),
+      call('GetUserStatus', {})
+    ])
+    const quotaRes = qRes.status === 'fulfilled' ? qRes.value : null
+    const statusRes = sRes.status === 'fulfilled' ? sRes.value : null
+    let configsRes = null
+    const preliminary = normalizeQuotaSummary(quotaRes, statusRes, null, ts)
+    if (!preliminary?.groups?.length) {
+      try { configsRes = await call('GetCommandModelConfigs', {}) } catch {}
+    }
+    const data = configsRes ? normalizeQuotaSummary(quotaRes, statusRes, configsRes, ts) : preliminary
+    cache.set(key, { at: ts, until: ts + (data ? ttlMs : errorTtlMs), data })
+    if (cache.size > 32) cache.delete(cache.keys().next().value)
+    return data
+  } catch {
+    cache.set(key, { at: ts, until: ts + errorTtlMs, data: cached?.data ?? null })
+    return cached?.data ?? null
+  }
+}
+
 async function hydrateSessions(sessionIds) {
   const index = await hubIndex()
   const targets = [...sessionIds].filter(id => {
@@ -502,7 +893,10 @@ export async function diagnoseUsage() {
   })
   const clients = discoverDaemonClients()
   const index = await hubIndex(true, { bypassCooldown: true })
-  const report = await usageAsync({ days: 1 })
+  const [report, quota] = await Promise.all([
+    usageAsync({ days: 1 }),
+    quotaUsage('', { force: true }).catch(() => null)
+  ])
   return {
     platform: process.platform,
     nodeVersion: process.version,
@@ -515,6 +909,12 @@ export async function diagnoseUsage() {
     clientsDiscovered: clients.map(({ host, port, source }) => ({ host, port, source })),
     liveClients: index.liveClients.map(({ host, port, source }) => ({ host, port, source })),
     indexedSessions: index.sessions.size,
+    quota: quota ? {
+      available: true,
+      plan: quota.plan?.name || '',
+      groups: quota.groups.length,
+      bindingPct: quota.summary?.binding != null ? Math.round(quota.summary.binding * 100) : null
+    } : { available: false },
     today: {
       calls: report.count,
       thinkingCount: report.thinkingCount,

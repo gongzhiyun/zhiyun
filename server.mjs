@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
-import { conversationUsage, diagnoseUsage, fmtTok, pageLiveUsage, usageAsync } from './usage.mjs'
+import { conversationUsage, diagnoseUsage, fmtTok, pageLiveUsage, quotaUsage, usageAsync } from './usage.mjs'
 import { desktopAppearance, diagnoseDesktop } from './desktop.mjs'
 
 const gemini = join(homedir(), '.gemini')
@@ -564,7 +564,7 @@ function secretEqual(a, b) {
 
 // Optional loopback-only read-only telemetry bridge for Antigravity Remote SSH.
 // Disabled unless explicitly configured in preferences.json (0o600).
-function startBridge(config, lookup = conversationUsage, onError) {
+function startBridge(config, lookup = conversationUsage, onError, quotaLookup = force => quotaUsage('', { force })) {
   const endpoint = normalizeEndpoint(config)
   if (!endpoint && !(config && config.port === 0 && isBridgeToken(config.token))) return null
   const port = config.port
@@ -587,6 +587,12 @@ function startBridge(config, lookup = conversationUsage, onError) {
       const url = URL.parse(req.url || '/', 'http://127.0.0.1')
       if (!url) return send(400)
       if (url.pathname === '/health') return send(200, { ok: true })
+      if (url.pathname === '/quota') {
+        const force = url.searchParams.get('force') === '1'
+        const q = await quotaLookup(force)
+        if (!q) return send(404)
+        return send(200, q)
+      }
       const match = url.pathname.match(/^\/conversation\/([^/]+)$/)
       if (!match) return send(404)
       const session = match[1]

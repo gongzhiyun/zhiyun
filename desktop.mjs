@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, posix, win32 } from 'node:path'
-import { conversationUsage, discoverDaemonClients, pageLiveUsage } from './usage.mjs'
+import { conversationUsage, discoverDaemonClients, pageLiveUsage, quotaUsage } from './usage.mjs'
 import { installMeter } from './widgets.mjs'
 import { localizeDesktop } from './zh-cn.mjs'
 
@@ -131,12 +131,35 @@ export async function fetchRemoteUsage(session, page, remotes = []) {
   return matched.data
 }
 
+export async function fetchRemoteQuota(remotes = [], force = false) {
+  if (!Array.isArray(remotes) || !remotes.length) return null
+  const query = force ? '?force=1' : ''
+  const results = await Promise.all(remotes.map(async remote => {
+    try {
+      const res = await fetch(`http://127.0.0.1:${remote.port}/quota${query}`, {
+        signal: AbortSignal.timeout(3500),
+        redirect: 'error',
+        headers: { Authorization: 'Bearer ' + remote.token }
+      })
+      if (!res.ok) return null
+      const data = await res.json()
+      return data && typeof data === 'object' && data.summary ? data : null
+    } catch {
+      return null
+    }
+  }))
+  return results.find(Boolean) || null
+}
+
 function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
   onClosed, onVerified, onRejected, onHealed, onDropped,
   WebSocketCtor = WebSocket,
   conversationUsageFn = conversationUsage,
   fetchRemoteUsageFn = fetchRemoteUsage,
+  quotaUsageFn = quotaUsage,
+  fetchRemoteQuotaFn = fetchRemoteQuota,
   pollIntervalMs = 1000,
+  quotaPollIntervalMs = 30000,
   connectTimeoutMs = 5000,
   requestTimeoutMs = 5000,
   healCooldownMs = 10000,
@@ -177,6 +200,11 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
   let checking = false
   let pollFailures = 0
   let lastHealAt = -Infinity
+  let lastQuotaAt = 0
+  let lastQuotaSeq = 0
+  let lastQuotaLang = ''
+  let lastQuotaData = null
+  let lastStepStamp = ''
   let current
   let interval = null
   let closed = false
@@ -344,23 +372,62 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
           return
         }
         if (!Array.isArray(value)) return
-        const [session, page] = value
+        const [session, page, rawQuotaSeq] = value
+        const quotaSeq = Number.isInteger(rawQuotaSeq) ? rawQuotaSeq : 0
         if (current && current !== session) {
           send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.clear()' })
         }
         current = session
-        if (!session) return
-        let data = null
-        try {
-          data = localHub
-            ? pageLiveUsage(await conversationUsageFn(session, hub), page)
-            : await fetchRemoteUsageFn(session, page, desired.remotes)
-        } catch {
-          return
+        let stepChanged = false
+        if (session) {
+          let data = null
+          try {
+            data = localHub
+              ? pageLiveUsage(await conversationUsageFn(session, hub), page)
+              : await fetchRemoteUsageFn(session, page, desired.remotes)
+          } catch {
+            data = null
+          }
+          if (closed || current !== session || contextId !== context) return
+          if (data?.latest?.step != null) {
+            const stepStamp = session + '#' + data.latest.step
+            if (lastStepStamp && lastStepStamp !== stepStamp) stepChanged = true
+            lastStepStamp = stepStamp
+          }
+          const args = JSON.stringify([session, data, desired.lang])
+          send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.update(...' + args + ')' })
         }
-        if (closed || current !== session || contextId !== context) return
-        const args = JSON.stringify([session, data, desired.lang])
-        send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.update(...' + args + ')' })
+        const ts = now()
+        const manualRefresh = quotaSeq > lastQuotaSeq
+        const due = manualRefresh || lastQuotaAt === 0 || (ts - lastQuotaAt >= quotaPollIntervalMs) || (stepChanged && ts - lastQuotaAt >= 5000)
+        const langChanged = lastQuotaData != null && lastQuotaLang !== desired.lang
+        if (due) {
+          lastQuotaSeq = quotaSeq
+          lastQuotaAt = ts
+          let nextQuota = null
+          try {
+            nextQuota = localHub
+              ? await quotaUsageFn(hub, { force: manualRefresh || stepChanged })
+              : await fetchRemoteQuotaFn(desired.remotes, manualRefresh || stepChanged)
+          } catch {
+            nextQuota = null
+          }
+          if (closed || contextId !== context) return
+          if (nextQuota) {
+            lastQuotaData = nextQuota
+            lastQuotaLang = desired.lang
+            const qArgs = JSON.stringify([nextQuota, desired.lang, { refreshed: manualRefresh }])
+            send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.updateQuota(...' + qArgs + ')' })
+          } else if (manualRefresh) {
+            lastQuotaLang = desired.lang
+            const qArgs = JSON.stringify([lastQuotaData, desired.lang, { refreshed: true, failed: true }])
+            send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.updateQuota(...' + qArgs + ')' })
+          }
+        } else if (langChanged) {
+          lastQuotaLang = desired.lang
+          const qArgs = JSON.stringify([lastQuotaData, desired.lang, { refreshed: false }])
+          send('Runtime.evaluate', { contextId, expression: 'window.zhiyunMeter?.updateQuota(...' + qArgs + ')' })
+        }
       } finally {
         if (contextId === context) polling = false
       }
@@ -420,6 +487,11 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
     polling = false
     checking = false
     pollFailures = 0
+    lastQuotaAt = 0
+    lastQuotaSeq = 0
+    lastQuotaLang = ''
+    lastQuotaData = null
+    lastStepStamp = ''
     stopPolling()
     current = undefined
     contextId = undefined
@@ -599,8 +671,11 @@ export function desktopAppearance(appearance, {
   WebSocketCtor = WebSocket,
   conversationUsageFn = conversationUsage,
   fetchRemoteUsageFn = fetchRemoteUsage,
+  quotaUsageFn = quotaUsage,
+  fetchRemoteQuotaFn = fetchRemoteQuota,
   discoverIntervalMs = 4000,
   pollIntervalMs = 1000,
+  quotaPollIntervalMs = 30000,
   connectTimeoutMs = 5000,
   requestTimeoutMs = 5000,
   healCooldownMs = 10000,
@@ -704,7 +779,10 @@ export function desktopAppearance(appearance, {
           WebSocketCtor,
           conversationUsageFn,
           fetchRemoteUsageFn,
+          quotaUsageFn,
+          fetchRemoteQuotaFn,
           pollIntervalMs,
+          quotaPollIntervalMs,
           connectTimeoutMs,
           requestTimeoutMs,
           healCooldownMs,

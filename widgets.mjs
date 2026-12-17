@@ -960,6 +960,691 @@ export function installMeter() {
   }
   const activity = installActivity()
 
+  // Sidebar dual-arc quota ring + Song-styled quota popover anchored to the Zhiyun sidebar row.
+  function installQuota() {
+    document.getElementById('zhiyun-quota')?.remove()
+    document.getElementById('zhiyun-quota-host-style')?.remove()
+    const styleId = 'zhiyun-quota-host-style'
+    const qHost = document.createElement('span')
+    qHost.id = 'zhiyun-quota'
+    const qShadow = qHost.attachShadow({ mode: 'closed' })
+    const TOP_ARC = 'M 5.30 6.77 A 8.5 8.5 0 0 1 18.70 6.77'
+    const BOT_ARC = 'M 3.51 12.30 A 8.5 8.5 0 0 0 20.49 12.30'
+    const ringSvg = (cls, size, sw) => `
+      <svg class="${cls}" viewBox="1.6 1.6 20.8 20.8" width="${size}" height="${size}" aria-hidden="true">
+        <path class="q-track q-top-track" d="${TOP_ARC}" pathLength="100" stroke-width="${sw}"/>
+        <path class="q-fill q-top-fill" d="${TOP_ARC}" pathLength="100" stroke-dasharray="0 100" stroke-width="${sw}"/>
+        <path class="q-track q-bot-track" d="${BOT_ARC}" pathLength="100" stroke-width="${sw}"/>
+        <path class="q-fill q-bot-fill" d="${BOT_ARC}" pathLength="100" stroke-dasharray="0 100" stroke-width="${sw}"/>
+        <rect class="q-core" x="9.9" y="9.9" width="4.2" height="4.2" rx="1" transform="rotate(45 12 12)"/>
+      </svg>`
+    qShadow.innerHTML = `
+      <style>
+        :host {
+          position:absolute; right:9px; top:50%; transform:translateY(-50%); z-index:3;
+          display:inline-flex; align-items:center; -webkit-app-region:no-drag; pointer-events:auto;
+          --ink:var(--zy-ink,var(--foreground,CanvasText));
+          --accent:var(--zy-accent,var(--primary,#1c6459));
+          --gold:var(--zy-gold,#bd8028);
+          --celadon:var(--zy-celadon,#6b8779);
+          --hot:color-mix(in srgb,#cf4638 82%,var(--ink));
+          --soft:color-mix(in srgb,var(--ink) 66%,transparent);
+          --sub:color-mix(in srgb,var(--ink) 48%,transparent);
+          --line:var(--zy-line,color-mix(in srgb,var(--ink) 12%,transparent));
+          --ring-top:var(--accent);
+          --ring-bot:color-mix(in srgb,var(--ink) 74%,var(--celadon));
+          font:12px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
+          font-variant-numeric:tabular-nums; color:var(--ink)
+        }
+        [hidden] { display:none!important }
+        .q-u { font-size:.78em; font-weight:450; opacity:.54; margin-left:.5px }
+        #q-btn {
+          display:inline-flex; align-items:center; justify-content:center; gap:4.5px;
+          height:22px; padding:0 5.5px 0 3.5px; border-radius:999px; cursor:pointer;
+          border:1px solid transparent; background:transparent;
+          color:color-mix(in srgb,var(--ink) 86%,transparent);
+          font:560 11.5px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
+          font-variant-numeric:tabular-nums;
+          transition:background .18s ease,border-color .18s ease,color .16s ease,transform .14s ease,box-shadow .18s ease
+        }
+        #q-btn.is-compact { padding:0; width:22px; gap:0 }
+        #q-btn.is-compact #q-pct { display:none }
+        #q-btn:hover,#q-btn[aria-expanded=true] {
+          color:var(--ink);
+          background:color-mix(in srgb,var(--accent) 13%,transparent);
+          border-color:color-mix(in srgb,var(--accent) 28%,transparent);
+          box-shadow:0 2px 10px color-mix(in srgb,var(--accent) 14%,transparent),inset 0 1px 0 rgba(255,255,255,.08)
+        }
+        #q-btn:hover .q-mini,#q-btn[aria-expanded=true] .q-mini {
+          filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 34%,transparent))
+        }
+        #q-btn:hover .q-core,#q-btn[aria-expanded=true] .q-core { opacity:.82 }
+        #q-btn.is-warn {
+          padding:0 6.5px 0 4px;
+          border-color:color-mix(in srgb,var(--gold) 26%,transparent);
+          background:color-mix(in srgb,var(--gold) 9%,transparent)
+        }
+        #q-btn.is-hot {
+          padding:0 6.5px 0 4px;
+          border-color:color-mix(in srgb,var(--hot) 34%,transparent);
+          background:color-mix(in srgb,var(--hot) 11%,transparent)
+        }
+        #q-btn.is-compact.is-warn,#q-btn.is-compact.is-hot { padding:0 }
+        #q-btn:active { transform:scale(.94) }
+        #q-btn:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
+        #q-pct { display:inline-flex; align-items:baseline; letter-spacing:-.015em }
+        #q-btn.is-warn #q-pct { color:var(--gold) }
+        #q-btn.is-hot #q-pct { color:var(--hot) }
+
+        .q-svg { display:block; flex:none; overflow:visible; transition:filter .2s ease }
+        .q-track { fill:none; stroke:var(--ink); opacity:.15; stroke-linecap:round; transition:stroke .25s ease,opacity .25s ease }
+        #q-btn:hover .q-track,#q-btn[aria-expanded=true] .q-track { opacity:.22 }
+        .q-track.is-empty { stroke:var(--hot); opacity:.34 }
+        .q-fill { fill:none; stroke:var(--ring-top); stroke-linecap:round; transition:stroke-dasharray .42s cubic-bezier(.22,1,.36,1),stroke .25s ease,opacity .25s ease }
+        .q-core { fill:var(--accent); opacity:.44; transition:fill .25s ease,opacity .2s ease }
+        .q-svg.is-warn .q-core { fill:var(--gold); opacity:.64 }
+        .q-svg.is-hot .q-core { fill:var(--hot); opacity:.72 }
+
+        section#q-pop {
+          position:fixed; inset:auto; margin:0; box-sizing:border-box;
+          width:min(352px,calc(100vw - 24px)); max-height:min(540px,calc(100vh - 24px));
+          background:${GRAIN},color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 96%,transparent);
+          backdrop-filter:blur(22px) saturate(1.18); color:var(--ink);
+          border:1px solid var(--line); border-radius:16px; padding:0; overflow:hidden;
+          box-shadow:0 16px 46px rgba(6,20,24,.24),0 2px 8px rgba(6,20,24,.09),inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.12));
+          font:12px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
+          font-variant-numeric:tabular-nums; text-align:left; white-space:normal
+        }
+        section#q-pop:popover-open { display:flex; flex-direction:column; animation:qPopIn .16s cubic-bezier(.22,1,.36,1) }
+        @keyframes qPopIn { from { opacity:.62; transform:translateX(-4px) scale(.985) } to { opacity:1; transform:none } }
+        section#q-pop::before {
+          content:""; position:absolute; left:0; right:0; top:0; height:1.5px; pointer-events:none;
+          background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 68%,transparent) 26%,var(--gold) 52%,color-mix(in srgb,var(--accent) 68%,transparent) 76%,transparent);
+          opacity:.55
+        }
+        .q-head { display:flex; align-items:center; gap:7px; padding:12px 14px 10px; border-bottom:1px solid var(--line); flex:none }
+        .q-head strong { font:600 13.5px/1.3 ${SERIF}; letter-spacing:.05em; color:var(--ink) }
+        #q-plan {
+          font-size:10.5px; font-weight:580; padding:1.5px 7px; border-radius:999px;
+          color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent);
+          border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);
+          max-width:142px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap
+        }
+        .q-head-actions { display:inline-flex; align-items:center; gap:3px; margin-left:auto; flex:none }
+        .q-ico {
+          display:inline-grid; place-items:center; width:24px; height:24px; border-radius:7px;
+          border:0; padding:0; background:transparent; color:var(--sub); cursor:pointer;
+          transition:background .14s ease,color .14s ease
+        }
+        .q-ico:hover { background:color-mix(in srgb,var(--ink) 8%,transparent); color:var(--ink) }
+        .q-ico:focus-visible { outline:2px solid var(--accent); outline-offset:1px }
+        .q-ico svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+        #q-refresh.is-spinning svg { animation:qSpin .85s linear infinite }
+        @keyframes qSpin { to { transform:rotate(360deg) } }
+
+        .q-body { flex:1; min-height:0; overflow-y:auto; padding:12px 14px; display:flex; flex-direction:column; gap:11px; scrollbar-width:thin }
+        #q-hero {
+          display:grid; grid-template-columns:auto 1fr; align-items:center; gap:13px;
+          padding:11px 13px; border-radius:12px;
+          background:
+            radial-gradient(110px 64px at 14% 50%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 74%),
+            color-mix(in srgb,var(--ink) 3%,transparent);
+          border:1px solid var(--line)
+        }
+        .q-hero-svg { filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 18%,transparent)) }
+        .q-hero-rows { display:flex; flex-direction:column; gap:7px; min-width:0 }
+        .q-hero-row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0 }
+        .q-hero-k { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+        .q-hero-k i { width:6px; height:6px; border-radius:50%; flex:none; background:var(--dot,var(--accent)) }
+        .q-hero-v { display:inline-flex; align-items:baseline; gap:5px; white-space:nowrap; flex:none }
+        .q-hero-v b { font-size:13px; font-weight:640; color:var(--ink) }
+        .q-hero-v b.is-warn { color:var(--gold) }
+        .q-hero-v b.is-hot { color:var(--hot) }
+        .q-hero-v small { font-size:10.5px; color:var(--sub) }
+
+        #q-groups { display:flex; flex-direction:column; gap:10px }
+        .q-group { display:flex; flex-direction:column; gap:7px }
+        .q-group + .q-group { padding-top:9px; border-top:1px solid var(--line) }
+        .q-ghead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0 }
+        .q-gname { font:600 12px/1.3 ${SERIF}; letter-spacing:.03em; color:var(--ink); white-space:nowrap }
+        .q-gmodels { font-size:10.5px; color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
+        .q-bucket { display:flex; flex-direction:column; gap:4.5px }
+        .q-btop { display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:11.5px }
+        .q-blabel { color:var(--soft); font-weight:500 }
+        .q-bright { display:inline-flex; align-items:baseline; gap:6px; white-space:nowrap }
+        .q-bpct { font-weight:620; color:var(--ink) }
+        .q-bpct.is-warn { color:var(--gold) }
+        .q-bpct.is-hot { color:var(--hot) }
+        .q-breset { font-size:10.5px; color:var(--sub) }
+        .q-btag {
+          font-size:10px; font-weight:620; padding:0.5px 6px; border-radius:999px;
+          color:var(--hot); background:color-mix(in srgb,var(--hot) 13%,transparent);
+          border:1px solid color-mix(in srgb,var(--hot) 32%,transparent)
+        }
+        .q-bar {
+          height:6px; width:100%; border-radius:999px; overflow:hidden;
+          background:color-mix(in srgb,var(--ink) 8.5%,transparent)
+        }
+        .q-bar i {
+          display:block; height:100%; border-radius:999px;
+          background:linear-gradient(90deg,color-mix(in srgb,var(--bar-color,var(--accent)) 72%,transparent),var(--bar-color,var(--accent)));
+          transition:width .4s cubic-bezier(.22,1,.36,1)
+        }
+
+        #q-extras {
+          display:flex; flex-direction:column; gap:6px; padding:9px 11px; border-radius:11px;
+          background:color-mix(in srgb,var(--accent) 5.5%,transparent);
+          border:1px solid color-mix(in srgb,var(--accent) 16%,transparent)
+        }
+        .q-extra-row { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px }
+        .q-extra-row span { color:var(--soft) }
+        .q-extra-row b { font-weight:600; color:var(--ink) }
+        .q-extra-note { font-size:11px; color:var(--soft); line-height:1.45 }
+        .q-pill {
+          font-size:10px; font-weight:600; padding:1px 6px; border-radius:999px; margin-left:5px;
+          color:var(--accent); background:color-mix(in srgb,var(--accent) 13%,transparent);
+          border:1px solid color-mix(in srgb,var(--accent) 26%,transparent)
+        }
+
+        .q-foot {
+          display:flex; align-items:center; justify-content:space-between; gap:8px;
+          padding:8px 14px; border-top:1px solid var(--line); font-size:11px; color:var(--sub);
+          background:color-mix(in srgb,var(--ink) 2.5%,transparent); flex:none
+        }
+        .q-foot-l { display:inline-flex; align-items:center; gap:6px; min-width:0 }
+        .q-seal {
+          display:inline-grid; place-items:center; flex:none; width:14px; height:14px; border-radius:3px;
+          background:color-mix(in srgb,var(--hot) 82%,#7a1d12); color:#fbefe6;
+          font:600 9.5px/1 ${SERIF}; transform:rotate(-4deg); opacity:.9
+        }
+        .q-foot-r { color:var(--sub); white-space:nowrap }
+        @media (prefers-reduced-motion:reduce) {
+          .q-fill,.q-bar i,section#q-pop:popover-open,#q-refresh.is-spinning svg { animation:none; transition:none }
+        }
+      </style>
+      <button id="q-btn" type="button" aria-expanded="false" aria-controls="q-pop">
+        ${ringSvg('q-svg q-mini', 17.5, 2.15)}
+        <span id="q-pct"><span id="q-num"></span><small class="q-u">%</small></span>
+      </button>
+      <section id="q-pop" popover="manual">
+        <div class="q-head">
+          <strong id="q-title"></strong>
+          <span id="q-plan" hidden></span>
+          <span class="q-head-actions">
+            <button type="button" class="q-ico" id="q-refresh">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8A5.2 5.2 0 1 1 11.7 4.3M13.2 2.5v2.4h-2.4"/></svg>
+            </button>
+            <button type="button" class="q-ico" id="q-close" hidden>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>
+            </button>
+          </span>
+        </div>
+        <div class="q-body">
+          <div id="q-hero" hidden>
+            ${ringSvg('q-svg q-hero-svg', 46, 2.0)}
+            <div class="q-hero-rows"></div>
+          </div>
+          <div id="q-groups"></div>
+          <div id="q-extras" hidden></div>
+        </div>
+        <div class="q-foot">
+          <span class="q-foot-l"><span class="q-seal" aria-hidden="true">韫</span><span id="q-sync"></span></span>
+          <span class="q-foot-r" id="q-hint"></span>
+        </div>
+      </section>`
+
+    const qSel = s => qShadow.querySelector(s)
+    const qBtn = qSel('#q-btn')
+    const qPop = qSel('#q-pop')
+    const qRefresh = qSel('#q-refresh')
+    const qClose = qSel('#q-close')
+    let qPinned = false, qTimer = null, qTick = null
+    let qData = null, qLang = 'zh', qStamp = '', refreshSeq = 0, mountedRow = null
+
+    const qAdd = (parent, tag, text = '', cls = '') => {
+      const el = document.createElement(tag)
+      if (cls) el.className = cls
+      if (text) el.textContent = text
+      parent.append(el)
+      return el
+    }
+
+    function ensureHostStyle() {
+      if (!document.head || document.getElementById(styleId)) return
+      const st = document.createElement('style')
+      st.id = styleId
+      st.textContent = '[data-zhiyun-quota-row]{position:relative!important}[data-zhiyun-quota-row="full"] a{padding-right:66px!important}[data-zhiyun-quota-row="compact"] a{padding-right:34px!important}'
+      document.head.append(st)
+    }
+
+    function findSidebarRow() {
+      const items = document.querySelectorAll('[data-testid="plugin-sidebar-sortable-item"]')
+      for (const item of items) {
+        const link = item.querySelector?.('a') || item
+        const href = (link.getAttribute?.('href') || '').toLowerCase()
+        const aria = (link.getAttribute?.('aria-label') || '').trim()
+        const text = (link.textContent || '').trim()
+        if (href.includes('agy-tools') || href.includes('zhiyun') || /^(?:zhiyun|知韫)$/i.test(aria) || /^(?:zhiyun|知韫)$/i.test(text)) {
+          return item
+        }
+      }
+      const links = document.querySelectorAll('a.agy-sidebar-row, nav a, aside a, [class*="sidebar"] a')
+      for (const link of links) {
+        const href = (link.getAttribute?.('href') || '').toLowerCase()
+        if (href.startsWith('/c/')) continue
+        const aria = (link.getAttribute?.('aria-label') || '').trim()
+        const text = (link.textContent || '').trim()
+        if (href.includes('agy-tools') || href.includes('zhiyun') || /^(?:zhiyun|知韫)$/i.test(aria) || /^(?:zhiyun|知韫)$/i.test(text)) {
+          return link.parentElement || link
+        }
+      }
+      return null
+    }
+
+    function syncCompactMode(row) {
+      if (!row || !qBtn) return
+      const width = row.getBoundingClientRect?.().width || 0
+      const noText = qData?.summary?.binding == null
+      const compact = noText || (width > 0 && width < 172)
+      qBtn.classList.toggle('is-compact', compact)
+      row.setAttribute?.('data-zhiyun-quota-row', compact ? 'compact' : 'full')
+    }
+
+    function ensureMounted() {
+      if (!qData) return false
+      if (qHost.isConnected && mountedRow?.isConnected) {
+        syncCompactMode(mountedRow)
+        return true
+      }
+      const row = findSidebarRow()
+      if (!row) return false
+      if (mountedRow && mountedRow !== row) mountedRow.removeAttribute?.('data-zhiyun-quota-row')
+      mountedRow = row
+      ensureHostStyle()
+      row.append(qHost)
+      syncCompactMode(row)
+      return true
+    }
+
+    function qHide() {
+      clearTimeout(qTimer)
+      clearInterval(qTick)
+      qTick = null
+      qPinned = false
+      if (qPop?.matches?.(':popover-open')) qPop.hidePopover()
+      qBtn?.setAttribute('aria-expanded', 'false')
+      if (qClose) qClose.hidden = true
+    }
+
+    function qPosition() {
+      if (!qBtn || !qPop) return
+      const rect = qBtn.getBoundingClientRect?.()
+      if (!rect) return
+      const popW = qPop.offsetWidth || 348
+      const popH = qPop.offsetHeight || 280
+      let left = rect.right + 12
+      if (left + popW > innerWidth - 10) left = Math.max(10, rect.left - popW - 10)
+      const top = Math.max(10, Math.min(innerHeight - popH - 10, rect.top - 14))
+      qPop.style.left = left + 'px'
+      qPop.style.top = top + 'px'
+    }
+
+    function qShow() {
+      if (!qPop || !qData) return
+      clearTimeout(qTimer)
+      render(true)
+      if (!qPop.matches?.(':popover-open')) qPop.showPopover?.()
+      qPosition()
+      qBtn?.setAttribute('aria-expanded', 'true')
+      if (qClose) qClose.hidden = !qPinned
+      if (!qTick) qTick = setInterval(() => { if (qData && qPop.matches?.(':popover-open')) render(true) }, 30000)
+    }
+
+    const stopNav = event => { event.stopPropagation() }
+    if (qBtn) {
+      qBtn.onpointerdown = stopNav
+      qBtn.onmousedown = stopNav
+      qBtn.onclick = event => {
+        event.preventDefault()
+        event.stopPropagation()
+        if (qPinned) qHide()
+        else { qPinned = true; qShow() }
+      }
+      qBtn.onpointerenter = () => {
+        clearTimeout(qTimer)
+        if (!qPinned) qTimer = setTimeout(qShow, 150)
+      }
+      qBtn.onpointerleave = () => {
+        clearTimeout(qTimer)
+        if (!qPinned) qTimer = setTimeout(qHide, 190)
+      }
+    }
+    if (qPop) {
+      qPop.onpointerenter = () => { clearTimeout(qTimer) }
+      qPop.onpointerleave = () => {
+        clearTimeout(qTimer)
+        if (!qPinned) qTimer = setTimeout(qHide, 190)
+      }
+    }
+    if (qRefresh) {
+      qRefresh.onclick = event => {
+        event.stopPropagation()
+        refreshSeq++
+        qRefresh.classList.add('is-spinning')
+      }
+    }
+    if (qClose) {
+      qClose.onclick = event => { event.stopPropagation(); qHide() }
+    }
+    document.addEventListener('pointerdown', event => { if (event.target !== qHost) qHide() }, options)
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') qHide() }, options)
+    window.addEventListener('resize', () => {
+      if (mountedRow?.isConnected) syncCompactMode(mountedRow)
+      if (qPop?.matches?.(':popover-open')) qPosition()
+    }, options)
+
+    const pctNum = f => f == null ? '—' : String(Math.round(Math.max(0, Math.min(1, f)) * 100))
+    const pctText = f => f == null ? '—' : pctNum(f) + '%'
+    const addPct = (parent, tag, f, cls = '') => {
+      const el = qAdd(parent, tag, '', cls)
+      if (f == null) el.textContent = '—'
+      else { el.append(document.createTextNode(pctNum(f))); qAdd(el, 'small', '%', 'q-u') }
+      return el
+    }
+    const levelOf = f => f == null ? 'calm' : f <= .15 ? 'hot' : f <= .35 ? 'warn' : 'calm'
+    const arcColor = (f, defaultColor) => f == null ? defaultColor : f <= .15 ? 'var(--hot)' : f <= .35 ? 'var(--gold)' : defaultColor
+
+    function applyArcs(svgEl, topFrac, botFrac) {
+      if (!svgEl) return
+      const topFill = svgEl.querySelector?.('.q-top-fill')
+      const topTrack = svgEl.querySelector?.('.q-top-track')
+      const botFill = svgEl.querySelector?.('.q-bot-fill')
+      const botTrack = svgEl.querySelector?.('.q-bot-track')
+      const setOne = (fill, track, frac, baseColor) => {
+        if (!fill || !track) return
+        if (frac == null) {
+          fill.setAttribute('stroke-dasharray', '0 100')
+          fill.style.opacity = '0'
+          track.classList.remove('is-empty')
+          return
+        }
+        const pct = Math.max(0, Math.min(100, frac * 100))
+        if (pct <= 0.05) {
+          fill.setAttribute('stroke-dasharray', '0 100')
+          fill.style.opacity = '0'
+          track.classList.add('is-empty')
+        } else {
+          fill.setAttribute('stroke-dasharray', Math.max(2, pct).toFixed(1) + ' 100')
+          fill.style.opacity = '1'
+          fill.style.stroke = arcColor(frac, baseColor)
+          track.classList.remove('is-empty')
+        }
+      }
+      setOne(topFill, topTrack, topFrac, 'var(--ring-top)')
+      setOne(botFill, botTrack, botFrac, 'var(--ring-bot)')
+      const worst = [topFrac, botFrac].filter(v => v != null)
+      const lvl = worst.length ? levelOf(Math.min(...worst)) : 'calm'
+      svgEl.classList.toggle('is-warn', lvl === 'warn')
+      svgEl.classList.toggle('is-hot', lvl === 'hot')
+    }
+
+    function fmtReset(resetAt, zh, nowMs) {
+      if (resetAt == null || !Number.isFinite(resetAt)) return { short: '', full: '' }
+      const diffSec = Math.round((resetAt - nowMs) / 1000)
+      let short
+      if (diffSec <= 0) short = zh ? '即将重置' : 'Resetting soon'
+      else if (diffSec < 3600) {
+        const m = Math.max(1, Math.ceil(diffSec / 60))
+        short = zh ? m + 'm 后重置' : 'Resets in ' + m + 'm'
+      } else if (diffSec < 86400) {
+        const h = Math.floor(diffSec / 3600)
+        const m = Math.floor((diffSec % 3600) / 60)
+        const span = m > 0 ? `${h}h ${m}m` : `${h}h`
+        short = zh ? span + ' 后重置' : 'Resets in ' + span
+      } else {
+        const d = Math.floor(diffSec / 86400)
+        const h = Math.floor((diffSec % 86400) / 3600)
+        const span = h > 0 ? `${d}d ${h}h` : `${d}d`
+        short = zh ? span + ' 后重置' : 'Resets in ' + span
+      }
+      const dt = new Date(resetAt)
+      const pad = n => String(n).padStart(2, '0')
+      const full = `${dt.getMonth() + 1}/${dt.getDate()} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`
+      return { short, full }
+    }
+
+    function fmtSync(asOf, zh, nowMs) {
+      if (!Number.isFinite(asOf)) return zh ? '本机同步' : 'Local sync'
+      const sec = Math.max(0, Math.floor((nowMs - asOf) / 1000))
+      if (sec < 20) return zh ? '本机同步 · 刚刚' : 'Local sync · Just now'
+      if (sec < 3600) return (zh ? '本机同步 · ' : 'Synced ') + Math.floor(sec / 60) + (zh ? ' 分钟前' : 'm ago')
+      return (zh ? '本机同步 · ' : 'Synced ') + Math.floor(sec / 3600) + (zh ? ' 小时前' : 'h ago')
+    }
+
+    function groupLabel(name, zh) {
+      if (!zh) return name
+      if (/^gemini models?$/i.test(name)) return 'Gemini 模型'
+      if (/^claude (?:and|&) gpt(?: models)?$/i.test(name)) return 'Claude 与 GPT 模型'
+      if (/^other models?$/i.test(name)) return '其他模型'
+      if (/^model quota$/i.test(name)) return '模型额度'
+      return name
+    }
+
+    function bucketLabel(b, zh) {
+      if (b.window === '5h') return zh ? '5 小时限额' : '5-hour limit'
+      if (b.window === 'weekly') return zh ? '每周限额' : 'Weekly limit'
+      if (/^remaining quota$/i.test(b.label || '')) return zh ? '剩余额度' : 'Remaining quota'
+      return b.label || (zh ? '当前额度' : 'Quota')
+    }
+
+    function render(force = false) {
+      if (!qData || !qBtn || !qPop) return
+      ensureMounted()
+      const zh = qLang === 'zh'
+      const txt = (cn, en) => zh ? cn : en
+      const nowMs = Date.now()
+      const sum = qData.summary || {}
+      const topFrac = sum.short ? sum.short.remaining : null
+      const botFrac = sum.long ? sum.long.remaining : null
+      const binding = sum.binding
+      const lvl = levelOf(binding)
+
+      applyArcs(qSel('.q-mini'), topFrac, botFrac)
+      qBtn.classList.toggle('is-warn', lvl === 'warn')
+      qBtn.classList.toggle('is-hot', lvl === 'hot')
+      const pctEl = qSel('#q-pct')
+      const numEl = qSel('#q-num')
+      if (pctEl) {
+        if (binding != null) {
+          if (numEl) numEl.textContent = pctNum(binding)
+          else pctEl.textContent = pctText(binding)
+          pctEl.hidden = false
+        } else {
+          if (numEl) numEl.textContent = ''
+          else pctEl.textContent = ''
+          pctEl.hidden = true
+        }
+      }
+
+      const tipBits = [txt('知韫 · 模型余量', 'Zhiyun · Model quota')]
+      if (qData.plan?.name) tipBits.push(qData.plan.name)
+      if (sum.short) tipBits.push((sum.short.window === '5h' ? txt('5h ', '5h ') : groupLabel(sum.short.group, zh) + ' ') + pctText(sum.short.remaining))
+      if (sum.long) tipBits.push((sum.long.window === 'weekly' ? txt('周 ', 'Wk ') : groupLabel(sum.long.group, zh) + ' ') + pctText(sum.long.remaining))
+      qBtn.title = tipBits.join(' · ')
+      qBtn.setAttribute('aria-label', qBtn.title)
+
+      const stamp = qLang + '|' + Math.floor(nowMs / 30000) + '|' + JSON.stringify(qData)
+      if (!force && qStamp === stamp) return
+      qStamp = stamp
+
+      const titleEl = qSel('#q-title')
+      if (titleEl) titleEl.textContent = txt('模型余量', 'Model quota')
+      const planEl = qSel('#q-plan')
+      if (planEl) {
+        planEl.hidden = !qData.plan?.name
+        if (qData.plan?.name) {
+          planEl.textContent = qData.plan.name
+          planEl.title = qData.plan.name
+        }
+      }
+      if (qRefresh) {
+        const refreshTip = txt('刷新余量', 'Refresh quota')
+        qRefresh.title = refreshTip
+        qRefresh.setAttribute('aria-label', refreshTip)
+      }
+      if (qClose) qClose.setAttribute('aria-label', txt('关闭', 'Close'))
+
+      const heroEl = qSel('#q-hero')
+      const heroRows = qSel('.q-hero-rows')
+      if (heroEl && heroRows) {
+        const hasHero = sum.short != null || sum.long != null
+        heroEl.hidden = !hasHero
+        if (hasHero) {
+          applyArcs(qSel('.q-hero-svg'), topFrac, botFrac)
+          heroRows.replaceChildren()
+          const addHeroLine = (item, dotColor, arcNameCn, arcNameEn) => {
+            if (!item) return
+            const row = qAdd(heroRows, 'div', '', 'q-hero-row')
+            const k = qAdd(row, 'span', '', 'q-hero-k')
+            const dot = qAdd(k, 'i')
+            dot.style.setProperty('--dot', arcColor(item.remaining, dotColor))
+            const name = item.window === '5h' ? txt('5 小时余量', '5-hour left')
+              : item.window === 'weekly' ? txt('每周余量', 'Weekly left')
+              : groupLabel(item.group || item.label, zh)
+            k.append(document.createTextNode(txt(arcNameCn + ' · ', arcNameEn + ' · ') + name))
+            const v = qAdd(row, 'span', '', 'q-hero-v')
+            const bLvl = levelOf(item.remaining)
+            addPct(v, 'b', item.remaining, bLvl === 'hot' ? 'is-hot' : bLvl === 'warn' ? 'is-warn' : '')
+            const rs = fmtReset(item.resetAt, zh, nowMs)
+            if (rs.short) {
+              const sm = qAdd(v, 'small', rs.short)
+              if (rs.full) sm.title = txt('重置时间：', 'Resets at ') + rs.full
+            }
+          }
+          addHeroLine(sum.short, 'var(--ring-top)', '上弧', 'Top')
+          addHeroLine(sum.long, 'var(--ring-bot)', '下弧', 'Bottom')
+        }
+      }
+
+      const groupsEl = qSel('#q-groups')
+      if (groupsEl) {
+        groupsEl.replaceChildren()
+        for (const g of qData.groups || []) {
+          const card = qAdd(groupsEl, 'div', '', 'q-group')
+          const ghead = qAdd(card, 'div', '', 'q-ghead')
+          qAdd(ghead, 'span', groupLabel(g.name, zh), 'q-gname')
+          const subText = g.models?.length ? g.models.join(' · ') : (g.description || '')
+          if (subText) {
+            const sub = qAdd(ghead, 'span', subText, 'q-gmodels')
+            sub.title = subText
+          }
+          for (const b of g.buckets || []) {
+            const bEl = qAdd(card, 'div', '', 'q-bucket')
+            const top = qAdd(bEl, 'div', '', 'q-btop')
+            qAdd(top, 'span', bucketLabel(b, zh), 'q-blabel')
+            const right = qAdd(top, 'span', '', 'q-bright')
+            const bLvl = levelOf(b.remaining)
+            if (b.remaining != null && b.remaining <= 0) {
+              qAdd(right, 'span', txt('已用尽', 'Exhausted'), 'q-btag')
+            } else {
+              addPct(right, 'span', b.remaining, 'q-bpct' + (bLvl === 'hot' ? ' is-hot' : bLvl === 'warn' ? ' is-warn' : ''))
+            }
+            const rs = fmtReset(b.resetAt, zh, nowMs)
+            if (rs.short) {
+              const rEl = qAdd(right, 'span', rs.short, 'q-breset')
+              if (rs.full) rEl.title = txt('重置时间：', 'Resets at ') + rs.full
+            }
+            const bar = qAdd(bEl, 'div', '', 'q-bar')
+            const fill = qAdd(bar, 'i')
+            const baseCol = b.window === 'weekly' ? 'var(--celadon)' : 'var(--accent)'
+            fill.style.setProperty('--bar-color', arcColor(b.remaining, baseCol))
+            fill.style.width = b.remaining != null ? Math.max(0, Math.min(100, b.remaining * 100)).toFixed(1) + '%' : '0%'
+          }
+        }
+      }
+
+      const extrasEl = qSel('#q-extras')
+      if (extrasEl) {
+        extrasEl.replaceChildren()
+        let hasExtra = false
+        const fmtN = n => Number(n).toLocaleString('en-US')
+        if (qData.credits) {
+          const c = qData.credits
+          if (c.available != null) {
+            hasExtra = true
+            const row = qAdd(extrasEl, 'div', '', 'q-extra-row')
+            const lbl = qAdd(row, 'span', txt('AI 点数', 'AI credits'))
+            if (c.overageEnabled) qAdd(lbl, 'span', txt('超额启用', 'Overage on'), 'q-pill')
+            qAdd(row, 'b', c.monthly ? `${fmtN(c.available)} / ${fmtN(c.monthly)}` : fmtN(c.available))
+          } else if (c.overageEnabled != null) {
+            hasExtra = true
+            const row = qAdd(extrasEl, 'div', '', 'q-extra-row')
+            qAdd(row, 'span', txt('AI 点数超额', 'AI credit overages'))
+            qAdd(row, 'b', c.overageEnabled ? txt('已开启', 'Enabled') : txt('未开启', 'Off'))
+          }
+          if (c.flowAvailable != null) {
+            hasExtra = true
+            const row = qAdd(extrasEl, 'div', '', 'q-extra-row')
+            qAdd(row, 'span', txt('流程点数', 'Flow credits'))
+            qAdd(row, 'b', c.flowMonthly ? `${fmtN(c.flowAvailable)} / ${fmtN(c.flowMonthly)}` : fmtN(c.flowAvailable))
+          }
+        }
+        if (qData.bankedResets != null && qData.bankedResets > 0) {
+          hasExtra = true
+          const row = qAdd(extrasEl, 'div', '', 'q-extra-row')
+          qAdd(row, 'span', txt('已存重置次数', 'Banked resets'))
+          qAdd(row, 'b', zh ? qData.bankedResets + ' 次' : String(qData.bankedResets))
+        }
+        if (!(qData.groups?.length)) {
+          hasExtra = true
+          const note = qData.plan?.isWorkspace
+            ? txt('当前为工作区/团队共享额度方案，无个人 5 小时或每周倒计时桶。', 'Workspace / Team shared quota plan — no personal 5h/weekly countdown buckets.')
+            : txt('暂未获取到模型余量分段数据。', 'No per-window quota buckets reported yet.')
+          qAdd(extrasEl, 'div', note, 'q-extra-note')
+        }
+        extrasEl.hidden = !hasExtra
+      }
+
+      const syncEl = qSel('#q-sync')
+      if (syncEl) syncEl.textContent = fmtSync(qData.asOf, zh, nowMs)
+      const hintEl = qSel('#q-hint')
+      if (hintEl) hintEl.textContent = txt('点知韫看明细', 'Click Zhiyun for usage')
+      if (qPop.matches?.(':popover-open')) qPosition()
+    }
+
+    function updateQuota(data, lang, meta = {}) {
+      if (meta?.refreshed) qRefresh?.classList.remove('is-spinning')
+      if (lang) qLang = lang
+      if (!data) {
+        if (!qData) return
+        render(true)
+        return
+      }
+      qData = data
+      render(false)
+    }
+
+    function dispose() {
+      qHide()
+      qHost.remove()
+      if (mountedRow) {
+        mountedRow.removeAttribute?.('data-zhiyun-quota-row')
+        mountedRow = null
+      }
+      document.getElementById(styleId)?.remove()
+      qData = null
+      qStamp = ''
+    }
+
+    return {
+      updateQuota,
+      ensureMounted,
+      dispose,
+      get refreshSeq() { return refreshSeq }
+    }
+  }
+  const quota = installQuota()
+
   function clear() {
     activity.clear()
     hide()
@@ -1065,8 +1750,11 @@ export function installMeter() {
     footRight.title = fmt(free) + ' Tokens' + (pace ? (zh ? ' · 每轮约增 ' : ' · ~') + fmtTok(pace.growthPerTurn) + (zh ? ' Tokens' : '/turn') : '')
   }
   window.zhiyunMeter = {
-    state: () => [session(),activity.page], update, clear,
-    dispose() { clear(); events.abort(); delete window.zhiyunMeter }
+    state: () => { quota.ensureMounted(); return [session(), activity.page, quota.refreshSeq] },
+    update,
+    updateQuota: quota.updateQuota,
+    clear,
+    dispose() { clear(); quota.dispose(); events.abort(); delete window.zhiyunMeter }
   }
   return true
 }

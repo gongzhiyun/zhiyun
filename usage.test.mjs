@@ -12,9 +12,11 @@ import {
   displayModel,
   fmtTok,
   modelKeyOf,
+  normalizeQuotaSummary,
   pageLiveUsage,
   parseTranscript,
   price,
+  quotaUsage,
   recordMetadata,
   scan,
   splitOutput,
@@ -29,6 +31,7 @@ import {
   desktopAppearance,
   diagnoseDesktop,
   discoverLocalHubPorts,
+  fetchRemoteQuota,
   fetchRemoteUsage,
   installTheme,
   parseLoopbackOrigin,
@@ -531,11 +534,22 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
   repeatRow.append(repeatLbl, repeatOn)
   const looseOnThe = new FakeElement('span').append(new FakeText('on the'))
 
+  // 10. MCP / permission approval card: heading, numbered options, split parenthesized hint, and dynamic always-allow target
+  const permCard = new FakeElement('div')
+  const permTitle = new FakeElement('div').append(new FakeText('Allow using this MCP tool?'))
+  const permOpt1 = new FakeElement('span').append(new FakeText('Yes, allow this time'))
+  const permOpt2 = new FakeElement('span').append(new FakeText('Yes, and always allow in this conversation'))
+  const permOpt3 = new FakeElement('span').append(new FakeText('Yes, and always allow'))
+  const permOpt4No = new FakeElement('span').append(new FakeText('No'))
+  const permOpt4Hint = new FakeElement('span').append(new FakeText('(tell the agent what to do instead)'))
+  const permDyn = new FakeElement('span').append(new FakeText('Yes, and always allow agy-fast_fast in this conversation'))
+  permCard.append(permTitle, permOpt1, permOpt2, permOpt3, permOpt4No, permOpt4Hint, permDyn)
+
   body.append(
     splitSpan, rowLink, bubble, zhiyunSidebar, otherSidebar, viewTitle,
     composerArea, stepsSetting, slashMenuCompact, collapsedArea, typeahead,
     tabHeader, indentRow, mailCard, genericFrom, capPanel, planCard,
-    sysCard, agentMemCard, bgTaskCard, bgThemeCard, repeatRow, looseOnThe
+    sysCard, agentMemCard, bgTaskCard, bgThemeCard, repeatRow, looseOnThe, permCard
   )
 
   const doc = {
@@ -667,6 +681,13 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(bgTheme.childNodes[0].data, '背景')
     assert.equal(repeatOn.childNodes[0].data, '在每月')
     assert.equal(looseOnThe.childNodes[0].data, 'on the')
+    assert.equal(permTitle.childNodes[0].data, '是否允许使用此 MCP 工具？')
+    assert.equal(permOpt1.childNodes[0].data, '是，本次允许')
+    assert.equal(permOpt2.childNodes[0].data, '是，且在本次对话中始终允许')
+    assert.equal(permOpt3.childNodes[0].data, '是，且始终允许')
+    assert.equal(permOpt4No.childNodes[0].data, '否')
+    assert.equal(permOpt4Hint.childNodes[0].data, '（告诉智能体改做什么）')
+    assert.equal(permDyn.childNodes[0].data, '是，且在本次对话中始终允许 agy-fast_fast')
 
     // Dynamically appended queued item stays protected via MutationObserver
     const qRow2 = new FakeElement('div')
@@ -1246,6 +1267,7 @@ test('desktopAppearance recovers from handshake timeout, port change, vanished t
     readPort: () => ({ status: 'ok', port: currentPort }),
     discoverPorts: () => new Set(['5387']),
     fetchFn: async () => ({ ok: true, json: async () => targets }),
+    quotaUsageFn: async () => null,
     WebSocketCtor: FakeWebSocket,
     discoverIntervalMs: 30,
     pollIntervalMs: 500,
@@ -1350,6 +1372,7 @@ test('desktopAppearance avoids permanent probe blacklist, reconciles concurrent 
     readPort: () => ({ status: 'ok', port: '9222' }),
     discoverPorts: () => localPorts,
     fetchFn: async () => ({ ok: true, json: async () => targets }),
+    quotaUsageFn: async () => null,
     WebSocketCtor: FakeWebSocket,
     discoverIntervalMs: 25,
     pollIntervalMs: 500,
@@ -1448,6 +1471,7 @@ test('desktopAppearance heals missing meter during poll and drops on repeated po
     readPort: () => ({ status: 'ok', port: '9222' }),
     discoverPorts: () => new Set(['5387']),
     fetchFn: async () => ({ ok: true, json: async () => targets }),
+    quotaUsageFn: async () => null,
     WebSocketCtor: FakeWebSocket,
     discoverIntervalMs: 40,
     pollIntervalMs: 25,
@@ -2086,9 +2110,9 @@ test('installMeter capacity footer keeps compact-tip distinct from remaining cap
   assert.match(src, /--hud-in:color-mix\(in srgb,var\(--celadon\)/)
   assert.match(src, /--hud-gold:color-mix\(in srgb,var\(--gold\)/)
   assert.doesNotMatch(src, /#38bdf8|#c084fc|#f472b6|prismFlow/)
-  // Headings use the Song serif; both popovers carry the paper grain; the seal marks the HUD.
+  // Headings use the Song serif; all three popovers (capacity, live HUD, sidebar quota) carry the paper grain; the seal marks the HUD.
   assert.match(src, /strong \{ font:600 14px\/1\.3 \$\{SERIF\}/)
-  assert.equal((src.match(/\$\{GRAIN\}/g) || []).length, 2)
+  assert.equal((src.match(/\$\{GRAIN\}/g) || []).length, 3)
   assert.match(src, /class="seal"/)
 
   class StubNode {
@@ -2162,7 +2186,7 @@ test('installMeter capacity footer keeps compact-tip distinct from remaining cap
     getElementById() { return null },
     createElement(tag) {
       const el = new StubNode(tag)
-      el.attachShadow = () => (shadowIdx++ === 0 ? capRoot : liveRoot)
+      el.attachShadow = () => (shadowIdx === 0 ? (shadowIdx++, capRoot) : shadowIdx === 1 ? (shadowIdx++, liveRoot) : (shadowIdx++, new StubNode('shadow')))
       return el
     },
     createTextNode(text) { return { nodeType: 3, textContent: String(text) } },
@@ -2304,7 +2328,7 @@ test('installMeter live elapsed timer formats seconds, minutes, and hours cleanl
     getElementById() { return null },
     createElement(tag) {
       const el = new StubNode(tag)
-      el.attachShadow = () => (shadowIdx++ === 0 ? capRoot : liveRoot)
+      el.attachShadow = () => (shadowIdx === 0 ? (shadowIdx++, capRoot) : shadowIdx === 1 ? (shadowIdx++, liveRoot) : (shadowIdx++, new StubNode('shadow')))
       return el
     },
     createTextNode(text) { return { nodeType: 3, textContent: String(text) } },
@@ -2409,5 +2433,562 @@ test('installMeter live elapsed timer formats seconds, minutes, and hours cleanl
       if (v === undefined) delete globalThis[k]
       else globalThis[k] = v
     }
+  }
+})
+
+test('normalizeQuotaSummary parses 5h/weekly buckets, proto3 zero omission, fallbacks, workspace plans, and scrubs PII', () => {
+  const fixedNow = Date.parse('2026-12-17T12:00:00Z')
+  // 1. RetrieveUserQuotaSummary + GetUserStatus merged, proto3 omitted 0% with resetTime, PII scrubbed
+  const merged = normalizeQuotaSummary(
+    {
+      response: {
+        groups: [
+          {
+            displayName: 'Claude and GPT models',
+            description: 'Claude Opus, Claude Sonnet, GPT-OSS',
+            buckets: [
+              { bucketId: '3p-weekly', displayName: 'Weekly Limit', window: '3p-weekly', remainingFraction: 0.92, resetTime: '2026-12-24T00:00:00Z' },
+              { bucketId: '3p-5h', displayName: 'Five Hour Limit', window: '3p-5h', resetTime: '2026-12-17T15:30:00Z' } // proto3 omitted 0.0!
+            ]
+          },
+          {
+            displayName: 'Gemini Models',
+            models: ['Gemini 4 Neon', 'Gemini 4 Carbon'],
+            buckets: [
+              { bucketId: 'gemini-weekly', window: 'weekly', remainingFraction: 0.50, resetTime: '2026-12-21T00:00:00Z' },
+              { bucketId: 'gemini-5h', window: '5h', remainingFraction: 0.85, resetTime: '2026-12-17T14:15:00Z' }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      userStatus: {
+        email: 'secret-user@example.com',
+        name: 'Private Real Name',
+        userId: 'uid-99999',
+        userTier: { id: 'g1-pro-tier', name: 'Google AI Pro', upgradeSubscriptionUri: 'https://secret.example/pay' },
+        planStatus: {
+          availablePromptCredits: 420,
+          overageEnabled: true,
+          planInfo: { planName: 'Pro', monthlyPromptCredits: 5000 }
+        },
+        bankedResets: { available: 2 }
+      }
+    },
+    null,
+    fixedNow
+  )
+  assert.ok(merged)
+  assert.equal(merged.plan.name, 'Google AI Pro')
+  assert.equal(merged.plan.isWorkspace, false)
+  // Gemini sorted before Claude & GPT; within each group 5h sorted before weekly
+  assert.deepEqual(merged.groups.map(g => g.name), ['Gemini Models', 'Claude and GPT models'])
+  assert.deepEqual(merged.groups[0].buckets.map(b => [b.window, b.remaining]), [['5h', 0.85], ['weekly', 0.5]])
+  assert.deepEqual(merged.groups[1].buckets.map(b => [b.window, b.remaining]), [['5h', 0], ['weekly', 0.92]])
+  // Tightest 5h is exhausted 3p-5h (0.0); tightest weekly is gemini-weekly (0.5)
+  assert.equal(merged.summary.short.remaining, 0)
+  assert.equal(merged.summary.long.remaining, 0.5)
+  assert.equal(merged.summary.binding, 0)
+  assert.equal(merged.summary.exhausted, true)
+  assert.deepEqual(merged.credits, { available: 420, monthly: 5000, flowAvailable: null, flowMonthly: null, overageEnabled: true })
+  assert.equal(merged.bankedResets, 2)
+  // Zero PII leaks
+  const serialized = JSON.stringify(merged)
+  for (const forbidden of ['secret-user@example.com', 'Private Real Name', 'uid-99999', 'secret.example']) {
+    assert.equal(serialized.includes(forbidden), false)
+  }
+
+  // 2. Fallback to GetUserStatus clientModelConfigs deduplicates shared pools per family
+  const fromConfigs = normalizeQuotaSummary(
+    null,
+    {
+      userStatus: {
+        userTier: { name: 'Google AI Ultra' },
+        cascadeModelConfigData: {
+          clientModelConfigs: [
+            { label: 'Gemini 4 Neon', quotaInfo: { remainingFraction: 0.72, resetTime: '2026-12-17T16:00:00Z' } },
+            { label: 'Gemini 4 Carbon', quotaInfo: { remainingFraction: 0.72, resetTime: '2026-12-17T16:00:00Z' } },
+            { label: 'Gemini 4 Hydrogen', quotaInfo: { remainingFraction: 1.0, resetTime: '2026-12-17T17:00:00Z' } },
+            { label: 'Claude Opus 5.5', quotaInfo: { remainingFraction: 0.30, resetTime: '2026-12-17T18:00:00Z' } }
+          ]
+        }
+      }
+    },
+    null,
+    fixedNow
+  )
+  assert.equal(fromConfigs.groups.length, 2)
+  assert.equal(fromConfigs.groups[0].name, 'Gemini Models')
+  assert.equal(fromConfigs.groups[0].buckets.length, 2) // 0.72 pool (Neon+Carbon) & 1.0 pool (Hydrogen)
+  assert.equal(fromConfigs.groups[0].buckets[0].remaining, 0.72)
+  assert.equal(fromConfigs.groups[1].name, 'Claude & GPT')
+  assert.equal(fromConfigs.groups[1].buckets[0].remaining, 0.3)
+  assert.equal(fromConfigs.summary.short.remaining, 0.72)
+  assert.equal(fromConfigs.summary.long.remaining, 0.3)
+  assert.equal(fromConfigs.summary.binding, 0.3)
+
+  // 3. Workspace Team plan without fractional buckets returns clean informational state
+  const workspace = normalizeQuotaSummary(
+    null,
+    {
+      userStatus: {
+        userTier: { id: 'team-standard', name: 'Team Standard' },
+        planStatus: { availableAiCredits: 1200 }
+      }
+    },
+    null,
+    fixedNow
+  )
+  assert.equal(workspace.plan.name, 'Team Standard')
+  assert.equal(workspace.plan.isWorkspace, true)
+  assert.equal(workspace.groups.length, 0)
+  assert.equal(workspace.credits.available, 1200)
+  assert.equal(workspace.summary.binding, null)
+
+  // 4. Flat top-level buckets and nested quotaInfo.fiveHour/weekly both normalize cleanly
+  const flatBuckets = normalizeQuotaSummary({
+    buckets: [
+      { bucketId: 'gemini-5h', remainingFraction: 0.6, resetTime: '2026-12-17T15:00:00Z' },
+      { bucketId: 'gemini-weekly', remainingFraction: 0.4, resetTime: '2026-12-22T00:00:00Z' }
+    ]
+  }, null, null, fixedNow)
+  assert.equal(flatBuckets.groups.length, 1)
+  assert.equal(flatBuckets.summary.short.remaining, 0.6)
+  assert.equal(flatBuckets.summary.long.remaining, 0.4)
+
+  const nestedDual = normalizeQuotaSummary(null, {
+    userStatus: {
+      cascadeModelConfigData: {
+        clientModelConfigs: [{
+          label: 'Gemini 4 Neon',
+          quotaInfo: {
+            fiveHour: { remainingFraction: 0.9, resetTime: '2026-12-17T16:00:00Z' },
+            weekly: { remainingFraction: 0.45, resetTime: '2026-12-23T00:00:00Z' }
+          }
+        }]
+      }
+    }
+  }, null, fixedNow)
+  assert.equal(nestedDual.summary.short.remaining, 0.9)
+  assert.equal(nestedDual.summary.long.remaining, 0.45)
+})
+
+test('quotaUsage caches per port, bypasses cache on force, and falls back to GetCommandModelConfigs', async () => {
+  const cache = new Map()
+  let nowMs = 1_750_000_000_000
+  const calls = []
+  let failSummary = false
+  let failStatus = false
+  const fakeCall = async method => {
+    calls.push(method)
+    if (method === 'RetrieveUserQuotaSummary') {
+      if (failSummary) throw new Error('unimplemented')
+      return { groups: [{ displayName: 'Gemini Models', buckets: [{ window: '5h', remainingFraction: 0.88, resetTime: '2026-12-17T16:00:00Z' }] }] }
+    }
+    if (method === 'GetUserStatus') {
+      if (failStatus) throw new Error('unimplemented')
+      return { userStatus: { userTier: { name: 'Google AI Pro' } } }
+    }
+    if (method === 'GetCommandModelConfigs') {
+      return { clientModelConfigs: [{ label: 'Gemini 4 Neon', quotaInfo: { remainingFraction: 0.65, resetTime: '2026-12-17T16:00:00Z' } }] }
+    }
+    throw new Error('unknown')
+  }
+
+  const first = await quotaUsage('5387', { hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  assert.equal(first.summary.short.remaining, 0.88)
+  assert.equal(first.plan.name, 'Google AI Pro')
+  assert.deepEqual(calls, ['RetrieveUserQuotaSummary', 'GetUserStatus'])
+
+  // Within TTL: served from cache without calling Hub
+  nowMs += 10_000
+  const cached = await quotaUsage('5387', { hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  assert.equal(cached.summary.short.remaining, 0.88)
+  assert.equal(calls.length, 2)
+
+  // force=true bypasses cache and falls back to GetCommandModelConfigs if primary RPCs fail
+  failSummary = true
+  failStatus = true
+  const fallback = await quotaUsage('5387', { force: true, hubClientFn: () => fakeCall, cache, now: () => nowMs })
+  assert.equal(fallback.summary.short.remaining, 0.65)
+  assert.deepEqual(calls.slice(2), ['RetrieveUserQuotaSummary', 'GetUserStatus', 'GetCommandModelConfigs'])
+})
+
+test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, isolates clicks, refreshes, and survives clear()', () => {
+  class QStub {
+    constructor(tag = '', attrs = {}) {
+      this.tag = tag
+      this.id = ''
+      this.className = ''
+      this.textContent = ''
+      this.title = ''
+      this.hidden = false
+      this.isConnected = false
+      this.children = []
+      this.parentElement = null
+      this.attrs = new Map(Object.entries(attrs))
+      this.style = {
+        _props: new Map(),
+        setProperty(k, v) { this._props.set(k, v) }
+      }
+      this._width = 230
+      this._open = false
+      const classes = new Set()
+      this.classList = {
+        add(c) { classes.add(c) },
+        remove(c) { classes.delete(c) },
+        toggle(c, force) {
+          if (force === undefined) { if (classes.has(c)) classes.delete(c); else classes.add(c) }
+          else if (force) classes.add(c)
+          else classes.delete(c)
+        },
+        contains(c) { return classes.has(c) }
+      }
+    }
+    append(...nodes) {
+      for (const n of nodes) {
+        if (typeof n === 'object' && n) {
+          n.parentElement = this
+          n.isConnected = true
+        }
+        this.children.push(n)
+      }
+    }
+    replaceChildren(...nodes) { this.children = []; this.append(...nodes) }
+    setAttribute(k, v) { this.attrs.set(k, String(v)) }
+    getAttribute(k) { return this.attrs.get(k) ?? null }
+    removeAttribute(k) { this.attrs.delete(k) }
+    matches(sel) { return sel === ':popover-open' ? this._open : false }
+    showPopover() { this._open = true }
+    hidePopover() { this._open = false }
+    getBoundingClientRect() { return { left: 16, right: this._width, top: 120, bottom: 152, width: this._width, height: 32 } }
+    getClientRects() { return [{}] }
+    remove() {
+      this.isConnected = false
+      if (this.parentElement) {
+        this.parentElement.children = this.parentElement.children.filter(c => c !== this)
+        this.parentElement = null
+      }
+    }
+    before() {}
+    contains(n) { return this.children.includes(n) }
+    querySelector(sel) {
+      if (sel === 'a') return this.children.find(c => c.tag === 'a') || null
+      return this._map?.get(sel) || null
+    }
+    querySelectorAll() { return [] }
+  }
+
+  const mkSvg = () => {
+    const svg = new QStub('svg')
+    svg._map = new Map([
+      ['.q-top-fill', new QStub('path')],
+      ['.q-top-track', new QStub('path')],
+      ['.q-bot-fill', new QStub('path')],
+      ['.q-bot-track', new QStub('path')]
+    ])
+    return svg
+  }
+  const qBtn = new QStub('button')
+  const qPop = new QStub('section')
+  const qRefresh = new QStub('button')
+  const qClose = new QStub('button')
+  const qPct = new QStub('span')
+  const qNum = new QStub('span')
+  const qTitle = new QStub('strong')
+  const qPlan = new QStub('span')
+  const qHero = new QStub('div')
+  const qHeroRows = new QStub('div')
+  const qGroups = new QStub('div')
+  const qExtras = new QStub('div')
+  const qSync = new QStub('span')
+  const qHint = new QStub('span')
+  const miniSvg = mkSvg()
+  const heroSvg = mkSvg()
+  const quotaRoot = new QStub('shadow')
+  quotaRoot._map = new Map([
+    ['#q-btn', qBtn], ['#q-pop', qPop], ['#q-refresh', qRefresh], ['#q-close', qClose],
+    ['#q-pct', qPct], ['#q-num', qNum], ['#q-title', qTitle], ['#q-plan', qPlan], ['#q-hero', qHero],
+    ['.q-hero-rows', qHeroRows], ['#q-groups', qGroups], ['#q-extras', qExtras],
+    ['#q-sync', qSync], ['#q-hint', qHint], ['.q-mini', miniSvg], ['.q-hero-svg', heroSvg]
+  ])
+  const capRoot = new QStub('shadow')
+  capRoot._map = new Map([['button', new QStub('button')], ['section', new QStub('section')]])
+  const liveRoot = new QStub('shadow')
+  liveRoot._map = new Map([
+    ['#live', new QStub('button')], ['#calls', new QStub('section')], ['#list', new QStub('div')],
+    ['#close', new QStub('button')], ['#prev', new QStub('button')], ['#next', new QStub('button')]
+  ])
+
+  const otherRow = new QStub('div', { 'data-testid': 'plugin-sidebar-sortable-item' })
+  otherRow.isConnected = true
+  const otherLink = new QStub('a', { href: '/plugins/other', 'aria-label': 'Other' })
+  otherLink.textContent = 'Other'
+  otherRow.append(otherLink)
+
+  const zhiyunRow = new QStub('div', { 'data-testid': 'plugin-sidebar-sortable-item' })
+  zhiyunRow.isConnected = true
+  const zhiyunLink = new QStub('a', { href: '/plugins/agy-tools', 'aria-label': '知韫' })
+  zhiyunLink.textContent = '知韫'
+  zhiyunRow.append(zhiyunLink)
+
+  const head = new QStub('head')
+  let hostStyleEl = null
+  let shadowIdx = 0
+  const saved = {
+    window: globalThis.window, document: globalThis.document, location: globalThis.location,
+    innerWidth: globalThis.innerWidth, innerHeight: globalThis.innerHeight, now: Date.now
+  }
+  const win = { addEventListener() {} }
+  const doc = {
+    head,
+    getElementById(id) { return id === 'zhiyun-quota-host-style' ? hostStyleEl : null },
+    createElement(tag) {
+      const el = new QStub(tag)
+      if (tag === 'style') {
+        const origAppend = head.append.bind(head)
+        head.append = (...nodes) => {
+          for (const n of nodes) if (n.id === 'zhiyun-quota-host-style') hostStyleEl = n
+          return origAppend(...nodes)
+        }
+      }
+      el.attachShadow = () => (shadowIdx === 0 ? (shadowIdx++, capRoot) : shadowIdx === 1 ? (shadowIdx++, liveRoot) : (shadowIdx++, quotaRoot))
+      return el
+    },
+    createTextNode(text) { return { nodeType: 3, textContent: String(text) } },
+    querySelectorAll(sel) {
+      if (sel === '[data-testid="plugin-sidebar-sortable-item"]') return [otherRow, zhiyunRow]
+      return []
+    },
+    querySelector() { return null },
+    addEventListener() {}
+  }
+
+  const fixedNow = Date.parse('2026-12-17T12:00:00Z')
+  Date.now = () => fixedNow
+  Object.assign(globalThis, { window: win, document: doc, location: { pathname: '/', search: '' }, innerWidth: 1280, innerHeight: 800 })
+
+  const sampleQuota = {
+    asOf: fixedNow,
+    plan: { name: 'Google AI Pro', tierId: 'g1-pro-tier', isWorkspace: false },
+    groups: [
+      {
+        name: 'Gemini Models',
+        models: ['Gemini 4 Neon', 'Gemini 4 Carbon'],
+        buckets: [
+          { id: 'gemini-5h', label: '5-hour limit', window: '5h', remaining: 0.85, resetAt: fixedNow + 2 * 3600_000 + 15 * 60_000 },
+          { id: 'gemini-weekly', label: 'Weekly limit', window: 'weekly', remaining: 0.30, resetAt: fixedNow + 3 * 86400_000 }
+        ]
+      }
+    ],
+    credits: { available: 500, monthly: 5000, flowAvailable: null, flowMonthly: null, overageEnabled: true },
+    bankedResets: 1,
+    summary: {
+      short: { remaining: 0.85, resetAt: fixedNow + 2 * 3600_000 + 15 * 60_000, group: 'Gemini Models', label: '5-hour limit', window: '5h' },
+      long: { remaining: 0.30, resetAt: fixedNow + 3 * 86400_000, group: 'Gemini Models', label: 'Weekly limit', window: 'weekly' },
+      binding: 0.30,
+      exhausted: false
+    }
+  }
+
+  try {
+    assert.equal(installMeter(), true)
+    assert.deepEqual(win.zhiyunMeter.state(), ['', 0, 0])
+
+    // Mounts ONLY on Zhiyun sidebar row, never Other plugin row
+    win.zhiyunMeter.updateQuota(sampleQuota, 'zh')
+    assert.equal(otherRow.children.length, 1)
+    assert.equal(zhiyunRow.children.length, 2)
+    assert.equal(zhiyunRow.children[1].id, 'zhiyun-quota')
+    assert.equal(zhiyunRow.getAttribute('data-zhiyun-quota-row'), 'full')
+    assert.ok(hostStyleEl)
+
+    // Dual-arc geometry + two-tone theme color & warning state at 30% binding weekly quota
+    assert.equal(miniSvg._map.get('.q-top-fill').getAttribute('stroke-dasharray'), '85.0 100')
+    assert.equal(miniSvg._map.get('.q-top-fill').style.stroke, 'var(--ring-top)')
+    assert.equal(miniSvg._map.get('.q-bot-fill').getAttribute('stroke-dasharray'), '30.0 100')
+    assert.equal(miniSvg._map.get('.q-bot-fill').style.stroke, 'var(--gold)')
+    assert.equal(qNum.textContent, '30')
+    assert.equal(qBtn.classList.contains('is-warn'), true)
+    assert.equal(qBtn.classList.contains('is-hot'), false)
+    assert.equal(qTitle.textContent, '模型余量')
+    assert.equal(qPlan.textContent, 'Google AI Pro')
+    assert.equal(qHero.hidden, false)
+    assert.equal(qGroups.children.length, 1)
+    assert.equal(qExtras.hidden, false)
+    assert.equal(qExtras.children.length, 2) // AI credits + banked resets
+
+    // Click isolation prevents navigating the Zhiyun <a> or dragging the sortable row
+    let prevented = false, stopped = false
+    qBtn.onclick({ preventDefault() { prevented = true }, stopPropagation() { stopped = true } })
+    assert.equal(prevented, true)
+    assert.equal(stopped, true)
+    assert.equal(qPop._open, true)
+    assert.equal(qClose.hidden, false)
+    let pointerStopped = false
+    qBtn.onpointerdown({ stopPropagation() { pointerStopped = true } })
+    assert.equal(pointerStopped, true)
+
+    // Manual refresh increments state()[2] and spins until refreshed update lands
+    qRefresh.onclick({ stopPropagation() {} })
+    assert.equal(qRefresh.classList.contains('is-spinning'), true)
+    assert.deepEqual(win.zhiyunMeter.state(), ['', 0, 1])
+
+    // Exhausted 0% marks track .is-empty, flips button to is-hot, switches to English, and clears spin
+    const exhaustedQuota = {
+      ...sampleQuota,
+      summary: { ...sampleQuota.summary, short: { ...sampleQuota.summary.short, remaining: 0 }, binding: 0, exhausted: true }
+    }
+    win.zhiyunMeter.updateQuota(exhaustedQuota, 'en', { refreshed: true })
+    assert.equal(qRefresh.classList.contains('is-spinning'), false)
+    assert.equal(miniSvg._map.get('.q-top-fill').getAttribute('stroke-dasharray'), '0 100')
+    assert.equal(miniSvg._map.get('.q-top-track').classList.contains('is-empty'), true)
+    assert.equal(qBtn.classList.contains('is-hot'), true)
+    assert.equal(qTitle.textContent, 'Model quota')
+    assert.equal(qNum.textContent, '0')
+
+    // Narrow sidebar switches cleanly into compact icon-only mode
+    zhiyunRow._width = 140
+    win.zhiyunMeter.state()
+    assert.equal(qBtn.classList.contains('is-compact'), true)
+    assert.equal(zhiyunRow.getAttribute('data-zhiyun-quota-row'), 'compact')
+
+    // clear() (leaving a conversation) keeps global sidebar quota mounted
+    win.zhiyunMeter.clear()
+    assert.equal(zhiyunRow.children.length, 2)
+
+    // dispose() removes sidebar quota widget and restores host row attributes
+    win.zhiyunMeter.dispose()
+    assert.equal(zhiyunRow.children.length, 1)
+    assert.equal(zhiyunRow.getAttribute('data-zhiyun-quota-row'), null)
+  } finally {
+    win.zhiyunMeter?.dispose()
+    Date.now = saved.now
+    for (const [k, v] of Object.entries(saved)) {
+      if (k === 'now') continue
+      if (v === undefined) delete globalThis[k]
+      else globalThis[k] = v
+    }
+  }
+})
+
+test('desktopAppearance syncs quota on non-chat pages, honors manual refreshSeq, and SSH bridge serves /quota', async () => {
+  const token = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f60002'
+  let quotaCalls = 0
+  let lastForce = false
+  const makeQuota = rem => ({
+    asOf: 1750000000000,
+    plan: { name: 'Google AI Pro', tierId: 'g1-pro-tier', isWorkspace: false },
+    groups: [{ name: 'Gemini Models', models: [], buckets: [{ id: 'g-5h', label: '5-hour limit', window: '5h', remaining: rem, resetAt: 1750010000000 }] }],
+    credits: null,
+    bankedResets: null,
+    summary: { short: { remaining: rem, resetAt: 1750010000000, group: 'Gemini Models', label: '5-hour limit', window: '5h' }, long: null, binding: rem, exhausted: rem <= 0 }
+  })
+
+  // 1. Remote SSH loopback bridge /quota endpoint enforces auth/origin/method and serves fetchRemoteQuota
+  const srv = startBridge({ port: 0, token }, async () => null, null, async force => {
+    lastForce = force
+    return makeQuota(force ? 0.77 : 0.88)
+  })
+  await new Promise(resolve => srv.once('listening', resolve))
+  const bridgePort = srv.address().port
+  try {
+    assert.equal((await fetch(`http://127.0.0.1:${bridgePort}/quota`)).status, 401)
+    assert.equal((await fetch(`http://127.0.0.1:${bridgePort}/quota`, {
+      headers: { Authorization: 'Bearer ' + token, Origin: 'https://evil.example' }
+    })).status, 403)
+    const remoteQ = await fetchRemoteQuota([{ port: bridgePort, token }], true)
+    assert.equal(lastForce, true)
+    assert.equal(remoteQ.summary.binding, 0.77)
+  } finally {
+    await new Promise(resolve => srv.close(resolve))
+  }
+
+  // 2. desktopAppearance polls quota even when session === '' and reacts to refreshSeq + language changes
+  let seq = 0
+  const quotaUpdates = []
+  const targets = [{ type: 'page', id: 'ee05', url: 'http://127.0.0.1:5387/' }]
+
+  class FakeWebSocket {
+    static OPEN = 1
+    static CLOSED = 3
+    constructor(url) {
+      this.url = url
+      this.readyState = 0
+      this.closed = false
+      queueMicrotask(() => {
+        if (this.closed) return
+        this.readyState = FakeWebSocket.OPEN
+        this.onopen?.()
+      })
+    }
+    send(raw) {
+      const msg = JSON.parse(raw)
+      const respond = payload => {
+        if (this.closed) return
+        this.onmessage?.({ data: JSON.stringify({ id: msg.id, ...payload }) })
+      }
+      if (msg.method === 'Page.getFrameTree') {
+        queueMicrotask(() => respond({ result: { frameTree: { frame: { id: 'f1', url: targets[0].url } } } }))
+      } else if (msg.method === 'Page.createIsolatedWorld') {
+        queueMicrotask(() => respond({ result: { executionContextId: 99 } }))
+      } else if (msg.method === 'Runtime.evaluate') {
+        const expr = msg.params.expression
+        if (expr.includes('window.zhiyunMeter?.state()')) {
+          queueMicrotask(() => respond({ result: { result: { value: ['', 0, seq] } } }))
+        } else if (expr.includes('window.zhiyunMeter?.updateQuota')) {
+          quotaUpdates.push(expr)
+          queueMicrotask(() => respond({ result: { result: { value: true } } }))
+        } else {
+          queueMicrotask(() => respond({ result: { result: { value: true } } }))
+        }
+      }
+    }
+    close() {
+      if (this.closed) return
+      this.closed = true
+      this.readyState = FakeWebSocket.CLOSED
+      queueMicrotask(() => this.onclose?.())
+    }
+  }
+
+  const ctl = desktopAppearance({ lang: 'zh', css: 'body{}', remotes: [] }, {
+    readPort: () => ({ status: 'ok', port: '9222' }),
+    discoverPorts: () => new Set(['5387']),
+    fetchFn: async () => ({ ok: true, json: async () => targets }),
+    quotaUsageFn: async (_port, opts) => {
+      quotaCalls++
+      return makeQuota(opts?.force ? 0.61 : 0.91)
+    },
+    WebSocketCtor: FakeWebSocket,
+    discoverIntervalMs: 500,
+    pollIntervalMs: 25,
+    quotaPollIntervalMs: 60_000,
+    connectTimeoutMs: 200,
+    requestTimeoutMs: 200
+  })
+
+  try {
+    // Initial quota update arrives on Home page (session === '')
+    assert.equal(await waitFor(() => quotaUpdates.length >= 1), true)
+    assert.equal(quotaCalls, 1)
+    assert.ok(quotaUpdates[0].includes('0.91'))
+    assert.ok(quotaUpdates[0].includes('"zh"'))
+
+    // Language switch re-renders cached quota immediately without re-fetching Hub
+    ctl.set({ lang: 'en' })
+    assert.equal(await waitFor(() => quotaUpdates.length >= 2), true)
+    assert.equal(quotaCalls, 1)
+    assert.ok(quotaUpdates[1].includes('"en"'))
+
+    // Incrementing refreshSeq forces immediate Hub fetch with force: true
+    seq = 1
+    assert.equal(await waitFor(() => quotaUpdates.length >= 3), true)
+    assert.equal(quotaCalls, 2)
+    assert.ok(quotaUpdates[2].includes('0.61'))
+    assert.ok(quotaUpdates[2].includes('"refreshed":true'))
+  } finally {
+    ctl.close()
   }
 })

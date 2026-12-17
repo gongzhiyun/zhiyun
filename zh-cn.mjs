@@ -2741,6 +2741,73 @@ export function localizeDesktop(enabled) {
     Allow this time|本次允许
     Allow for this session|本次会话内允许
     Allow for this workspace|此工作区内允许
+    Allow for this conversation|本次对话内允许
+    Allow in this conversation|在本次对话中允许
+    Allow in this project|在此项目中允许
+    Allow in this workspace|在此工作区中允许
+    Allow using this MCP tool?|是否允许使用此 MCP 工具？
+    Allow using this tool?|是否允许使用此工具？
+    Allow running this command?|是否允许运行此命令？
+    Allow running commands?|是否允许运行命令？
+    Allow running this command outside the sandbox?|是否允许在沙盒外运行此命令？
+    Allow reading this file?|是否允许读取此文件？
+    Allow reading files outside the workspace?|是否允许读取工作区外的文件？
+    Allow writing to this file?|是否允许写入此文件？
+    Allow editing this file?|是否允许编辑此文件？
+    Allow modifying this file?|是否允许修改此文件？
+    Allow writing files outside the workspace?|是否允许写入工作区外的文件？
+    Allow editing files outside the workspace?|是否允许编辑工作区外的文件？
+    Allow deleting this file?|是否允许删除此文件？
+    Allow network access?|是否允许访问网络？
+    Allow internet access?|是否允许访问互联网？
+    Allow browser access?|是否允许访问浏览器？
+    Allow accessing this site?|是否允许访问此网站？
+    Allow accessing this URL?|是否允许访问此链接？
+    Allow visiting this site?|是否允许访问此网站？
+    Allow executing JavaScript on this page?|是否允许在此页面执行 JavaScript？
+    Allow running browser scripts?|是否允许运行浏览器脚本？
+    Allow this action?|是否允许此操作？
+    Allow this request?|是否允许此请求？
+    Yes, allow this time|是，本次允许
+    Yes, allow once|是，仅允许本次
+    Yes, allow for this conversation|是，本次对话内允许
+    Yes, allow in this conversation|是，在本次对话中允许
+    Yes, allow for this session|是，本次会话内允许
+    Yes, allow in this project|是，在此项目中允许
+    Yes, allow in this workspace|是，在此工作区中允许
+    Yes, allow for this MCP server|是，允许此 MCP 服务器
+    Yes, allow in sandbox|是，在沙盒中允许
+    Yes, run in sandbox|是，在沙盒中运行
+    Yes, allow outside sandbox|是，允许在沙盒外运行
+    Yes, and always allow in this conversation|是，且在本次对话中始终允许
+    Yes, and always allow for this conversation|是，且在本次对话中始终允许
+    Yes, and always allow in this project|是，且在此项目中始终允许
+    Yes, and always allow in this workspace|是，且在此工作区中始终允许
+    Yes, and always allow in this folder|是，且在此文件夹中始终允许
+    Yes, and always allow for this session|是，且在本次会话中始终允许
+    Yes, and always allow this MCP tool|是，且始终允许此 MCP 工具
+    Yes, and always allow this MCP server|是，且始终允许此 MCP 服务器
+    Yes, and always allow this tool|是，且始终允许此工具
+    Yes, and always allow this command|是，且始终允许此命令
+    Yes, and always allow this site|是，且始终允许此网站
+    Yes, and always allow this domain|是，且始终允许此域名
+    Yes, and always allow|是，且始终允许
+    Yes, always allow|是，始终允许
+    Yes, always allow in this conversation|是，在本次对话中始终允许
+    Yes, always allow in this project|是，在此项目中始终允许
+    Yes, always allow in this workspace|是，在此工作区中始终允许
+    No, deny|否，拒绝
+    No, deny this time|否，本次拒绝
+    No, and always deny|否，且始终拒绝
+    No, skip|否，跳过
+    No, cancel|否，取消
+    Deny this time|本次拒绝
+    Always deny in this conversation|在本次对话中始终拒绝
+    tell the agent what to do instead|告诉智能体改做什么
+    No, tell the agent what to do instead|否，告诉智能体改做什么
+    No (tell the agent what to do instead)|否（告诉智能体改做什么）
+    tell the agent what to do differently|告诉智能体换种做法
+    No (tell the agent what to do differently)|否（告诉智能体换种做法）
     Waiting for command|等待命令执行
     Waiting for tool|等待工具执行
     Waiting for response|等待回复
@@ -3453,6 +3520,22 @@ export function localizeDesktop(enabled) {
     [/^Go to turn (\d+)$/i, '跳到第 $1 轮'],
     [/^Search results for (.+)$/i, '「$1」的搜索结果'],
     [/^No results (?:found )?for (.+)$/i, '未找到与「$1」匹配的结果'],
+    [/^Yes, (?:and )?always allow (.+?) (?:in|for) this (conversation|project|workspace|folder|session)$/i, (_, target, scope) => {
+      const scopeZh = { conversation: '本次对话', project: '此项目', workspace: '此工作区', folder: '此文件夹', session: '本次会话' }[scope.toLowerCase()]
+      const tZh = phrases.get(stripTail(target.trim().toLowerCase())) || target.trim()
+      return '是，且在' + scopeZh + '中始终允许 ' + tZh
+    }],
+    [/^Yes, (?:and )?always allow (.+)$/i, (_, target) => {
+      const tZh = phrases.get(stripTail(target.trim().toLowerCase())) || target.trim()
+      return '是，且始终允许 ' + tZh
+    }],
+    [/^Yes, allow (.+?) (this time|once)$/i, (_, target, mode) => {
+      const tZh = phrases.get(stripTail(target.trim().toLowerCase())) || target.trim()
+      return (mode.toLowerCase() === 'once' ? '是，仅本次允许 ' : '是，本次允许 ') + tZh
+    }],
+    [/^Allow (?:using|calling) (.+)\?$/i, (_, target) => '是否允许使用 ' + target.trim() + '？'],
+    [/^Allow (?:running|executing) (.+)\?$/i, (_, target) => '是否允许运行 ' + target.trim() + '？'],
+    [/^Allow (?:accessing|visiting|opening|connecting to) (.+)\?$/i, (_, target) => '是否允许访问 ' + target.trim() + '？'],
     [/^(Reading|Editing|Writing|Creating|Deleting|Viewing|Analyzing|Checking|Listing|Searching|Running|Executing|Calling|Fetching|Loading|Installing|Uninstalling|Updating|Downloading|Uploading|Connecting to|Reconnecting to|Waiting for|Opening|Saving|Validating|Refreshing|Syncing|Cloning|Compiling|Building|Testing) (.{1,100})$/i,
       (full, verb, target) => {
         const t = target.trim()
@@ -3517,6 +3600,11 @@ export function localizeDesktop(enabled) {
     }
 
     if (depth < 2) {
+      const soloParen = label.match(/^\(([^()]+)\)$/)
+      if (soloParen) {
+        const innerZh = translateCore(soloParen[1].trim(), '', depth + 1)
+        if (innerZh) return '（' + innerZh + '）'
+      }
       const parenMatch = label.match(/^(.+?)\s*\(([^()]+)\)$/)
       if (parenMatch) {
         const base = parenMatch[1].trim()
