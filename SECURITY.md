@@ -9,7 +9,7 @@
 ### 本机隐私与安全边界
 知韫（Zhiyun）严格以**纯本机、只读为主**的方式运行：
 
-1. **零外网传输**：插件不向任何外部服务器发送遥测、日志、Token 数据或壁纸。所有 HTTP 与 WebSocket 通信均严格限制在 `127.0.0.1`（Antigravity 本机 Hub 与本机 CDP 调试端口）。
+1. **零遥测与最小网络访问**：插件绝不上传任何用户数据、日志、Token、会话内容或壁纸。所有业务 HTTP 与 WebSocket 通信均严格限制在 `127.0.0.1`（Antigravity 本机 Hub 与本机 CDP 调试端口）。仅在启用版本更新检查（或用户手动点击「检查更新」）时，才向插件自身 GitHub 仓库（`gongzhiyun/zhiyun`）发起只读 `git fetch` 或 `plugin.json` 版本查询，不附带任何用户信息；自动更新默认关闭，且在本地存在未提交改动时自动跳过，更新后自动执行 `node --check` 校验并在失败时自动回滚。
 2. **数据最小化**：
    - 只读访问 `~/.gemini/antigravity/conversation_summaries.db` 与 `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript*.jsonl`。
    - 向 MCP 工具响应、诊断洞察、子智能体汇总、`--diagnose` 输出与面板仅返回汇总数值与脱敏短文件名，**不传递用户提问正文、助手回复内容、命令参数或完整本机路径**。
@@ -29,7 +29,7 @@
 ### Security & Privacy Model
 Zhiyun is designed as a **strictly local-first** plugin:
 
-1. **Zero external egress**: No analytics, no cloud uploads, no API keys. All network traffic stays strictly on `127.0.0.1` (Antigravity's local Hub and localhost-only CDP port).
+1. **Zero telemetry & minimal network footprint**: No analytics, no cloud uploads, no API keys. All operational HTTP and WebSocket traffic stays strictly on `127.0.0.1` (Antigravity's local Hub and localhost-only CDP port). When update checks are enabled (or manually triggered), Zhiyun performs only a read-only `git fetch` or `plugin.json` version lookup against its own GitHub repository (`gongzhiyun/zhiyun`) with zero user data; silent auto-update is opt-in, skips dirty working trees, verifies syntax with `node --check`, and rolls back automatically on verification failure.
 2. **Minimal data exposure**:
    - Reads `~/.gemini/antigravity/conversation_summaries.db` and `~/.gemini/antigravity/brain/*/.system_generated/logs/transcript*.jsonl` read-only.
    - Only numeric metrics and scrubbed file basenames cross the MCP UI boundary, diagnostics insights, subagent rollups, and `--diagnose` output—never message contents, prompts, command arguments, or absolute host paths.

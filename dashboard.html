@@ -535,6 +535,19 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 .relaunch-bar[hidden] { display:none }
 .relaunch-dot { flex:none; width:6px; height:6px; border-radius:50%; background:var(--warn) }
 .relaunch-msg { flex:1; min-width:0; line-height:1.4; color:var(--ink) }
+.update-bar {
+  background:color-mix(in srgb,var(--accent) 8%,var(--card));
+  border-color:color-mix(in srgb,var(--accent) 30%,var(--line));
+}
+.update-bar .relaunch-dot { background:var(--accent) }
+.update-bar.is-warn {
+  background:color-mix(in srgb,var(--warn) 9%,var(--card));
+  border-color:color-mix(in srgb,var(--warn) 32%,var(--line));
+}
+.update-bar.is-warn .relaunch-dot { background:var(--warn) }
+.update-sub { color:var(--sub); margin-left:6px }
+.sync-pill.is-update::before { background:var(--accent) }
+.sync-pill.is-update { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 34%,var(--line)) }
 .relaunch-btn {
   flex:none; height:27px; padding:0 11px; border-radius:8px; font-size:12px; font-weight:540;
   color:var(--cta-ink); background:var(--cta-bg); border:1px solid var(--cta-border);
@@ -1750,6 +1763,13 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
             <button data-lang="zh">简体中文</button><button data-lang="en">English</button>
           </div>
         </div>
+        <div class="studio-row" id="update-row">
+          <span class="lang-label"><span data-t="pluginUpdate"></span><span id="update-pill" class="sync-pill"></span></span>
+          <div class="bg-controls">
+            <button type="button" class="upload-btn" id="auto-update-toggle" aria-pressed="false" data-t="autoUpdateToggle"></button>
+            <button type="button" class="upload-btn" id="check-update-btn" data-t="checkUpdate"></button>
+          </div>
+        </div>
       </div>
       <p id="scope"></p>
       <div class="host">
@@ -1762,6 +1782,14 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   </dialog>
 </header>
 <main>
+  <div id="update-bar" class="relaunch-bar update-bar" hidden role="status">
+    <span class="relaunch-dot" aria-hidden="true"></span>
+    <span id="update-msg" class="relaunch-msg"></span>
+    <button type="button" id="update-action-btn" class="relaunch-btn" hidden></button>
+    <button type="button" id="update-dismiss" class="relaunch-close" data-label="close">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+  </div>
   <div id="relaunch-bar" class="relaunch-bar" hidden role="status">
     <span class="relaunch-dot" aria-hidden="true"></span>
     <span id="relaunch-msg" class="relaunch-msg" data-t="relaunchHint"></span>
@@ -1933,6 +1961,24 @@ const words = {
   relaunchHint:['主窗口未开启调试端口，汉化、壁纸与顶栏监控暂未激活。','Main window started without debug port; Chinese UI, wallpaper & live HUD are inactive.'],
   relaunchBtn:['重启并启用','Restart & Enable'],
   relaunching:['正在重启…','Restarting…'],
+  pluginUpdate:['插件更新','Plugin updates'],
+  autoUpdateToggle:['静默自动更新','Auto-update'],
+  checkUpdate:['检查更新','Check updates'],
+  checkingUpdate:['检查中…','Checking…'],
+  updateNow:['更新并热重启','Update & restart'],
+  updatingNow:['更新中…','Updating…'],
+  relaunchAppBtn:['重启 Antigravity','Relaunch Antigravity'],
+  upToDate:['已是最新','Up to date'],
+  hasUpdate:['有新版本','Update available'],
+  updatedShort:['已更新','Updated'],
+  updateCheckErr:['检查失败','Check failed'],
+  updateDirty:['检测到本地未提交改动，已跳过自动更新以保护本地修改。','Uncommitted local edits detected; auto-update skipped.'],
+  updateDiverged:['本地存在未推送提交，无法快进更新。','Local commits ahead of remote; cannot fast-forward.'],
+  updateDetached:['当前处于游离分支，请切回 main 分支后更新。','Detached HEAD; switch to main to update.'],
+  updateNonGit:['当前非 Git 克隆目录，请使用 git clone 安装以支持一键更新。','Not a git clone; install via git clone for one-click updates.'],
+  updateVerifyFailed:['更新后校验失败，已自动回滚至原版本。','Post-update verification failed; rolled back automatically.'],
+  updateNetworkErr:['暂时无法连接 GitHub 检查更新，请稍后重试。','Unable to reach GitHub right now. Try again later.'],
+  updateFailed:['更新未能完成，请稍后重试或手动执行 git pull。','Update failed. Try again or run git pull manually.'],
   diagUnreachable:['CDP 端口暂不可达，等待 Antigravity 就绪后自动重连。','CDP port unreachable; will reconnect automatically.'],
   diagNoWindow:['未发现可挂载的主窗口，等待窗口就绪后自动重连。','No Antigravity window found yet; retrying automatically.'],
   panelTheme:['知韫配色','Panel theme'], followHost:['跟随主窗口主题','Match app theme'], garden:['雨过天青','Morning mist'],
@@ -2188,6 +2234,130 @@ let query = { days:1, model:'', session:'', page:0, scope:'', sort:'latest', vie
 let connected = false
 let relaunchDismissed = false
 let relaunching = false
+let updateOp = ''
+let dismissedUpdateKey = ''
+let latestSettings = null
+function renderUpdateUi(settings) {
+  const u = settings.update
+  const bar = $('update-bar')
+  const msgEl = $('update-msg')
+  const actionBtn = $('update-action-btn')
+  const pill = $('update-pill')
+  const toggleBtn = $('auto-update-toggle')
+  const checkBtn = $('check-update-btn')
+  if (!u) { bar.hidden = true; return }
+
+  const ver = 'v' + (u.currentVersion || '0.0.0')
+  const info = u.info
+  const res = u.lastResult
+  const available = !!info?.available
+  const canApply = !!(available && info?.canAutoUpdate)
+  const status = updateOp || u.status
+  const busy = !!updateOp
+
+  toggleBtn.setAttribute('aria-pressed', String(!!u.autoUpdate))
+  toggleBtn.disabled = busy
+
+  let pillText = ver
+  let pillWarn = false
+  let pillAccent = false
+  if (status === 'checking') pillText = t('checkingUpdate')
+  else if (status === 'updating') pillText = t('updatingNow')
+  else if (available) { pillText = ver + ' · ' + t('hasUpdate'); pillAccent = true }
+  else if (res?.updated) { pillText = 'v' + (res.toVersion || u.currentVersion) + ' · ' + t('updatedShort'); pillAccent = true }
+  else if (status === 'up_to_date') pillText = ver + ' · ' + t('upToDate')
+  else if (status === 'error') { pillText = ver + ' · ' + t('updateCheckErr'); pillWarn = true }
+  pill.textContent = pillText
+  pill.classList.toggle('is-local', pillWarn)
+  pill.classList.toggle('is-update', pillAccent)
+  const tipLines = [ver + (u.currentCommit ? ' (' + u.currentCommit + ')' : '')]
+  if (info?.commits?.length) tipLines.push(...info.commits.slice(0, 5).map(c => '· ' + c))
+  pill.title = tipLines.join('\n')
+
+  checkBtn.disabled = busy || status === 'checking'
+  checkBtn.textContent = status === 'checking' ? t('checkingUpdate')
+    : status === 'updating' ? t('updatingNow')
+    : canApply ? t('updateNow') : t('checkUpdate')
+
+  // Top banner: only visible when updating, update available, or freshly hot-updated
+  let bannerKey = ''
+  let bannerWarn = false
+  let textMain = ''
+  let textSub = ''
+  let btnMode = ''
+  let btnLabel = ''
+  if (status === 'updating') {
+    bannerKey = 'updating'
+    textMain = t('updatingNow')
+    textSub = language === 'zh' ? '正在拉取最新代码并执行语法校验…' : 'Fetching latest code and verifying syntax…'
+  } else if (available) {
+    bannerKey = 'avail:' + (info.latestCommit || info.latestVersion || '')
+    const targetVer = info.latestVersion && info.latestVersion !== info.currentVersion
+      ? 'v' + info.latestVersion
+      : (info.latestCommit ? info.latestCommit : 'v' + info.currentVersion)
+    const behindTxt = info.behind > 0
+      ? (language === 'zh' ? `（落后 ${info.behind} 个提交）` : ` (${info.behind} commit${info.behind === 1 ? '' : 's'} behind)`)
+      : ''
+    textMain = (language === 'zh' ? `发现新版本 ${targetVer}${behindTxt}` : `Update available: ${targetVer}${behindTxt}`)
+    if (canApply) {
+      textSub = info.commits?.[0] ? '· ' + info.commits[0] : ''
+      btnMode = 'update'
+      btnLabel = u.supervised ? t('updateNow') : (language === 'zh' ? '立即更新' : 'Update now')
+    } else {
+      bannerWarn = true
+      textSub = '· ' + t(
+        info.reason === 'dirty' ? 'updateDirty'
+          : info.reason === 'diverged' ? 'updateDiverged'
+          : info.reason === 'detached' ? 'updateDetached'
+          : info.reason === 'non_git' ? 'updateNonGit' : 'updateFailed'
+      )
+    }
+  } else if (res?.updated) {
+    bannerKey = 'done:' + (res.toCommit || res.toVersion || res.updatedAt || '')
+    const toTag = 'v' + (res.toVersion || u.currentVersion) + (res.toCommit ? `（${res.toCommit}）` : '')
+    if (res.restarted) {
+      textMain = language === 'zh'
+        ? (res.automatic ? `已静默热更新至 ${toTag}` : `已热更新至 ${toTag}`)
+        : (res.automatic ? `Auto-updated to ${toTag}` : `Updated to ${toTag}`)
+      if (res.needsAppRestart) {
+        textSub = language === 'zh' ? '· 后台已生效，重开面板或重启应用可刷新清单与图标' : '· Backend live; reopen panel or relaunch app to refresh manifest'
+        if (settings.canRelaunch) { btnMode = 'relaunch'; btnLabel = t('relaunchAppBtn') }
+      } else if (res.needsPanelReload) {
+        textSub = language === 'zh' ? '· 后台与主窗口已生效，关闭重开「知韫」面板即可加载新版界面' : '· Backend & window live; reopen Zhiyun to load new dashboard UI'
+        if (settings.canRelaunch) { btnMode = 'relaunch'; btnLabel = t('relaunchAppBtn') }
+      } else {
+        textSub = language === 'zh' ? '· 插件后台与主窗口已立即生效' : '· Backend and desktop window are live'
+      }
+    } else {
+      bannerWarn = true
+      textMain = language === 'zh' ? `已拉取更新 ${toTag}` : `Downloaded update ${toTag}`
+      textSub = language === 'zh'
+        ? '· 请在 MCP 设置中刷新 agy-tools_zhiyun（或重启应用）使新版生效，后续更新将支持一键热重启'
+        : '· Refresh agy-tools_zhiyun in MCP settings (or relaunch) once; future updates hot-restart automatically'
+      if (settings.canRelaunch) { btnMode = 'relaunch'; btnLabel = t('relaunchAppBtn') }
+    }
+  }
+
+  if (!bannerKey || (bannerKey !== 'updating' && dismissedUpdateKey === bannerKey)) {
+    bar.hidden = true
+    return
+  }
+  bar.dataset.updateKey = bannerKey
+  bar.classList.toggle('is-warn', bannerWarn)
+  msgEl.replaceChildren(document.createTextNode(textMain))
+  if (textSub) {
+    const sub = document.createElement('span')
+    sub.className = 'update-sub'
+    sub.textContent = textSub
+    msgEl.append(sub)
+  }
+  msgEl.title = info?.commits?.length ? info.commits.map(c => '· ' + c).join('\n') : ''
+  actionBtn.hidden = !btnMode
+  actionBtn.dataset.mode = btnMode
+  actionBtn.disabled = busy || (btnMode === 'relaunch' && relaunching)
+  actionBtn.textContent = btnMode === 'relaunch' && relaunching ? t('relaunching') : btnLabel
+  bar.hidden = false
+}
 function desktopHint(settings) {
   const d = settings.desktopStatus
   if (!d) return ''
@@ -2234,6 +2404,8 @@ function applySettings(settings) {
   $('relaunch-studio').disabled = relaunching
   $('relaunch-btn').textContent = t(relaunching ? 'relaunching' : 'relaunchBtn')
   $('relaunch-studio').textContent = t(relaunching ? 'relaunching' : 'relaunchBtn')
+  latestSettings = settings
+  renderUpdateUi(settings)
   if ($('settings').open) previewTheme()
   $('restore').hidden = !settings.canRestore
   $('live').textContent = connected ? t('live') : t('loading')
@@ -4145,6 +4317,86 @@ async function relaunchApp() {
 $('relaunch-btn').onclick = relaunchApp
 $('relaunch-studio').onclick = relaunchApp
 $('relaunch-dismiss').onclick = () => { relaunchDismissed = true; $('relaunch-bar').hidden = true }
+async function checkPluginUpdate() {
+  if (!ready || updateOp) return
+  updateOp = 'checking'
+  if (latestSettings) renderUpdateUi(latestSettings)
+  try {
+    const res = await invoke('set_appearance', { action: 'check_update' })
+    dismissedUpdateKey = ''
+    if (res?.structuredContent) applySettings(res.structuredContent)
+    const u = res?.structuredContent?.update
+    if (settingsDialog.open && u) {
+      if (u.status === 'error') feedback('updateNetworkErr', true)
+      else if (u.info?.available) {
+        if (!u.info.canAutoUpdate) {
+          feedback(u.info.reason === 'dirty' ? 'updateDirty' : u.info.reason === 'diverged' ? 'updateDiverged' : u.info.reason === 'non_git' ? 'updateNonGit' : 'updateDetached', true)
+        } else {
+          $('feedback').hidden = true
+        }
+      } else {
+        feedback('upToDate')
+      }
+    }
+  } catch {
+    if (settingsDialog.open) feedback('updateNetworkErr', true)
+  } finally {
+    updateOp = ''
+    if (latestSettings) renderUpdateUi(latestSettings)
+  }
+}
+async function runPluginUpdate() {
+  if (!ready || updateOp) return
+  updateOp = 'updating'
+  dismissedUpdateKey = ''
+  if (latestSettings) renderUpdateUi(latestSettings)
+  try {
+    const res = await invoke('set_appearance', { action: 'update' })
+    const sc = res?.structuredContent
+    if (sc) applySettings(sc)
+    const ur = sc?.updateResult
+    if (ur && !ur.ok) {
+      if (settingsDialog.open) {
+        const key = ur.reason === 'verify_failed' ? 'updateVerifyFailed'
+          : ur.reason === 'dirty' ? 'updateDirty'
+          : ur.reason === 'diverged' ? 'updateDiverged'
+          : ur.reason === 'network_error' ? 'updateNetworkErr' : 'updateFailed'
+        feedback(key, true)
+      }
+    } else if (ur?.updated) {
+      if (settingsDialog.open) $('feedback').hidden = true
+      setTimeout(() => { if (!loading && !saving) refresh() }, 900)
+    }
+  } catch {
+    if (settingsDialog.open) feedback('updateFailed', true)
+  } finally {
+    updateOp = ''
+    if (latestSettings) renderUpdateUi(latestSettings)
+  }
+}
+$('check-update-btn').onclick = () => {
+  if (latestSettings?.update?.info?.available && latestSettings?.update?.info?.canAutoUpdate) void runPluginUpdate()
+  else void checkPluginUpdate()
+}
+$('auto-update-toggle').onclick = async () => {
+  if (!ready || updateOp) return
+  const next = !latestSettings?.update?.autoUpdate
+  try {
+    const res = await invoke('set_appearance', { action: 'update_prefs', autoUpdate: next })
+    if (res?.structuredContent) applySettings(res.structuredContent)
+  } catch {
+    if (settingsDialog.open) feedback('failed', true)
+  }
+}
+$('update-action-btn').onclick = () => {
+  const mode = $('update-action-btn').dataset.mode
+  if (mode === 'update') void runPluginUpdate()
+  else if (mode === 'relaunch') void relaunchApp()
+}
+$('update-dismiss').onclick = () => {
+  dismissedUpdateKey = $('update-bar').dataset.updateKey || ''
+  $('update-bar').hidden = true
+}
 $('refresh').onclick = refresh
 function explore(patch) {
   touched = false

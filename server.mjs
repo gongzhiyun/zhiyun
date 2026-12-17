@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { conversationUsage, diagnoseUsage, fmtTok, pageLiveUsage, quotaUsage, usageAsync } from './usage.mjs'
 import { desktopAppearance, diagnoseDesktop } from './desktop.mjs'
+import { applyUpdate, checkForUpdate, readLocalGitHead } from './updater.mjs'
 
 const gemini = join(homedir(), '.gemini')
 const dataDir = process.env.PLUGIN_DATA || join(gemini, 'antigravity', 'plugin_data', 'agy-tools')
@@ -207,6 +208,11 @@ function normalizePrefs(raw) {
   if (!['preset', 'custom', 'none'].includes(prefs.background)) delete prefs.background
   if (!Number.isInteger(prefs.opacity) || prefs.opacity < 0 || prefs.opacity > 100) delete prefs.opacity
   if (prefs.previous && typeof prefs.previous !== 'object') delete prefs.previous
+  if (prefs.autoCheckUpdate === false) prefs.autoCheckUpdate = false
+  else delete prefs.autoCheckUpdate
+  if (prefs.autoUpdate === true) prefs.autoUpdate = true
+  else delete prefs.autoUpdate
+  if (!Number.isSafeInteger(prefs.lastUpdateCheck) || prefs.lastUpdateCheck <= 0) delete prefs.lastUpdateCheck
   const bridge = normalizeEndpoint(prefs.bridge)
   if (bridge) prefs.bridge = bridge
   else delete prefs.bridge
@@ -383,12 +389,172 @@ ${iconKeys ? iconKeys + '\n' : ''}\t<key>CFBundleIdentifier</key>
   return { status: 'launcher_installed', path: bundle, appPath: target, hasIcon, hasAssetCatalog, signed, registered }
 }
 
+const UPDATE_CHECK_INTERVAL_MS = 6 * 3600_000
+const UPDATE_STARTUP_DELAY_MS = 5000
+const SUPERVISOR_CTL_PREFIX = '{"__zhiyun_ctl":'
+const isSupervised = process.env.ZHIYUN_SUPERVISED === '1'
+let hotUpdated = (() => {
+  try { return process.env.ZHIYUN_HOT_UPDATED ? JSON.parse(process.env.ZHIYUN_HOT_UPDATED) : null } catch { return null }
+})()
+let localCommit = ''
+let updateStatus = hotUpdated ? 'updated' : 'idle'
+let updateInfo = null
+let updateError = ''
+let updateInflight = null
+let updateStartupTimer = null
+let updateIntervalTimer = null
+let pendingRestart = null
+let restartSignaled = false
+let onRestartSignal = null
+
+function emitRestartSignal(meta) {
+  if (!isSupervised || restartSignaled) return false
+  restartSignaled = true
+  if (onRestartSignal) onRestartSignal(meta)
+  else process.stdout.write(JSON.stringify({ __zhiyun_ctl: 'restart', meta }) + '\n')
+  return true
+}
+
+function recordUpdateCheckTime(ts, paths = defaultPaths) {
+  if (!Number.isSafeInteger(ts) || ts <= 0) return
+  try {
+    mkdirSync(paths.dataDir, { recursive: true })
+    const cur = preferences(paths)
+    if (cur.lastUpdateCheck === ts) return
+    writeJson(paths.prefsPath, { ...cur, lastUpdateCheck: ts })
+    if (paths === defaultPaths) lastPrefsStamp = prefsStamp()
+  } catch {}
+}
+
+async function runUpdateCheck({ force = false, allowAutoUpdate = false } = {}) {
+  if (updateInflight) return updateInflight
+  const prefs = preferences()
+  const lastAt = updateInfo?.checkedAt || prefs.lastUpdateCheck || 0
+  if (!force && lastAt && Date.now() - lastAt < UPDATE_CHECK_INTERVAL_MS) {
+    return updateInfo
+  }
+  const task = (async () => {
+    updateStatus = 'checking'
+    updateError = ''
+    const info = await checkForUpdate({ currentVersion: manifest.version })
+    if (info.currentCommit) localCommit = info.currentCommit
+    updateInfo = info
+    if (force) hotUpdated = null
+    if (info.error) {
+      updateStatus = 'error'
+      updateError = info.error
+    } else {
+      updateStatus = info.available ? 'available' : 'up_to_date'
+      recordUpdateCheckTime(info.checkedAt)
+    }
+    return info
+  })()
+  updateInflight = task
+  let info
+  try {
+    info = await task
+  } finally {
+    if (updateInflight === task) updateInflight = null
+  }
+  if (allowAutoUpdate && info?.canAutoUpdate && preferences().autoUpdate === true &&
+      info.latestCommit !== process.env.ZHIYUN_LAST_UPDATE_TO) {
+    await runApplyUpdate({ automatic: true })
+  }
+  return info
+}
+
+async function runApplyUpdate({ automatic = false } = {}) {
+  if (updateInflight) await updateInflight.catch(() => {})
+  const task = (async () => {
+    updateStatus = 'updating'
+    updateError = ''
+    const res = await applyUpdate({ currentVersion: manifest.version })
+    if (!res.ok) {
+      updateInfo = res.info || updateInfo
+      updateStatus = res.info?.available ? 'available' : 'error'
+      updateError = res.reason || 'update_failed'
+      return { ...res, restarted: false }
+    }
+    if (!res.updated) {
+      updateInfo = res.info || updateInfo
+      updateStatus = 'up_to_date'
+      recordUpdateCheckTime(res.info?.checkedAt || Date.now())
+      return { ...res, restarted: false }
+    }
+    localCommit = res.toCommit || localCommit
+    updateStatus = 'updated'
+    updateInfo = {
+      ...(updateInfo || {}),
+      available: false,
+      behind: 0,
+      ahead: 0,
+      dirty: false,
+      currentVersion: res.toVersion,
+      latestVersion: res.toVersion,
+      currentCommit: res.toCommit,
+      latestCommit: res.toCommit,
+      reason: 'up_to_date',
+      commits: res.commits || [],
+      needsPanelReload: !!res.needsPanelReload,
+      needsAppRestart: !!res.needsAppRestart,
+      checkedAt: res.updatedAt
+    }
+    recordUpdateCheckTime(res.updatedAt)
+    const meta = { ...res, automatic, restarted: isSupervised }
+    hotUpdated = meta
+    if (isSupervised) {
+      if (automatic) emitRestartSignal(meta)
+      else pendingRestart = meta
+    }
+    return { ...res, restarted: isSupervised, restartRequired: !isSupervised }
+  })()
+  updateInflight = task
+  try {
+    return await task
+  } finally {
+    if (updateInflight === task) updateInflight = null
+  }
+}
+
+function scheduleAutoUpdateChecks() {
+  clearTimeout(updateStartupTimer)
+  clearInterval(updateIntervalTimer)
+  updateStartupTimer = null
+  updateIntervalTimer = null
+  if (preferences().autoCheckUpdate === false) return
+  if (!hotUpdated) {
+    updateStartupTimer = setTimeout(() => {
+      if (preferences().autoCheckUpdate !== false) {
+        void runUpdateCheck({ force: false, allowAutoUpdate: true })
+      }
+    }, UPDATE_STARTUP_DELAY_MS)
+    updateStartupTimer.unref?.()
+  }
+  updateIntervalTimer = setInterval(() => {
+    if (preferences().autoCheckUpdate !== false) {
+      void runUpdateCheck({ force: false, allowAutoUpdate: true })
+    }
+  }, UPDATE_CHECK_INTERVAL_MS)
+  updateIntervalTimer.unref?.()
+}
+
 function viewSettings(prefs) {
   const diag = desktop?.diagnostics
   return {
     theme: prefs.theme, panel: prefs.panel ?? 'auto', background: prefs.background ?? 'preset', opacity: prefs.opacity ?? 76,
     lang: prefs.lang, canRestore: !!prefs.previous, desktopConnected: !!desktop?.connected,
     canRelaunch: !!findAntigravityApp(),
+    update: {
+      currentVersion: manifest.version,
+      currentCommit: localCommit || updateInfo?.currentCommit || '',
+      autoCheck: prefs.autoCheckUpdate !== false,
+      autoUpdate: !!prefs.autoUpdate,
+      supervised: isSupervised,
+      status: updateStatus,
+      error: updateError,
+      info: updateInfo,
+      lastResult: hotUpdated
+    },
     ...(diag ? { desktopStatus: {
       state: diag.state, port: diag.port, ready: diag.ready, attached: diag.attached,
       probing: diag.probing, heals: diag.heals, reconnects: diag.reconnects
@@ -397,7 +563,7 @@ function viewSettings(prefs) {
 }
 
 // Keep only the original theme fields. Leave all other Antigravity settings alone.
-function configure({ action, value, background, opacity, image }, paths = defaultPaths) {
+function configure({ action, value, background, opacity, image, autoCheck, autoUpdate }, paths = defaultPaths) {
   if (action === 'preview') return { image: wallpaper({ background: 'custom' }, paths) }
   const beforePrefsText = statSync(paths.prefsPath, { throwIfNoEntry: false })
     ? readFileSync(paths.prefsPath, 'utf8') : null
@@ -407,6 +573,23 @@ function configure({ action, value, background, opacity, image }, paths = defaul
   if (action === 'panel' && (value === 'auto' || Object.hasOwn(themes, value))) {
     prefs.panel = value
     writeJson(paths.prefsPath, prefs)
+    return viewSettings(prefs)
+  }
+  if (action === 'update_prefs') {
+    if (typeof autoUpdate !== 'boolean' && typeof autoCheck !== 'boolean') throw new Error('Invalid update preference')
+    if (typeof autoUpdate === 'boolean') {
+      if (autoUpdate) { prefs.autoUpdate = true; delete prefs.autoCheckUpdate }
+      else delete prefs.autoUpdate
+    }
+    if (typeof autoCheck === 'boolean') {
+      if (autoCheck) delete prefs.autoCheckUpdate
+      else { prefs.autoCheckUpdate = false; delete prefs.autoUpdate }
+    }
+    writeJson(paths.prefsPath, prefs)
+    if (paths === defaultPaths) {
+      lastPrefsStamp = prefsStamp()
+      scheduleAutoUpdateChecks()
+    }
     return viewSettings(prefs)
   }
   if (action === 'language' && ['zh', 'en'].includes(value)) prefs.lang = value
@@ -512,13 +695,15 @@ const tools = [
     }, additionalProperties: false }
   },
   {
-    name: 'set_appearance', description: 'Configure Zhiyun panel theme, toggle UI language, preview wallpapers, and apply or restore Antigravity main-window themes.', _meta: appOnly,
+    name: 'set_appearance', description: 'Configure Zhiyun panel theme, toggle UI language, preview wallpapers, check/apply plugin updates, and apply or restore Antigravity main-window themes.', _meta: appOnly,
     inputSchema: { type: 'object', properties: {
-      action: { type: 'string', enum: ['panel', 'language', 'preview', 'apply', 'restore', 'relaunch'] },
+      action: { type: 'string', enum: ['panel', 'language', 'preview', 'apply', 'restore', 'relaunch', 'check_update', 'update', 'restart_plugin', 'update_prefs'] },
       value: { type: 'string', enum: ['zh', 'en', 'auto', ...Object.keys(themes)] },
       background: { type: 'string', enum: ['preset', 'custom', 'none'] },
       opacity: { type: 'integer', minimum: 0, maximum: 100 },
-      image: { type: 'string', maxLength: 2000000 }
+      image: { type: 'string', maxLength: 2000000 },
+      autoCheck: { type: 'boolean' },
+      autoUpdate: { type: 'boolean' }
     }, required: ['action'], additionalProperties: false }
   }
 ]
@@ -533,9 +718,39 @@ async function callTool(tool, args) {
     if (args.action === 'relaunch') {
       return result('OK', { ...viewSettings(preferences()), ...relaunchDesktop() })
     }
+    if (args.action === 'check_update') {
+      await runUpdateCheck({ force: true, allowAutoUpdate: false })
+      return result('OK', viewSettings(preferences()))
+    }
+    if (args.action === 'update') {
+      const run = writeQueue.then(async () => {
+        const updateResult = await runApplyUpdate({ automatic: false })
+        return result('OK', { ...viewSettings(preferences()), updateResult })
+      })
+      writeQueue = run.catch(() => {})
+      return run
+    }
+    if (args.action === 'restart_plugin') {
+      if (isSupervised) {
+        pendingRestart = {
+          manual: true,
+          fromVersion: manifest.version,
+          toVersion: manifest.version,
+          fromCommit: localCommit,
+          toCommit: localCommit,
+          updatedAt: Date.now(),
+          restarted: true
+        }
+      }
+      return result('OK', { ...viewSettings(preferences()), restartingPlugin: isSupervised })
+    }
     const run = writeQueue.then(() => result('OK', configure(args)))
     writeQueue = run.catch(() => {})
-    return run
+    const out = await run
+    if (args.action === 'update_prefs' && (args.autoUpdate === true || args.autoCheck === true)) {
+      void runUpdateCheck({ force: false, allowAutoUpdate: args.autoUpdate === true })
+    }
+    return out
   }
   if (tool === 'open_usage') {
     const en = preferences().lang === 'en'
@@ -730,6 +945,8 @@ async function dispatch(method, params) {
         { lang: prefs.lang, css: windowTheme(prefs), remotes: prefs.remotes || [] },
         { onTick: watchPrefsTick }
       )
+      if (!localCommit) void readLocalGitHead().then(h => { if (h) localCommit = h })
+      scheduleAutoUpdateChecks()
       return {
         protocolVersion: params.protocolVersion,
         capabilities: { tools: {}, resources: {} },
@@ -756,13 +973,195 @@ async function dispatch(method, params) {
   }
 }
 
-export { themes, accents, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge, findAntigravityApp, relaunchDesktop, installMacLauncher }
+function createSupervisor({
+  stdin = process.stdin,
+  stdout = process.stdout,
+  scriptPath = fileURLToPath(import.meta.url),
+  execPath = process.execPath,
+  env = process.env,
+  spawnFn = spawn,
+  exitFn = code => process.exit(code)
+} = {}) {
+  let gen = 0
+  let worker = null
+  let initParams = null
+  let sawInitialized = false
+  let restarting = false
+  let handshaking = false
+  let hostClosed = false
+  let expectedReinitId = ''
+  const pendingQueue = []
+  let crashTimes = []
+  let restartChain = Promise.resolve()
+
+  function writeHost(line) {
+    if (!hostClosed) stdout.write(line + '\n')
+  }
+
+  function flushQueue() {
+    if (!worker || !worker.stdin || worker.stdin.destroyed || restarting || handshaking) return
+    while (pendingQueue.length) {
+      worker.stdin.write(pendingQueue.shift() + '\n')
+    }
+  }
+
+  function stopChild(child, timeoutMs = 2500) {
+    if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve()
+    return new Promise(resolve => {
+      let done = false
+      const finish = () => {
+        if (done) return
+        done = true
+        clearTimeout(t1)
+        clearTimeout(t2)
+        resolve()
+      }
+      child.once('exit', finish)
+      try { child.stdin?.end() } catch {}
+      const t1 = setTimeout(() => { try { child.kill('SIGTERM') } catch {} }, timeoutMs)
+      const t2 = setTimeout(() => { try { child.kill('SIGKILL') } catch {}; finish() }, timeoutMs + 800)
+      t1.unref?.()
+      t2.unref?.()
+    })
+  }
+
+  function spawnWorker(hotMeta = null) {
+    gen++
+    const workerEnv = {
+      ...env,
+      ZHIYUN_WORKER: '1',
+      ZHIYUN_SUPERVISED: '1',
+      ZHIYUN_GEN: String(gen)
+    }
+    if (hotMeta) {
+      workerEnv.ZHIYUN_HOT_UPDATED = JSON.stringify(hotMeta)
+      if (hotMeta.toCommit) workerEnv.ZHIYUN_LAST_UPDATE_TO = String(hotMeta.toCommit)
+    } else {
+      delete workerEnv.ZHIYUN_HOT_UPDATED
+    }
+
+    const child = spawnFn(execPath, [scriptPath], {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      windowsHide: true,
+      env: workerEnv
+    })
+    worker = child
+    const out = createInterface({ input: child.stdout, crlfDelay: Infinity })
+    out.on('line', line => {
+      if (worker !== child) return
+      if (line.startsWith(SUPERVISOR_CTL_PREFIX)) {
+        let ctl = null
+        try { ctl = JSON.parse(line) } catch {}
+        if (ctl?.__zhiyun_ctl === 'restart') {
+          restartChain = restartChain.then(() => performRestart(child, ctl.meta || null))
+        }
+        return
+      }
+      if (handshaking && expectedReinitId) {
+        let msg = null
+        try { msg = JSON.parse(line) } catch {}
+        if (msg && msg.id === expectedReinitId) {
+          handshaking = false
+          expectedReinitId = ''
+          if (sawInitialized && child.stdin && !child.stdin.destroyed) {
+            child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n')
+          }
+          writeHost(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' }))
+          writeHost(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/resources/updated', params: { uri: resource.uri } }))
+          flushQueue()
+          return
+        }
+      }
+      writeHost(line)
+    })
+
+    child.on('exit', code => {
+      if (worker !== child) return
+      worker = null
+      if (hostClosed || restarting) return
+      const now = Date.now()
+      crashTimes = crashTimes.filter(t => now - t < 30_000)
+      if (crashTimes.length < 2) {
+        crashTimes.push(now)
+        restarting = true
+        const next = spawnWorker(null)
+        if (initParams) {
+          handshaking = true
+          expectedReinitId = '__zhiyun_reinit_' + gen
+          restarting = false
+          next.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: expectedReinitId, method: 'initialize', params: initParams }) + '\n')
+        } else {
+          restarting = false
+          flushQueue()
+        }
+      } else {
+        exitFn(code ?? 1)
+      }
+    })
+    return child
+  }
+
+  async function performRestart(oldChild, meta) {
+    if (hostClosed) return
+    restarting = true
+    handshaking = false
+    await stopChild(oldChild, 2500)
+    if (hostClosed) return
+    const next = spawnWorker(meta)
+    if (initParams) {
+      handshaking = true
+      expectedReinitId = '__zhiyun_reinit_' + gen
+      restarting = false
+      next.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: expectedReinitId, method: 'initialize', params: initParams }) + '\n')
+    } else {
+      restarting = false
+      flushQueue()
+    }
+  }
+
+  spawnWorker(null)
+
+  const hostIn = createInterface({ input: stdin, crlfDelay: Infinity })
+  hostIn.on('line', line => {
+    try {
+      const msg = JSON.parse(line)
+      if (msg?.method === 'initialize') initParams = msg.params || {}
+      else if (msg?.method === 'notifications/initialized') sawInitialized = true
+    } catch {}
+    if (restarting || handshaking || !worker || !worker.stdin || worker.stdin.destroyed) {
+      pendingQueue.push(line)
+    } else {
+      worker.stdin.write(line + '\n')
+    }
+  })
+
+  async function shutdown() {
+    if (hostClosed) return
+    hostClosed = true
+    const current = worker
+    await stopChild(current, 1500)
+    exitFn(0)
+  }
+
+  hostIn.on('close', () => { void shutdown() })
+  return { shutdown, get gen() { return gen } }
+}
+
+export { themes, accents, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge, findAntigravityApp, relaunchDesktop, installMacLauncher, createSupervisor }
 
 async function runCli(args) {
   const cmd = args[0]
   if (cmd === '--diagnose') {
     const [usageDiag, desktopDiag] = await Promise.all([diagnoseUsage(), diagnoseDesktop()])
     console.log(JSON.stringify({ ...usageDiag, desktop: desktopDiag }, null, 2))
+    return true
+  }
+  if (cmd === '--check-update') {
+    console.log(JSON.stringify(await checkForUpdate({ currentVersion: manifest.version }), null, 2))
+    return true
+  }
+  if (cmd === '--update') {
+    console.log(JSON.stringify(await applyUpdate({ currentVersion: manifest.version }), null, 2))
     return true
   }
   if (cmd === '--bridge-init') {
@@ -804,6 +1203,12 @@ async function runCli(args) {
 
 async function main() {
   if (await runCli(process.argv.slice(2))) return
+  if (process.env.ZHIYUN_WORKER !== '1') {
+    const supervisor = createSupervisor()
+    process.on('SIGTERM', () => { void supervisor.shutdown() })
+    process.on('SIGINT', () => { void supervisor.shutdown() })
+    return
+  }
   const inflight = new Set()
   const input = createInterface({ input: process.stdin, crlfDelay: Infinity })
   for await (const line of input) {
@@ -818,11 +1223,18 @@ async function main() {
         reply.error = Number.isInteger(error.code) ? error : { code: -32603, message: 'Could not process request' }
       }
       process.stdout.write(JSON.stringify(reply) + '\n')
+      if (pendingRestart) {
+        const meta = pendingRestart
+        pendingRestart = null
+        emitRestartSignal(meta)
+      }
     })()
     inflight.add(task)
     task.finally(() => inflight.delete(task))
   }
   await Promise.allSettled(inflight)
+  clearTimeout(updateStartupTimer)
+  clearInterval(updateIntervalTimer)
   bridgeServer?.close()
   desktop?.close()
 }

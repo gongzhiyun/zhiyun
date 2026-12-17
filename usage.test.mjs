@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { PassThrough } from 'node:stream'
 import { runInNewContext } from 'node:vm'
 import {
   buildTrend,
@@ -22,7 +24,8 @@ import {
   splitOutput,
   usage
 } from './usage.mjs'
-import { accents, addRemote, configure, disableBridge, findAntigravityApp, initBridge, installMacLauncher, preferences, relaunchDesktop, startBridge, themes, windowTheme } from './server.mjs'
+import { accents, addRemote, configure, createSupervisor, disableBridge, findAntigravityApp, initBridge, installMacLauncher, preferences, relaunchDesktop, startBridge, themes, windowTheme } from './server.mjs'
+import { applyUpdate, checkForUpdate, compareSemver } from './updater.mjs'
 import { localizeDesktop } from './zh-cn.mjs'
 import { installMeter } from './widgets.mjs'
 import {
@@ -3067,5 +3070,240 @@ test('desktopAppearance syncs quota on non-chat pages, honors manual refreshSeq,
     assert.ok(quotaUpdates[2].includes('"refreshed":true'))
   } finally {
     ctl.close()
+  }
+})
+
+test('updater detects git/non-git updates, skips dirty worktrees, rolls back broken syntax, and fast-forwards cleanly', async () => {
+  assert.equal(compareSemver('1.11.0', '1.10.0'), 1)
+  assert.equal(compareSemver('v1.10.0', '1.10.0'), 0)
+  assert.equal(compareSemver('1.9.9', '1.10.0'), -1)
+
+  const dir = mkdtempSync(join(tmpdir(), 'agy-tools-updater-'))
+  const bare = join(dir, 'origin.git')
+  const seed = join(dir, 'seed')
+  const clone = join(dir, 'clone')
+  const nonGit = join(dir, 'non-git')
+  const git = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'pipe', encoding: 'utf8' }).trim()
+
+  try {
+    mkdirSync(bare)
+    mkdirSync(seed)
+    mkdirSync(nonGit)
+    git(bare, 'init', '--bare', '-b', 'main')
+    git(seed, 'init', '-b', 'main')
+    git(seed, 'config', 'user.email', 'test@zhiyun.local')
+    git(seed, 'config', 'user.name', 'Test')
+    writeFileSync(join(seed, 'plugin.json'), JSON.stringify({ name: 'agy-tools', version: '1.10.0' }) + '\n')
+    writeFileSync(join(seed, 'mcp_config.json'), JSON.stringify({ mcpServers: {} }) + '\n')
+    writeFileSync(join(seed, 'server.mjs'), 'export const v = 1\n')
+    writeFileSync(join(seed, 'dashboard.html'), '<html>v1</html>\n')
+    git(seed, 'add', '.')
+    git(seed, 'commit', '-m', 'chore: initial release')
+    git(seed, 'remote', 'add', 'origin', bare)
+    git(seed, 'push', '-u', 'origin', 'main')
+
+    git(dir, 'clone', bare, clone)
+    git(clone, 'config', 'user.email', 'test@zhiyun.local')
+    git(clone, 'config', 'user.name', 'Test')
+
+    // 1. Up to date initially
+    const initial = await checkForUpdate({ dir: clone })
+    assert.equal(initial.method, 'git')
+    assert.equal(initial.available, false)
+    assert.equal(initial.reason, 'up_to_date')
+    assert.equal(initial.behind, 0)
+
+    // 2. Push a broken syntax commit to origin -> check detects it, applyUpdate rolls back via node --check
+    const prevHead = git(clone, 'rev-parse', 'HEAD')
+    writeFileSync(join(seed, 'server.mjs'), 'export const broken = (\n')
+    writeFileSync(join(seed, 'plugin.json'), JSON.stringify({ name: 'agy-tools', version: '1.10.1' }) + '\n')
+    git(seed, 'add', '.')
+    git(seed, 'commit', '-m', 'fix: broken syntax commit')
+    git(seed, 'push', 'origin', 'main')
+
+    // 2a. Dirty working tree guard refuses auto-update and preserves local edits
+    writeFileSync(join(clone, 'server.mjs'), 'export const v = 999 // local edit\n')
+    const dirtyCheck = await checkForUpdate({ dir: clone })
+    assert.equal(dirtyCheck.available, true)
+    assert.equal(dirtyCheck.dirty, true)
+    assert.equal(dirtyCheck.canAutoUpdate, false)
+    assert.equal(dirtyCheck.reason, 'dirty')
+    const dirtyApply = await applyUpdate({ dir: clone })
+    assert.equal(dirtyApply.ok, false)
+    assert.equal(dirtyApply.reason, 'dirty')
+    assert.ok(readFileSync(join(clone, 'server.mjs'), 'utf8').includes('local edit'))
+
+    // 2b. Clean working tree -> applyUpdate catches broken syntax with real node --check and rolls back to prevHead
+    git(clone, 'checkout', '--', 'server.mjs')
+    const brokenApply = await applyUpdate({ dir: clone })
+    assert.equal(brokenApply.ok, false)
+    assert.equal(brokenApply.updated, false)
+    assert.equal(brokenApply.rolledBack, true)
+    assert.equal(brokenApply.reason, 'verify_failed')
+    assert.equal(brokenApply.failedFile, 'server.mjs')
+    assert.equal(git(clone, 'rev-parse', 'HEAD'), prevHead)
+
+    // 3. Push a valid fix commit modifying dashboard.html + plugin.json -> applyUpdate succeeds cleanly
+    writeFileSync(join(seed, 'server.mjs'), 'export const v = 2\n')
+    writeFileSync(join(seed, 'dashboard.html'), '<html>v2</html>\n')
+    writeFileSync(join(seed, 'plugin.json'), JSON.stringify({ name: 'agy-tools', version: '1.11.0' }) + '\n')
+    git(seed, 'add', '.')
+    git(seed, 'commit', '-m', 'feat: valid v1.11.0 update')
+    git(seed, 'push', 'origin', 'main')
+
+    const readyCheck = await checkForUpdate({ dir: clone })
+    assert.equal(readyCheck.available, true)
+    assert.equal(readyCheck.canAutoUpdate, true)
+    assert.equal(readyCheck.behind, 2)
+    assert.equal(readyCheck.latestVersion, '1.11.0')
+    assert.equal(readyCheck.needsPanelReload, true)
+    assert.equal(readyCheck.needsAppRestart, true)
+    assert.ok(readyCheck.commits[0].includes('valid v1.11.0'))
+
+    const okApply = await applyUpdate({ dir: clone })
+    assert.equal(okApply.ok, true)
+    assert.equal(okApply.updated, true)
+    assert.equal(okApply.fromVersion, '1.10.0')
+    assert.equal(okApply.toVersion, '1.11.0')
+    assert.equal(okApply.needsPanelReload, true)
+    assert.equal(okApply.needsAppRestart, true)
+    assert.equal(readFileSync(join(clone, 'server.mjs'), 'utf8'), 'export const v = 2\n')
+
+    // 4. Non-git directory falls back to GitHub manifest check without throwing
+    writeFileSync(join(nonGit, 'plugin.json'), JSON.stringify({ name: 'agy-tools', version: '1.10.0' }) + '\n')
+    const nonGitAvail = await checkForUpdate({
+      dir: nonGit,
+      fetchFn: async () => ({ ok: true, json: async () => ({ version: '1.12.0' }) })
+    })
+    assert.equal(nonGitAvail.method, 'github')
+    assert.equal(nonGitAvail.available, true)
+    assert.equal(nonGitAvail.canAutoUpdate, false)
+    assert.equal(nonGitAvail.reason, 'non_git')
+
+    const nonGitErr = await checkForUpdate({
+      dir: nonGit,
+      fetchFn: async () => { throw new Error('offline') }
+    })
+    assert.equal(nonGitErr.available, false)
+    assert.equal(nonGitErr.error, 'network_error')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('configure update_prefs persists autoUpdate/autoCheck flags cleanly without dirtying defaults', () => {
+  const { paths, cleanup } = tempPaths()
+  try {
+    assert.deepEqual(preferences(paths), { theme: 'jade', lang: 'zh' })
+    const enabled = configure({ action: 'update_prefs', autoUpdate: true }, paths)
+    assert.equal(enabled.update.autoUpdate, true)
+    assert.equal(enabled.update.autoCheck, true)
+    assert.equal(preferences(paths).autoUpdate, true)
+
+    const disabledCheck = configure({ action: 'update_prefs', autoCheck: false }, paths)
+    assert.equal(disabledCheck.update.autoCheck, false)
+    assert.equal(disabledCheck.update.autoUpdate, false)
+    assert.equal(preferences(paths).autoCheckUpdate, false)
+    assert.equal(preferences(paths).autoUpdate, undefined)
+
+    configure({ action: 'update_prefs', autoCheck: true }, paths)
+    assert.deepEqual(preferences(paths), { theme: 'jade', lang: 'zh' })
+  } finally {
+    cleanup()
+  }
+})
+
+test('createSupervisor hot-restarts worker without dropping stdio connection or queued requests', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agy-tools-supervisor-'))
+  const workerScript = join(dir, 'fake-worker.mjs')
+  writeFileSync(workerScript, `
+import { createInterface } from 'node:readline'
+const gen = Number(process.env.ZHIYUN_GEN || 0)
+const hot = process.env.ZHIYUN_HOT_UPDATED ? JSON.parse(process.env.ZHIYUN_HOT_UPDATED) : null
+let initialized = false
+const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
+for await (const line of rl) {
+  const req = JSON.parse(line)
+  if (req.method === 'notifications/initialized') { initialized = true; continue }
+  if (req.id == null) continue
+  if (req.method === 'initialize') {
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req.id, result: { gen, hot, proto: req.params?.protocolVersion } }) + '\\n')
+  } else if (req.method === 'trigger_restart') {
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req.id, result: { ok: true, gen } }) + '\\n')
+    process.stdout.write(JSON.stringify({ __zhiyun_ctl: 'restart', meta: { updated: true, toVersion: '1.11.0', toCommit: 'abc1234' } }) + '\\n')
+  } else {
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req.id, result: { gen, hot, initialized, method: req.method } }) + '\\n')
+  }
+}
+`)
+
+  const hostIn = new PassThrough()
+  const hostOut = new PassThrough()
+  const received = []
+  let buf = ''
+  hostOut.on('data', chunk => {
+    buf += chunk.toString('utf8')
+    let nl
+    while ((nl = buf.indexOf('\n')) !== -1) {
+      const line = buf.slice(0, nl).trim()
+      buf = buf.slice(nl + 1)
+      if (line) received.push(JSON.parse(line))
+    }
+  })
+
+  const waitMsg = (pred, ms = 4000) => new Promise((resolve, reject) => {
+    const start = Date.now()
+    const check = () => {
+      const hit = received.find(pred)
+      if (hit) return resolve(hit)
+      if (Date.now() - start > ms) return reject(new Error('timeout waiting for message'))
+      setTimeout(check, 15)
+    }
+    check()
+  })
+
+  let exitCode = null
+  const sup = createSupervisor({
+    stdin: hostIn,
+    stdout: hostOut,
+    scriptPath: workerScript,
+    exitFn: code => { exitCode = code }
+  })
+
+  try {
+    // 1. Initial MCP handshake with Gen 1
+    hostIn.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2026-01-26' } }) + '\n')
+    const initReply = await waitMsg(m => m.id === 1)
+    assert.equal(initReply.result.gen, 1)
+    hostIn.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n')
+
+    // 2. Request hot-restart AND immediately queue a follow-up request mid-restart
+    hostIn.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'trigger_restart' }) + '\n')
+    const trigReply = await waitMsg(m => m.id === 2)
+    assert.equal(trigReply.result.gen, 1)
+
+    // Wait for supervisor notifications announcing the freshly hot-restarted worker
+    const toolsNotif = await waitMsg(m => m.method === 'notifications/tools/list_changed')
+    const resNotif = await waitMsg(m => m.method === 'notifications/resources/updated')
+    assert.ok(toolsNotif)
+    assert.equal(resNotif.params.uri, 'ui://zhiyun/usage.html')
+
+    // 3. Follow-up request is answered by Gen 2 with replayed initialize + ZHIYUN_HOT_UPDATED metadata
+    hostIn.write(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'ping' }) + '\n')
+    const pingReply = await waitMsg(m => m.id === 3)
+    assert.equal(pingReply.result.gen, 2)
+    assert.equal(pingReply.result.initialized, true)
+    assert.equal(pingReply.result.hot.toVersion, '1.11.0')
+    assert.equal(sup.gen, 2)
+
+    // Internal control messages & synthetic re-init replies never leak to the MCP host
+    assert.equal(received.some(m => '__zhiyun_ctl' in m), false)
+    assert.equal(received.some(m => typeof m.id === 'string' && m.id.startsWith('__zhiyun_reinit_')), false)
+
+    await sup.shutdown()
+    assert.equal(exitCode, 0)
+  } finally {
+    await sup.shutdown().catch(() => {})
+    rmSync(dir, { recursive: true, force: true })
   }
 })
