@@ -17,11 +17,18 @@
 ### 本地开发与测试
 
 ```sh
+# 0. 首次克隆启用版本校验 Git Hook（改动代码提交前自动检查版本号是否递增）
+git config core.hooksPath .githooks
+
 # 1. 语法检查全部模块
-node --check server.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs usage.test.mjs
+node --check server.mjs updater.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs
 
 # 2. 运行零依赖自动化测试
 node --test usage.test.mjs
+
+# 3. 改动代码准备提交前，一键递增并同步版本号（plugin.json + dashboard.html）
+node scripts/version.mjs bump patch --stage   # 修复/微调
+node scripts/version.mjs bump minor --stage   # 新功能
 ```
 
 修改后端 `.mjs` 文件后，在 Antigravity 的 MCP 设置中刷新 `agy-tools_zhiyun`（或重启应用）即可立即生效；只改 `dashboard.html` 时重新打开知韫面板即可。
@@ -32,6 +39,7 @@ node --test usage.test.mjs
 - **调整三套主题配色或背景遮罩**：需同时更新 `server.mjs`（`themes` / `accents` / `windowTheme`）与 `dashboard.html`（CSS 变量、`palettes` 与 `previewTheme`），`node --test usage.test.mjs` 会自动校验两处核心色值与遮罩渐变保持一致。
 
 ### 提交 PR 前请确认
+- [ ] 如改动了运行时代码、界面或资源（`*.mjs` / `dashboard.html` / `mcp_config.json` / `assets/*`），已通过 `node scripts/version.mjs bump patch|minor` 递增版本号（`plugin.json` 与 `dashboard.html` 保持一致）。
 - [ ] `node --check` 全部通过，`node --test usage.test.mjs` 全部通过。
 - [ ] 如变更用户可见功能、单价或版本，已同步更新 `README.md`、`README.en.md` 与 `CHANGELOG.md`。
 - [ ] 未提交本机临时文件、`.DS_Store` 或真实会话日志。
@@ -51,8 +59,14 @@ Thank you for contributing to **Zhiyun (知韫)**!
 ### Local Verification
 
 ```sh
-node --check server.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs usage.test.mjs
+# Enable pre-commit version guard once after cloning
+git config core.hooksPath .githooks
+
+node --check server.mjs updater.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs
 node --test usage.test.mjs
+
+# Bump and sync plugin.json + dashboard.html before committing code changes
+node scripts/version.mjs bump patch --stage
 ```
 
 After editing `.mjs` files, refresh `agy-tools_zhiyun` in Antigravity MCP settings (or restart Antigravity). Edits to `dashboard.html` load on reopening the Zhiyun pane.
@@ -63,6 +77,7 @@ After editing `.mjs` files, refresh `agy-tools_zhiyun` in Antigravity MCP settin
 - **Theme palettes or veils**: Update both `server.mjs` and `dashboard.html`; `usage.test.mjs` automatically enforces palette, veil, and version parity.
 
 ### PR Checklist
+- [ ] Any runtime code, UI, or asset change (`*.mjs`, `dashboard.html`, `mcp_config.json`, `assets/*`) bumps the version via `node scripts/version.mjs bump patch|minor`.
 - [ ] All syntax checks and `node --test usage.test.mjs` pass.
 - [ ] User-facing changes, pricing updates, or version bumps are reflected in `README.md`, `README.en.md`, and `CHANGELOG.md`.
 - [ ] No local logs, credentials, or `.DS_Store` files are staged.

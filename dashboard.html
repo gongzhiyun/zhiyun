@@ -182,7 +182,8 @@ h1 { font-family:var(--display); font-size:20.5px; line-height:1.16; font-weight
 @keyframes pulse { 0% { opacity:.75; transform:scale(1) } 85%,100% { opacity:0; transform:scale(2.2) } }
 @keyframes spin { to { transform:rotate(360deg) } }
 .icon-btn { width:30px; height:30px; color:var(--muted); border-radius:9px }
-.icon-btn.spinning svg { animation:spin .7s linear infinite }
+.icon-btn.spinning { color:var(--accent); cursor:default }
+.icon-btn.spinning svg { animation:spin .55s cubic-bezier(.4,0,.2,1) infinite }
 .tools .sep { width:1px; height:15px; background:var(--line); margin:0 3px }
 
 .tool-pill {
@@ -4058,10 +4059,31 @@ async function invoke(name, args) {
   const result = await rpc('tools/call', { name, arguments:args })
   return result.structuredContent
 }
-let loading = false, queued = false, saving = false
+let loading = false, queued = false, saving = false, spinUntil = 0, spinTimer = null
 let ready = false
+function startRefreshSpin() {
+  clearTimeout(spinTimer)
+  spinTimer = null
+  const btn = $('refresh')
+  btn.classList.add('spinning')
+  btn.setAttribute('aria-busy', 'true')
+  spinUntil = Date.now() + 550
+}
+function finishRefreshSpin() {
+  const btn = $('refresh')
+  if (!btn.classList.contains('spinning')) return
+  const wait = Math.max(0, spinUntil - Date.now())
+  clearTimeout(spinTimer)
+  spinTimer = setTimeout(() => {
+    spinTimer = null
+    if (!loading) {
+      btn.classList.remove('spinning')
+      btn.removeAttribute('aria-busy')
+    }
+  }, wait)
+}
 function clearSkeleton() { for (const el of document.querySelectorAll('[data-sk]')) el.remove() }
-async function refresh() {
+async function refresh({ manual = false } = {}) {
   if (window === window.parent) {
     clearSkeleton()
     $('notice-text').textContent = t('direct')
@@ -4070,14 +4092,13 @@ async function refresh() {
     document.body.classList.add('offline')
     return
   }
+  if (manual) startRefreshSpin()
   if (loading || saving) { queued = true; return }
   loading = true
-  $('refresh').disabled = true
-  $('refresh').classList.add('spinning')
   try {
     if (!ready) {
       await rpc('ui/initialize', {
-        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.10.0' }, appCapabilities:{}
+        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.11.0' }, appCapabilities:{}
       })
       ready = true
       post({ method:'ui/notifications/initialized', params:{} })
@@ -4098,9 +4119,8 @@ async function refresh() {
     $('notice-text').textContent = t('offline')
   } finally {
     loading = false
-    $('refresh').disabled = false
-    $('refresh').classList.remove('spinning')
     if (queued && !saving) { queued = false; refresh() }
+    else finishRefreshSpin()
   }
 }
 
@@ -4397,7 +4417,7 @@ $('update-dismiss').onclick = () => {
   dismissedUpdateKey = $('update-bar').dataset.updateKey || ''
   $('update-bar').hidden = true
 }
-$('refresh').onclick = refresh
+$('refresh').onclick = () => refresh({ manual: true })
 function explore(patch) {
   touched = false
   openSessions.clear()

@@ -1070,9 +1070,10 @@ export function installMeter() {
           padding:2px 8px; border-radius:999px;
           color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent);
           border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);
-          max-width:152px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap
+          max-width:136px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap
         }
-        .q-head-actions { display:inline-flex; align-items:center; gap:2px; margin-left:auto; margin-right:-5px; flex:none }
+        .q-head-actions { display:inline-flex; align-items:center; gap:4px; margin-left:auto; margin-right:-5px; flex:none }
+        #q-sync { font-size:10.5px; color:var(--sub); white-space:nowrap; line-height:1; padding-right:1px }
         .q-ico {
           display:inline-grid; place-items:center; width:24px; height:24px; border-radius:7px;
           border:0; padding:0; background:transparent; color:var(--sub); cursor:pointer;
@@ -1084,7 +1085,7 @@ export function installMeter() {
         #q-refresh.is-spinning svg { animation:qSpin .85s linear infinite }
         @keyframes qSpin { to { transform:rotate(360deg) } }
 
-        .q-body { flex:1; min-height:0; overflow-y:auto; padding:12px 14px; display:flex; flex-direction:column; gap:10px; scrollbar-width:thin }
+        .q-body { flex:1; min-height:0; overflow-y:auto; padding:12px 14px 14px; display:flex; flex-direction:column; gap:10px; scrollbar-width:thin }
         #q-hero {
           display:grid; grid-template-columns:48px minmax(0,1fr); align-items:center; gap:12px;
           padding:11px 12px; border-radius:11px;
@@ -1154,20 +1155,6 @@ export function installMeter() {
           color:var(--accent); background:color-mix(in srgb,var(--accent) 13%,transparent);
           border:1px solid color-mix(in srgb,var(--accent) 26%,transparent)
         }
-
-        .q-foot {
-          display:flex; align-items:center; justify-content:space-between; gap:8px;
-          padding:9px 14px; border-top:1px solid var(--line); font-size:11px; color:var(--sub);
-          background:color-mix(in srgb,var(--ink) 2.5%,transparent); flex:none
-        }
-        .q-foot-l { display:inline-flex; align-items:center; gap:6px; min-width:0; line-height:1.2 }
-        .q-seal {
-          display:inline-grid; place-items:center; flex:none; width:14px; height:14px; border-radius:3px;
-          background:linear-gradient(135deg,var(--zy-seal-1,#cc3f2e),var(--zy-seal-3,#8f1c14)); color:var(--zy-seal-ink,#fff8f1);
-          font:600 9.5px/1 ${SERIF}; transform:rotate(-4deg); opacity:.92;
-          box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--zy-seal-ink,#fff8f1) 26%,transparent)
-        }
-        .q-foot-r { color:var(--sub); white-space:nowrap; line-height:1.2 }
         @media (prefers-reduced-motion:reduce) {
           .q-fill,.q-bolt-fill,.q-bar i,section#q-pop:popover-open,#q-refresh.is-spinning svg { animation:none; transition:none }
         }
@@ -1181,6 +1168,7 @@ export function installMeter() {
           <strong id="q-title"></strong>
           <span id="q-plan" hidden></span>
           <span class="q-head-actions">
+            <span id="q-sync"></span>
             <button type="button" class="q-ico" id="q-refresh">
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8A5.2 5.2 0 1 1 11.7 4.3M13.2 2.5v2.4h-2.4"/></svg>
             </button>
@@ -1196,10 +1184,6 @@ export function installMeter() {
           </div>
           <div id="q-groups"></div>
           <div id="q-extras" hidden></div>
-        </div>
-        <div class="q-foot">
-          <span class="q-foot-l"><span class="q-seal" aria-hidden="true">韫</span><span id="q-sync"></span></span>
-          <span class="q-foot-r" id="q-hint"></span>
         </div>
       </section>`
 
@@ -1595,11 +1579,15 @@ export function installMeter() {
     }
 
     function fmtSync(asOf, zh, nowMs) {
-      if (!Number.isFinite(asOf)) return zh ? '本机同步' : 'Local sync'
+      if (!Number.isFinite(asOf)) return { short: '', full: '' }
       const sec = Math.max(0, Math.floor((nowMs - asOf) / 1000))
-      if (sec < 20) return zh ? '本机同步 · 刚刚' : 'Local sync · Just now'
-      if (sec < 3600) return (zh ? '本机同步 · ' : 'Synced ') + Math.floor(sec / 60) + (zh ? ' 分钟前' : 'm ago')
-      return (zh ? '本机同步 · ' : 'Synced ') + Math.floor(sec / 3600) + (zh ? ' 小时前' : 'h ago')
+      const short = sec < 60 ? (zh ? '刚刚' : 'Just now')
+        : sec < 3600 ? Math.floor(sec / 60) + (zh ? 'm 前' : 'm ago')
+        : Math.floor(sec / 3600) + (zh ? 'h 前' : 'h ago')
+      const dt = new Date(asOf)
+      const pad = n => String(n).padStart(2, '0')
+      const full = `${pad(dt.getHours())}:${pad(dt.getMinutes())}`
+      return { short, full }
     }
 
     function groupLabel(name, zh) {
@@ -1791,9 +1779,12 @@ export function installMeter() {
       }
 
       const syncEl = qSel('#q-sync')
-      if (syncEl) syncEl.textContent = fmtSync(qData.asOf, zh, nowMs)
-      const hintEl = qSel('#q-hint')
-      if (hintEl) hintEl.textContent = txt('点知韫看明细', 'Click Zhiyun for usage')
+      const syncInfo = fmtSync(qData.asOf, zh, nowMs)
+      if (syncEl) {
+        syncEl.textContent = syncInfo.short
+        syncEl.hidden = !syncInfo.short
+        if (syncInfo.full) syncEl.title = txt('更新于 ', 'Updated at ') + syncInfo.full
+      }
       if (qPop.matches?.(':popover-open')) qPosition()
     }
 

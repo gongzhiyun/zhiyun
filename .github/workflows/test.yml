@@ -13,10 +13,29 @@ jobs:
         node-version: [22, 24]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
       - name: Syntax check
-        run: node --check server.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs usage.test.mjs
+        run: node --check server.mjs updater.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs
+      - name: Check version bump on code changes
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+            HEAD="${{ github.event.pull_request.head.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+            HEAD="${{ github.sha }}"
+            if [ "$BASE" = "0000000000000000000000000000000000000000" ] || [ -z "$BASE" ]; then
+              if git rev-parse --verify "${HEAD}~1" >/dev/null 2>&1; then
+                BASE="${HEAD}~1"
+              else
+                exit 0
+              fi
+            fi
+          fi
+          node scripts/version.mjs check --range "${BASE}..${HEAD}"
       - name: Run unit tests
         run: node --test usage.test.mjs

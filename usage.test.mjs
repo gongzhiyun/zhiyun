@@ -26,6 +26,7 @@ import {
 } from './usage.mjs'
 import { accents, addRemote, configure, createSupervisor, disableBridge, findAntigravityApp, initBridge, installMacLauncher, preferences, relaunchDesktop, startBridge, themes, windowTheme } from './server.mjs'
 import { applyUpdate, checkForUpdate, compareSemver } from './updater.mjs'
+import { bumpVersion, checkVersion, isRuntimeCodeFile, nextSemver } from './scripts/version.mjs'
 import { localizeDesktop } from './zh-cn.mjs'
 import { installMeter } from './widgets.mjs'
 import {
@@ -2923,7 +2924,6 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
   const qGroups = new QStub('div')
   const qExtras = new QStub('div')
   const qSync = new QStub('span')
-  const qHint = new QStub('span')
   const miniSvg = mkSvg()
   const heroSvg = mkSvg()
   const quotaRoot = new QStub('shadow')
@@ -2931,7 +2931,7 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
     ['#q-btn', qBtn], ['#q-pop', qPop], ['#q-refresh', qRefresh], ['#q-close', qClose],
     ['#q-pct', qPct], ['#q-num', qNum], ['#q-title', qTitle], ['#q-plan', qPlan], ['#q-hero', qHero],
     ['.q-hero-rows', qHeroRows], ['#q-groups', qGroups], ['#q-extras', qExtras],
-    ['#q-sync', qSync], ['#q-hint', qHint], ['.q-mini', miniSvg], ['.q-hero-svg', heroSvg]
+    ['#q-sync', qSync], ['.q-mini', miniSvg], ['.q-hero-svg', heroSvg]
   ])
   const capRoot = new QStub('shadow')
   capRoot._map = new Map([['button', new QStub('button')], ['section', new QStub('section')]])
@@ -3084,6 +3084,7 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
     assert.equal(qBtn.getAttribute('title'), null)
     assert.ok(qBtn.getAttribute('aria-label').includes('Google AI Pro'))
     assert.equal(qTitle.textContent, '模型余量')
+    assert.equal(qSync.textContent, '刚刚')
     assert.equal(qPlan.textContent, 'Google AI Pro')
     assert.equal(qHero.hidden, false)
     assert.equal(qGroups.hidden, false)
@@ -3517,6 +3518,88 @@ for await (const line of rl) {
     assert.equal(exitCode, 0)
   } finally {
     await sup.shutdown().catch(() => {})
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('version guard blocks unbumped runtime code commits, allows docs-only commits, and bumps plugin.json + dashboard.html in lockstep', () => {
+  assert.equal(nextSemver('1.10.0', 'patch'), '1.10.1')
+  assert.equal(nextSemver('1.10.0', 'minor'), '1.11.0')
+  assert.equal(nextSemver('1.10.0', 'major'), '2.0.0')
+  assert.equal(nextSemver('1.10.0', '1.12.3'), '1.12.3')
+  assert.throws(() => nextSemver('1.10.0', '1.10.0'))
+  assert.throws(() => nextSemver('1.10.0', '1.9.9'))
+
+  assert.equal(isRuntimeCodeFile('server.mjs'), true)
+  assert.equal(isRuntimeCodeFile('dashboard.html'), true)
+  assert.equal(isRuntimeCodeFile('assets/logo.svg'), true)
+  assert.equal(isRuntimeCodeFile('mcp_config.json'), true)
+  assert.equal(isRuntimeCodeFile('README.md'), false)
+  assert.equal(isRuntimeCodeFile('usage.test.mjs'), false)
+  assert.equal(isRuntimeCodeFile('scripts/version.mjs'), false)
+  assert.equal(isRuntimeCodeFile('.github/workflows/test.yml'), false)
+
+  const dir = mkdtempSync(join(tmpdir(), 'zhiyun-verguard-'))
+  const git = (args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  try {
+    git(['init', '-b', 'main'])
+    git(['config', 'user.email', 'test@example.com'])
+    git(['config', 'user.name', 'Test'])
+    mkdirSync(join(dir, 'scripts'), { recursive: true })
+    mkdirSync(join(dir, '.githooks'), { recursive: true })
+    writeFileSync(join(dir, 'scripts', 'version.mjs'), readFileSync(new URL('./scripts/version.mjs', import.meta.url), 'utf8'))
+    writeFileSync(join(dir, '.githooks', 'pre-commit'), readFileSync(new URL('./.githooks/pre-commit', import.meta.url), 'utf8'))
+    chmodSync(join(dir, '.githooks', 'pre-commit'), 0o755)
+    git(['config', 'core.hooksPath', '.githooks'])
+
+    writeFileSync(join(dir, 'plugin.json'), JSON.stringify({ name: 'agy-tools', version: '1.10.0' }, null, 2) + '\n')
+    writeFileSync(join(dir, 'dashboard.html'), "protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.10.0' }, appCapabilities:{}\n")
+    writeFileSync(join(dir, 'usage.mjs'), 'export const v = 1\n')
+    writeFileSync(join(dir, 'README.md'), '# Zhiyun\n')
+    git(['add', '.'])
+    git(['commit', '-m', 'init'])
+
+    // 1. Docs-only change commits cleanly without a version bump
+    writeFileSync(join(dir, 'README.md'), '# Zhiyun\nUpdated docs.\n')
+    git(['add', 'README.md'])
+    assert.deepEqual(checkVersion({ dir, mode: 'staged' }), { ok: true, codeChanged: false, version: '1.10.0', codeFiles: [] })
+    git(['commit', '-m', 'docs: update readme'])
+
+    // 2. Runtime code change without version bump is rejected by both checkVersion and pre-commit hook
+    writeFileSync(join(dir, 'usage.mjs'), 'export const v = 2\n')
+    git(['add', 'usage.mjs'])
+    const unbumped = checkVersion({ dir, mode: 'staged' })
+    assert.equal(unbumped.ok, false)
+    assert.equal(unbumped.reason, 'version_not_bumped')
+    assert.throws(() => git(['commit', '-m', 'fix: forgot bump']))
+
+    // 3. Updating plugin.json without syncing dashboard.html is rejected as version_mismatch
+    writeFileSync(join(dir, 'plugin.json'), JSON.stringify({ name: 'agy-tools', version: '1.10.1' }, null, 2) + '\n')
+    git(['add', 'plugin.json'])
+    const mismatch = checkVersion({ dir, mode: 'staged' })
+    assert.equal(mismatch.ok, false)
+    assert.equal(mismatch.reason, 'version_mismatch')
+    assert.throws(() => git(['commit', '-m', 'fix: mismatch']))
+
+    // 4. Reset plugin.json and use bumpVersion({ stage: true }) to bump both in lockstep -> pre-commit passes!
+    git(['checkout', 'HEAD', '--', 'plugin.json'])
+    const bumped = bumpVersion({ dir, target: 'patch', stage: true })
+    assert.deepEqual(bumped, { fromVersion: '1.10.0', toVersion: '1.10.1', staged: true })
+    assert.equal(checkVersion({ dir, mode: 'staged' }).ok, true)
+    git(['commit', '-m', 'fix: bumped cleanly'])
+
+    // 5. Range check (CI) passes for bumped commit and fails for unbumped code commit
+    const rangeOk = checkVersion({ dir, mode: 'range', range: 'HEAD~1..HEAD' })
+    assert.equal(rangeOk.ok, true)
+    assert.equal(rangeOk.toVersion, '1.10.1')
+
+    writeFileSync(join(dir, 'usage.mjs'), 'export const v = 3\n')
+    git(['add', 'usage.mjs'])
+    git(['commit', '--no-verify', '-m', 'fix: bypassed locally'])
+    const rangeFail = checkVersion({ dir, mode: 'range', range: 'HEAD~1..HEAD' })
+    assert.equal(rangeFail.ok, false)
+    assert.equal(rangeFail.reason, 'version_not_bumped')
+  } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 })
