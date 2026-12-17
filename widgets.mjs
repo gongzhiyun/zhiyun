@@ -473,12 +473,12 @@ export function installMeter() {
         .sk-row:nth-child(5) i { animation-delay:.4s }
         .sk-row:nth-child(6) i { animation-delay:.5s }
         #empty .verse { display:block; margin-top:8px; font:400 11.5px/1.6 ${SERIF}; font-style:normal; letter-spacing:.24em; opacity:.72 }
-        /* 知韫 seal: a small cinnabar mark, slightly askew like a hand-pressed stamp. */
+        /* 知韫 seal: a small seal mark following the active theme, slightly askew like a hand-pressed stamp. */
         .seal {
           display:inline-grid; place-items:center; flex:none; width:15px; height:15px; border-radius:3px;
-          background:color-mix(in srgb,var(--hud-hot) 78%,#7a1d12); color:#fbefe6;
-          font:600 10px/1 ${SERIF}; transform:rotate(-4deg); opacity:.9;
-          box-shadow:inset 0 0 0 1px rgba(255,240,230,.26)
+          background:linear-gradient(135deg,var(--zy-seal-1,#cc3f2e),var(--zy-seal-3,#8f1c14)); color:var(--zy-seal-ink,#fff8f1);
+          font:600 10px/1 ${SERIF}; transform:rotate(-4deg); opacity:.92;
+          box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--zy-seal-ink,#fff8f1) 28%,transparent)
         }
 
         @media(max-width:520px) { #live .seg { display:none } }
@@ -968,15 +968,15 @@ export function installMeter() {
     const qHost = document.createElement('span')
     qHost.id = 'zhiyun-quota'
     const qShadow = qHost.attachShadow({ mode: 'closed' })
-    const TOP_ARC = 'M 5.30 6.77 A 8.5 8.5 0 0 1 18.70 6.77'
-    const BOT_ARC = 'M 3.51 12.30 A 8.5 8.5 0 0 0 20.49 12.30'
-    const ringSvg = (cls, size, sw) => `
-      <svg class="${cls}" viewBox="1.6 1.6 20.8 20.8" width="${size}" height="${size}" aria-hidden="true">
-        <path class="q-track q-top-track" d="${TOP_ARC}" pathLength="100" stroke-width="${sw}"/>
-        <path class="q-fill q-top-fill" d="${TOP_ARC}" pathLength="100" stroke-dasharray="0 100" stroke-width="${sw}"/>
-        <path class="q-track q-bot-track" d="${BOT_ARC}" pathLength="100" stroke-width="${sw}"/>
-        <path class="q-fill q-bot-fill" d="${BOT_ARC}" pathLength="100" stroke-dasharray="0 100" stroke-width="${sw}"/>
-        <rect class="q-core" x="9.9" y="9.9" width="4.2" height="4.2" rx="1" transform="rotate(45 12 12)"/>
+    const BOLT_D = 'M13.1 6.0 7.9 12.6h3.7l-.7 5.4 5.2-6.6h-3.7Z'
+    const ringSvg = (cls, size, sw, clipId) => `
+      <svg class="${cls}" viewBox="1.4 1.4 21.2 21.2" width="${size}" height="${size}" aria-hidden="true">
+        <defs><clipPath id="${clipId}"><path d="${BOLT_D}"/></clipPath></defs>
+        <circle class="q-track q-ring-track" cx="12" cy="12" r="8.9" stroke-width="${sw}"/>
+        <circle class="q-fill q-ring-fill" cx="12" cy="12" r="8.9" pathLength="100" stroke-dasharray="0 100" stroke-width="${sw}" transform="rotate(-90 12 12)"/>
+        <path class="q-bolt-track" d="${BOLT_D}"/>
+        <rect class="q-bolt-fill" x="6" y="18" width="12" height="0" clip-path="url(#${clipId})"/>
+        <path class="q-bolt-rim" d="${BOLT_D}"/>
       </svg>`
     qShadow.innerHTML = `
       <style>
@@ -992,7 +992,7 @@ export function installMeter() {
           --sub:color-mix(in srgb,var(--ink) 48%,transparent);
           --line:var(--zy-line,color-mix(in srgb,var(--ink) 12%,transparent));
           --ring-top:var(--accent);
-          --ring-bot:color-mix(in srgb,var(--ink) 74%,var(--celadon));
+          --ring-bot:color-mix(in srgb,var(--ink) 80%,var(--accent));
           font:12px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
           font-variant-numeric:tabular-nums; color:var(--ink)
         }
@@ -1016,9 +1016,8 @@ export function installMeter() {
           box-shadow:0 2px 10px color-mix(in srgb,var(--accent) 14%,transparent),inset 0 1px 0 rgba(255,255,255,.08)
         }
         #q-btn:hover .q-mini,#q-btn[aria-expanded=true] .q-mini {
-          filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 34%,transparent))
+          filter:drop-shadow(0 0 4.5px color-mix(in srgb,var(--accent) 36%,transparent))
         }
-        #q-btn:hover .q-core,#q-btn[aria-expanded=true] .q-core { opacity:.82 }
         #q-btn.is-warn {
           padding:0 6.5px 0 4px;
           border-color:color-mix(in srgb,var(--gold) 26%,transparent);
@@ -1041,9 +1040,11 @@ export function installMeter() {
         #q-btn:hover .q-track,#q-btn[aria-expanded=true] .q-track { opacity:.22 }
         .q-track.is-empty { stroke:var(--hot); opacity:.34 }
         .q-fill { fill:none; stroke:var(--ring-top); stroke-linecap:round; transition:stroke-dasharray .42s cubic-bezier(.22,1,.36,1),stroke .25s ease,opacity .25s ease }
-        .q-core { fill:var(--accent); opacity:.44; transition:fill .25s ease,opacity .2s ease }
-        .q-svg.is-warn .q-core { fill:var(--gold); opacity:.64 }
-        .q-svg.is-hot .q-core { fill:var(--hot); opacity:.72 }
+        .q-bolt-track { fill:var(--ink); opacity:.16; transition:fill .25s ease,opacity .25s ease }
+        #q-btn:hover .q-bolt-track,#q-btn[aria-expanded=true] .q-bolt-track { opacity:.22 }
+        .q-bolt-track.is-empty { fill:var(--hot); opacity:.34 }
+        .q-bolt-fill { fill:var(--ring-bot); transition:y .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1),fill .25s ease,opacity .25s ease }
+        .q-bolt-rim { fill:none; stroke:var(--ink); stroke-width:.45; stroke-linejoin:round; opacity:.18; pointer-events:none }
 
         section#q-pop {
           position:fixed; inset:auto; margin:0; box-sizing:border-box;
@@ -1094,8 +1095,10 @@ export function installMeter() {
         .q-hero-svg { filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 18%,transparent)) }
         .q-hero-rows { display:flex; flex-direction:column; gap:7px; min-width:0 }
         .q-hero-row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0 }
-        .q-hero-k { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-        .q-hero-k i { width:6px; height:6px; border-radius:50%; flex:none; background:var(--dot,var(--accent)) }
+        .q-hero-k { display:inline-flex; align-items:center; gap:5.5px; font-size:11.5px; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+        .q-hero-k .q-glyph { display:inline-grid; place-items:center; width:10px; height:10px; flex:none; color:var(--dot,var(--accent)) }
+        .q-hero-k .q-glyph svg { display:block }
+        .q-hero-k .q-glyph-ring { box-sizing:border-box; border-radius:50%; border:1.75px solid var(--dot,var(--accent)) }
         .q-hero-v { display:inline-flex; align-items:baseline; gap:5px; white-space:nowrap; flex:none }
         .q-hero-v b { font-size:13px; font-weight:640; color:var(--ink) }
         .q-hero-v b.is-warn { color:var(--gold) }
@@ -1107,7 +1110,6 @@ export function installMeter() {
         .q-group + .q-group { padding-top:9px; border-top:1px solid var(--line) }
         .q-ghead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0 }
         .q-gname { font:600 12px/1.3 ${SERIF}; letter-spacing:.03em; color:var(--ink); white-space:nowrap }
-        .q-gmodels { font-size:10.5px; color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
         .q-bucket { display:flex; flex-direction:column; gap:4.5px }
         .q-btop { display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:11.5px }
         .q-blabel { color:var(--soft); font-weight:500 }
@@ -1154,16 +1156,17 @@ export function installMeter() {
         .q-foot-l { display:inline-flex; align-items:center; gap:6px; min-width:0 }
         .q-seal {
           display:inline-grid; place-items:center; flex:none; width:14px; height:14px; border-radius:3px;
-          background:color-mix(in srgb,var(--hot) 82%,#7a1d12); color:#fbefe6;
-          font:600 9.5px/1 ${SERIF}; transform:rotate(-4deg); opacity:.9
+          background:linear-gradient(135deg,var(--zy-seal-1,#cc3f2e),var(--zy-seal-3,#8f1c14)); color:var(--zy-seal-ink,#fff8f1);
+          font:600 9.5px/1 ${SERIF}; transform:rotate(-4deg); opacity:.92;
+          box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--zy-seal-ink,#fff8f1) 26%,transparent)
         }
         .q-foot-r { color:var(--sub); white-space:nowrap }
         @media (prefers-reduced-motion:reduce) {
-          .q-fill,.q-bar i,section#q-pop:popover-open,#q-refresh.is-spinning svg { animation:none; transition:none }
+          .q-fill,.q-bolt-fill,.q-bar i,section#q-pop:popover-open,#q-refresh.is-spinning svg { animation:none; transition:none }
         }
       </style>
       <button id="q-btn" type="button" aria-expanded="false" aria-controls="q-pop">
-        ${ringSvg('q-svg q-mini', 17.5, 2.15)}
+        ${ringSvg('q-svg q-mini', 18, 2.1, 'zyBoltMini')}
         <span id="q-pct"><span id="q-num"></span><small class="q-u">%</small></span>
       </button>
       <section id="q-pop" popover="manual">
@@ -1181,7 +1184,7 @@ export function installMeter() {
         </div>
         <div class="q-body">
           <div id="q-hero" hidden>
-            ${ringSvg('q-svg q-hero-svg', 46, 2.0)}
+            ${ringSvg('q-svg q-hero-svg', 48, 1.95, 'zyBoltHero')}
             <div class="q-hero-rows"></div>
           </div>
           <div id="q-groups"></div>
@@ -1199,7 +1202,7 @@ export function installMeter() {
     const qRefresh = qSel('#q-refresh')
     const qClose = qSel('#q-close')
     let qPinned = false, qTimer = null, qTick = null
-    let qData = null, qLang = 'zh', qStamp = '', refreshSeq = 0, mountedRow = null
+    let qData = null, qLang = 'zh', qStamp = '', refreshSeq = 0, mountedRow = null, taggedRow = null, taggedTitleImg = null
 
     const qAdd = (parent, tag, text = '', cls = '') => {
       const el = document.createElement(tag)
@@ -1211,9 +1214,26 @@ export function installMeter() {
 
     function ensureHostStyle() {
       if (!document.head || document.getElementById(styleId)) return
+      const sidebarIcon = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M15.2 3.5H6.5a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3V8.8"/>' +
+        '<circle cx="19.3" cy="4.7" r="1.15" fill="#000" stroke="none"/>' +
+        '<path d="M12 7.3 16.7 12 12 16.7 7.3 12Z"/>' +
+        '<circle cx="12" cy="12" r="1.05" fill="#000" stroke="none"/>' +
+        '</svg>'
+      )
       const st = document.createElement('style')
       st.id = styleId
-      st.textContent = '[data-zhiyun-quota-row]{position:relative!important}[data-zhiyun-quota-row="full"] a{padding-right:66px!important}[data-zhiyun-quota-row="compact"] a{padding-right:34px!important}'
+      st.textContent =
+        '[data-zhiyun-quota-row]{position:relative!important}' +
+        '[data-zhiyun-quota-row="full"] a{padding-right:66px!important}' +
+        '[data-zhiyun-quota-row="compact"] a{padding-right:34px!important}' +
+        ':is([data-zhiyun-sidebar-row] img,[data-testid="plugin-sidebar-sortable-item"] :is(a[href*="agy-tools"],a[href*="zhiyun"],a[aria-label="Zhiyun"],a[aria-label="知韫"]) img,[data-testid="plugin-sidebar-sortable-item"] img:is([src*="agy-tools"],[alt="Zhiyun"],[alt="知韫"])){' +
+        'object-fit:none!important;object-position:-9999px -9999px!important;' +
+        'background:currentColor!important;background-clip:content-box!important;' +
+        'border:0!important;border-radius:0!important;box-shadow:none!important;' +
+        `-webkit-mask-image:url("${sidebarIcon}")!important;-webkit-mask-position:center!important;-webkit-mask-size:contain!important;-webkit-mask-repeat:no-repeat!important;` +
+        `mask-image:url("${sidebarIcon}")!important;mask-position:center!important;mask-size:contain!important;mask-repeat:no-repeat!important}`
       document.head.append(st)
     }
 
@@ -1250,13 +1270,53 @@ export function installMeter() {
       row.setAttribute?.('data-zhiyun-quota-row', compact ? 'compact' : 'full')
     }
 
+    function tagSidebarRow() {
+      if (taggedRow?.isConnected) return taggedRow
+      const row = findSidebarRow()
+      if (taggedRow && taggedRow !== row) taggedRow.removeAttribute?.('data-zhiyun-sidebar-row')
+      taggedRow = row
+      row?.setAttribute?.('data-zhiyun-sidebar-row', '')
+      return row
+    }
+
+    function findTitleSealImg() {
+      const titles = document.querySelectorAll('[data-testid="plugin-view-title-bar-title"]')
+      for (const title of titles) {
+        if (!/^(?:zhiyun|知韫)$/i.test((title.textContent || '').trim())) continue
+        const inButton = !!title.closest?.('button')
+        for (let cur = title, depth = 0; cur && depth < 4 && cur !== document.body; cur = cur.parentElement, depth++) {
+          const imgs = cur.querySelectorAll?.('img') || []
+          for (const img of imgs) {
+            if (img.closest?.('[data-zhiyun-sidebar-row],[data-testid="plugin-sidebar-sortable-item"]')) continue
+            if (!inButton && img.closest?.('button')) continue
+            return img
+          }
+          if (cur.matches?.('[class*="@container/titlebar"],header,nav')) break
+        }
+      }
+      const byAlt = document.querySelectorAll('[class*="@container/titlebar"] img:is([alt="Zhiyun"],[alt="知韫"])')
+      for (const img of byAlt) {
+        if (!img.closest?.('[data-zhiyun-sidebar-row],[data-testid="plugin-sidebar-sortable-item"]')) return img
+      }
+      return null
+    }
+
+    function tagBrandIcons() {
+      const row = tagSidebarRow()
+      const img = findTitleSealImg()
+      if (taggedTitleImg && taggedTitleImg !== img) taggedTitleImg.removeAttribute?.('data-zhiyun-seal-icon')
+      taggedTitleImg = img
+      img?.setAttribute?.('data-zhiyun-seal-icon', '')
+      return row
+    }
+
     function ensureMounted() {
+      const row = tagBrandIcons()
       if (!qData) return false
       if (qHost.isConnected && mountedRow?.isConnected) {
         syncCompactMode(mountedRow)
         return true
       }
-      const row = findSidebarRow()
       if (!row) return false
       if (mountedRow && mountedRow !== row) mountedRow.removeAttribute?.('data-zhiyun-quota-row')
       mountedRow = row
@@ -1354,35 +1414,55 @@ export function installMeter() {
     const levelOf = f => f == null ? 'calm' : f <= .15 ? 'hot' : f <= .35 ? 'warn' : 'calm'
     const arcColor = (f, defaultColor) => f == null ? defaultColor : f <= .15 ? 'var(--hot)' : f <= .35 ? 'var(--gold)' : defaultColor
 
-    function applyArcs(svgEl, topFrac, botFrac) {
+    function applyArcs(svgEl, ringFrac, boltFrac) {
       if (!svgEl) return
-      const topFill = svgEl.querySelector?.('.q-top-fill')
-      const topTrack = svgEl.querySelector?.('.q-top-track')
-      const botFill = svgEl.querySelector?.('.q-bot-fill')
-      const botTrack = svgEl.querySelector?.('.q-bot-track')
-      const setOne = (fill, track, frac, baseColor) => {
-        if (!fill || !track) return
-        if (frac == null) {
-          fill.setAttribute('stroke-dasharray', '0 100')
-          fill.style.opacity = '0'
-          track.classList.remove('is-empty')
-          return
-        }
-        const pct = Math.max(0, Math.min(100, frac * 100))
-        if (pct <= 0.05) {
-          fill.setAttribute('stroke-dasharray', '0 100')
-          fill.style.opacity = '0'
-          track.classList.add('is-empty')
+      const ringFill = svgEl.querySelector?.('.q-ring-fill')
+      const ringTrack = svgEl.querySelector?.('.q-ring-track')
+      const boltFill = svgEl.querySelector?.('.q-bolt-fill')
+      const boltTrack = svgEl.querySelector?.('.q-bolt-track')
+      if (ringFill && ringTrack) {
+        if (ringFrac == null) {
+          ringFill.setAttribute('stroke-dasharray', '0 100')
+          ringFill.style.opacity = '0'
+          ringTrack.classList.remove('is-empty')
         } else {
-          fill.setAttribute('stroke-dasharray', Math.max(2, pct).toFixed(1) + ' 100')
-          fill.style.opacity = '1'
-          fill.style.stroke = arcColor(frac, baseColor)
-          track.classList.remove('is-empty')
+          const pct = Math.max(0, Math.min(100, ringFrac * 100))
+          if (pct <= 0.05) {
+            ringFill.setAttribute('stroke-dasharray', '0 100')
+            ringFill.style.opacity = '0'
+            ringTrack.classList.add('is-empty')
+          } else {
+            ringFill.setAttribute('stroke-dasharray', Math.max(2, pct).toFixed(1) + ' 100')
+            ringFill.style.opacity = '1'
+            ringFill.style.stroke = arcColor(ringFrac, 'var(--ring-top)')
+            ringTrack.classList.remove('is-empty')
+          }
         }
       }
-      setOne(topFill, topTrack, topFrac, 'var(--ring-top)')
-      setOne(botFill, botTrack, botFrac, 'var(--ring-bot)')
-      const worst = [topFrac, botFrac].filter(v => v != null)
+      if (boltFill && boltTrack) {
+        if (boltFrac == null) {
+          boltFill.setAttribute('y', '18')
+          boltFill.setAttribute('height', '0')
+          boltFill.style.opacity = '0'
+          boltTrack.classList.remove('is-empty')
+        } else {
+          const clamped = Math.max(0, Math.min(1, boltFrac))
+          if (clamped <= 0.0005) {
+            boltFill.setAttribute('y', '18')
+            boltFill.setAttribute('height', '0')
+            boltFill.style.opacity = '0'
+            boltTrack.classList.add('is-empty')
+          } else {
+            const h = Math.max(1.4, clamped * 12)
+            boltFill.setAttribute('y', (18 - h).toFixed(2))
+            boltFill.setAttribute('height', h.toFixed(2))
+            boltFill.style.opacity = '1'
+            boltFill.style.fill = arcColor(clamped, 'var(--ring-bot)')
+            boltTrack.classList.remove('is-empty')
+          }
+        }
+      }
+      const worst = [ringFrac, boltFrac].filter(v => v != null)
       const lvl = worst.length ? levelOf(Math.min(...worst)) : 'calm'
       svgEl.classList.toggle('is-warn', lvl === 'warn')
       svgEl.classList.toggle('is-hot', lvl === 'hot')
@@ -1444,12 +1524,16 @@ export function installMeter() {
       const txt = (cn, en) => zh ? cn : en
       const nowMs = Date.now()
       const sum = qData.summary || {}
-      const topFrac = sum.short ? sum.short.remaining : null
-      const botFrac = sum.long ? sum.long.remaining : null
+      // Outer ring = weekly pool (or sole pool when no weekly split exists); inner lightning bolt = 5h burst pool.
+      const singlePool = !sum.long && sum.short?.window === 'pool'
+      const ringItem = singlePool ? sum.short : (sum.long || null)
+      const boltItem = singlePool ? null : (sum.short || null)
+      const ringFrac = ringItem ? ringItem.remaining : null
+      const boltFrac = boltItem ? boltItem.remaining : null
       const binding = sum.binding
       const lvl = levelOf(binding)
 
-      applyArcs(qSel('.q-mini'), topFrac, botFrac)
+      applyArcs(qSel('.q-mini'), ringFrac, boltFrac)
       qBtn.classList.toggle('is-warn', lvl === 'warn')
       qBtn.classList.toggle('is-hot', lvl === 'hot')
       const pctEl = qSel('#q-pct')
@@ -1500,18 +1584,25 @@ export function installMeter() {
         const hasHero = sum.short != null || sum.long != null
         heroEl.hidden = !hasHero
         if (hasHero) {
-          applyArcs(qSel('.q-hero-svg'), topFrac, botFrac)
+          applyArcs(qSel('.q-hero-svg'), ringFrac, boltFrac)
           heroRows.replaceChildren()
-          const addHeroLine = (item, dotColor, arcNameCn, arcNameEn) => {
+          const addHeroLine = (item, dotColor, kind) => {
             if (!item) return
             const row = qAdd(heroRows, 'div', '', 'q-hero-row')
             const k = qAdd(row, 'span', '', 'q-hero-k')
-            const dot = qAdd(k, 'i')
-            dot.style.setProperty('--dot', arcColor(item.remaining, dotColor))
+            const col = arcColor(item.remaining, dotColor)
+            if (kind === 'bolt') {
+              const glyph = qAdd(k, 'span', '', 'q-glyph')
+              glyph.style.setProperty('--dot', col)
+              glyph.innerHTML = `<svg viewBox="6 5 12 14" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="${BOLT_D}"/></svg>`
+            } else {
+              const glyph = qAdd(k, 'i', '', 'q-glyph q-glyph-ring')
+              glyph.style.setProperty('--dot', col)
+            }
             const name = item.window === '5h' ? txt('5 小时余量', '5-hour left')
               : item.window === 'weekly' ? txt('每周余量', 'Weekly left')
               : groupLabel(item.group || item.label, zh)
-            k.append(document.createTextNode(txt(arcNameCn + ' · ', arcNameEn + ' · ') + name))
+            k.append(document.createTextNode(name))
             const v = qAdd(row, 'span', '', 'q-hero-v')
             const bLvl = levelOf(item.remaining)
             addPct(v, 'b', item.remaining, bLvl === 'hot' ? 'is-hot' : bLvl === 'warn' ? 'is-warn' : '')
@@ -1521,8 +1612,8 @@ export function installMeter() {
               if (rs.full) sm.title = txt('重置时间：', 'Resets at ') + rs.full
             }
           }
-          addHeroLine(sum.short, 'var(--ring-top)', '上弧', 'Top')
-          addHeroLine(sum.long, 'var(--ring-bot)', '下弧', 'Bottom')
+          addHeroLine(boltItem, 'var(--ring-bot)', 'bolt')
+          addHeroLine(ringItem, 'var(--ring-top)', 'ring')
         }
       }
 
@@ -1532,12 +1623,9 @@ export function installMeter() {
         for (const g of qData.groups || []) {
           const card = qAdd(groupsEl, 'div', '', 'q-group')
           const ghead = qAdd(card, 'div', '', 'q-ghead')
-          qAdd(ghead, 'span', groupLabel(g.name, zh), 'q-gname')
+          const gname = qAdd(ghead, 'span', groupLabel(g.name, zh), 'q-gname')
           const subText = g.models?.length ? g.models.join(' · ') : (g.description || '')
-          if (subText) {
-            const sub = qAdd(ghead, 'span', subText, 'q-gmodels')
-            sub.title = subText
-          }
+          if (subText) gname.title = subText
           for (const b of g.buckets || []) {
             const bEl = qAdd(card, 'div', '', 'q-bucket')
             const top = qAdd(bEl, 'div', '', 'q-btop')
@@ -1582,12 +1670,6 @@ export function installMeter() {
             qAdd(row, 'span', txt('AI 点数超额', 'AI credit overages'))
             qAdd(row, 'b', c.overageEnabled ? txt('已开启', 'Enabled') : txt('未开启', 'Off'))
           }
-          if (c.flowAvailable != null) {
-            hasExtra = true
-            const row = qAdd(extrasEl, 'div', '', 'q-extra-row')
-            qAdd(row, 'span', txt('流程点数', 'Flow credits'))
-            qAdd(row, 'b', c.flowMonthly ? `${fmtN(c.flowAvailable)} / ${fmtN(c.flowMonthly)}` : fmtN(c.flowAvailable))
-          }
         }
         if (qData.bankedResets != null && qData.bankedResets > 0) {
           hasExtra = true
@@ -1631,10 +1713,21 @@ export function installMeter() {
         mountedRow.removeAttribute?.('data-zhiyun-quota-row')
         mountedRow = null
       }
+      if (taggedRow) {
+        taggedRow.removeAttribute?.('data-zhiyun-sidebar-row')
+        taggedRow = null
+      }
+      if (taggedTitleImg) {
+        taggedTitleImg.removeAttribute?.('data-zhiyun-seal-icon')
+        taggedTitleImg = null
+      }
       document.getElementById(styleId)?.remove()
       qData = null
       qStamp = ''
     }
+
+    ensureHostStyle()
+    tagBrandIcons()
 
     return {
       updateQuota,

@@ -751,16 +751,12 @@ export function normalizeQuotaSummary(quotaRes = null, statusRes = null, configs
     planInfo.monthlyPromptCredits ?? planInfo.monthly_prompt_credits ??
     planInfo.monthlyCredits ?? planInfo.monthly_credits
   )
-  const availFlow = finiteNumber(planStatus.availableFlowCredits ?? planStatus.available_flow_credits)
-  const monthlyFlow = finiteNumber(planInfo.monthlyFlowCredits ?? planInfo.monthly_flow_credits)
   const overageRaw = planStatus.overageEnabled ?? planStatus.enableAiCreditOverages ?? quotaRoot.overageEnabled ?? quotaRoot.enableAiCreditOverages
   const overageEnabled = typeof overageRaw === 'boolean' ? overageRaw : null
-  const credits = (availPrompt != null || availFlow != null || overageEnabled != null)
+  const credits = (availPrompt != null || overageEnabled != null)
     ? {
       available: availPrompt != null ? Math.max(0, Math.round(availPrompt)) : null,
       monthly: monthlyPrompt != null && monthlyPrompt > 0 ? Math.round(monthlyPrompt) : null,
-      flowAvailable: availFlow != null ? Math.max(0, Math.round(availFlow)) : null,
-      flowMonthly: monthlyFlow != null && monthlyFlow > 0 ? Math.round(monthlyFlow) : null,
       overageEnabled
     }
     : null

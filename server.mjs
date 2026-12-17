@@ -35,15 +35,40 @@ const themes = {
   apricot: { background: '#f7f1ef', foregroundOverride: '#2b1e1f', primary: '#9a3f4a', primaryForegroundOverride: '#fff8f7', codeForegroundOverride: '#843540' }
 }
 const accents = {
-  jade:  { gold: '#826938', celadon: '#7eb2a6', surface: '#fafcfb', sidebar: '#e7efec', spec: 'rgba(255,255,255,.78)', glow: 'rgba(18,40,37,.09)' },
-  amber: { gold: '#bd8028', celadon: '#6b8779', surface: '#fffdf8', sidebar: '#f2eadc', spec: 'rgba(255,252,245,.80)', glow: 'rgba(44,32,23,.10)' },
-  ink:   { gold: '#ebb566', celadon: '#5ea8b5', surface: '#162430', sidebar: '#101c28', spec: 'rgba(220,238,246,.085)', glow: 'rgba(4,10,16,.48)' },
-  snow:  { gold: '#8f4a3c', celadon: '#8aa6bd', surface: '#fbfcfd', sidebar: '#e6ebf0', spec: 'rgba(255,255,255,.80)', glow: 'rgba(22,34,48,.09)' },
-  apricot: { gold: '#a8743a', celadon: '#7f9a7c', surface: '#fffcfb', sidebar: '#f1e7e4', spec: 'rgba(255,252,251,.80)', glow: 'rgba(43,30,31,.10)' }
+  jade:  { gold: '#826938', celadon: '#7eb2a6', surface: '#fafcfb', sidebar: '#e7efec', spec: 'rgba(255,255,255,.78)', glow: 'rgba(18,40,37,.09)', seal: ['#2a7d6f', '#1b5e53', '#114039', '#f4fbf8', '#082420'] },
+  amber: { gold: '#bd8028', celadon: '#6b8779', surface: '#fffdf8', sidebar: '#f2eadc', spec: 'rgba(255,252,245,.80)', glow: 'rgba(44,32,23,.10)', seal: ['#bd6b22', '#984e15', '#6f350d', '#fff8ee', '#421d05'] },
+  ink:   { gold: '#ebb566', celadon: '#5ea8b5', surface: '#162430', sidebar: '#101c28', spec: 'rgba(220,238,246,.085)', glow: 'rgba(4,10,16,.48)', seal: ['#3b8994', '#266a75', '#184954', '#f0fbfb', '#0a242b'] },
+  snow:  { gold: '#8f4a3c', celadon: '#8aa6bd', surface: '#fbfcfd', sidebar: '#e6ebf0', spec: 'rgba(255,255,255,.80)', glow: 'rgba(22,34,48,.09)', seal: ['#466e9b', '#315176', '#1f3754', '#f5f9fd', '#102033'] },
+  apricot: { gold: '#a8743a', celadon: '#7f9a7c', surface: '#fffcfb', sidebar: '#f1e7e4', spec: 'rgba(255,252,251,.80)', glow: 'rgba(43,30,31,.10)', seal: ['#c24b56', '#9e323d', '#751e28', '#fff7f5', '#4a0f17'] }
 }
 
 const asset = path => readFileSync(new URL('assets/' + path, import.meta.url), 'base64')
 const imageUrl = bytes => 'data:image/webp;base64,' + bytes
+function sealSvgDataUrl([c1, c2, c3, ink, shadow]) {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">` +
+    `<defs>` +
+    `<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="10" y1="8" x2="118" y2="120">` +
+    `<stop offset="0" stop-color="${c1}"/><stop offset=".52" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/>` +
+    `</linearGradient>` +
+    `<radialGradient id="s" gradientUnits="userSpaceOnUse" cx="38" cy="30" r="98">` +
+    `<stop offset="0" stop-color="#ffffff" stop-opacity=".14"/><stop offset=".58" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".16"/>` +
+    `</radialGradient>` +
+    `</defs>` +
+    `<rect x="6" y="6" width="116" height="116" rx="13" fill="url(#g)"/>` +
+    `<rect x="6" y="6" width="116" height="116" rx="13" fill="url(#s)"/>` +
+    `<path fill="none" stroke="${ink}" stroke-opacity=".82" stroke-width="3.1" stroke-linecap="butt" stroke-linejoin="round" d="M 21 15.5 H 96 M 104 15.5 H 107 Q 112.5 15.5 112.5 21 V 107 Q 112.5 112.5 107 112.5 H 34 M 26 112.5 H 21 Q 15.5 112.5 15.5 107 V 21 Q 15.5 15.5 21 15.5"/>` +
+    `<g transform="translate(0 1.4)" fill="none" stroke="${shadow}" stroke-opacity=".28" stroke-linecap="square" stroke-linejoin="round">` +
+    `<g stroke-width="6.5"><path d="M 31 35.5 H 50 M 26.5 49.5 H 54 M 27.5 64 H 52.5 V 80.5 H 49 M 39.5 28.5 V 97.5"/><path d="M 68 30 H 98 V 56.5 H 68 Z M 69 43.2 H 97"/><path d="M 67 96 V 70 H 99 V 96 M 62.5 96 H 103.5"/></g>` +
+    `<path stroke-width="5.6" d="M 77.7 70.5 V 95.5 M 88.3 70.5 V 95.5"/>` +
+    `</g>` +
+    `<g fill="none" stroke="${ink}" stroke-linecap="square" stroke-linejoin="round">` +
+    `<g stroke-width="6.5"><path d="M 31 35.5 H 50 M 26.5 49.5 H 54 M 27.5 64 H 52.5 V 80.5 H 49 M 39.5 28.5 V 97.5"/><path d="M 68 30 H 98 V 56.5 H 68 Z M 69 43.2 H 97"/><path d="M 67 96 V 70 H 99 V 96 M 62.5 96 H 103.5"/></g>` +
+    `<path stroke-width="5.6" d="M 77.7 70.5 V 95.5 M 88.3 70.5 V 95.5"/>` +
+    `</g>` +
+    `</svg>`
+  return 'data:image/svg+xml,' + encodeURIComponent(svg)
+}
 function wallpaper({ theme, background = 'preset' }, paths = defaultPaths) {
   if (background === 'none') return ''
   if (background === 'custom') {
@@ -60,6 +85,8 @@ function windowTheme(prefs, paths = defaultPaths) {
   const theme = themes[key]
   const tone = accents[key]
   const isInk = key === 'ink'
+  const [seal1, seal2, seal3, sealInk] = tone.seal
+  const sealUrl = sealSvgDataUrl(tone.seal)
   const photo = wallpaper({ ...prefs, theme: key }, paths)
   const strength = prefs.opacity ?? 76
   const veil = (weight, floor = 0, color = theme.background) =>
@@ -83,6 +110,10 @@ function windowTheme(prefs, paths = defaultPaths) {
       --zy-surface: ${tone.surface};
       --zy-spec: ${tone.spec};
       --zy-line: color-mix(in srgb, ${isInk ? '#d6eaf4' : 'var(--zy-ink)'} ${isInk ? '12%' : '11%'}, transparent);
+      --zy-seal-1: ${seal1};
+      --zy-seal-2: ${seal2};
+      --zy-seal-3: ${seal3};
+      --zy-seal-ink: ${sealInk};
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) ::selection {
       background: color-mix(in srgb, var(--zy-accent) ${isInk ? '26%' : '20%'}, transparent);
@@ -156,6 +187,15 @@ function windowTheme(prefs, paths = defaultPaths) {
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row:hover {
       background-color: color-mix(in srgb, var(--zy-accent) ${isInk ? '12%' : '8.5%'}, transparent);
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) :is(
+      img[data-zhiyun-seal-icon],
+      img:is([alt="Zhiyun"],[alt="知韫"],[src*="agy-tools"][src*="logo.svg"]):not([data-zhiyun-sidebar-row] img):not([data-testid="plugin-sidebar-sortable-item"] img)
+    ) {
+      object-fit: none !important;
+      object-position: -9999px -9999px !important;
+      background: url("${sealUrl}") center / contain no-repeat !important;
+      background-clip: content-box !important;
     }`
 }
 

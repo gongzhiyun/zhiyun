@@ -180,7 +180,22 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
     assert.ok(html.includes('data-theme-id="' + key + '"'))
     assert.ok(html.includes('data-skin-choice="' + key + '"'))
     assert.ok(new RegExp('\\b' + key + ":\\['").test(html))
+    // Seal stone palette stays synced between server.mjs windowTheme and dashboard.html skins.
+    const [s1, s2, s3, sInk, sShadow] = accents[key].seal
+    assert.ok(html.includes(`--seal-1:${s1}; --seal-2:${s2}; --seal-3:${s3};`))
+    assert.ok(html.includes(`--seal-ink:${sInk}; --seal-shadow:${sShadow};`))
+    const css = windowTheme({ theme: key, background: 'none', previous: { themeMode: null } })
+    assert.ok(css.includes('--zy-seal-2: ' + s2))
+    assert.ok(css.includes('img[data-zhiyun-seal-icon]'))
+    assert.ok(css.includes('background: url("data:image/svg+xml,'))
+    const encoded = css.match(/background: url\("data:image\/svg\+xml,([^"]+)"\)/)?.[1]
+    assert.ok(encoded)
+    const decoded = decodeURIComponent(encoded)
+    assert.ok(decoded.includes(`stop-color="${s2}"`))
+    assert.ok(decoded.includes(`stroke="${sInk}"`))
+    assert.ok(decoded.includes(`stroke="${sShadow}"`))
   }
+  assert.equal(windowTheme({ theme: 'jade', background: 'none' }), '')
 
   const appVersion = html.match(/appInfo:\{\s*name:'Zhiyun',\s*version:'([^']+)'/)?.[1]
   assert.equal(appVersion, manifest.version)
@@ -1074,6 +1089,14 @@ test('dashboard.html inline script parses cleanly', () => {
   assert.equal((html.match(/ data-sk /g) || []).length, 2)
   assert.match(match[1], /function render\(data\) \{\s+clearSkeleton\(\)/)
   assert.equal((match[1].match(/(?<!function )clearSkeleton\(\)/g) || []).length, 3)
+  // Call history, trend, and diagnostics live as three parallel ARIA tabs in the top header bar.
+  assert.match(html, /class="nav-tabs" role="tablist"/)
+  assert.match(html, /id="tab-calls" role="tab"[^>]*aria-controls="panel-calls"/)
+  assert.match(html, /id="tab-trend" role="tab"[^>]*aria-controls="panel-trend"/)
+  assert.match(html, /id="tab-insights" role="tab"[^>]*aria-controls="panel-insights"/)
+  assert.match(html, /id="panel-calls" role="tabpanel"/)
+  assert.match(html, /id="panel-trend" role="tabpanel"/)
+  assert.match(html, /id="panel-insights" role="tabpanel"/)
 })
 
 test('pageLiveUsage computes full-session summary and per-turn totals across pages', () => {
@@ -2491,7 +2514,7 @@ test('normalizeQuotaSummary parses 5h/weekly buckets, proto3 zero omission, fall
   assert.equal(merged.summary.long.remaining, 0.5)
   assert.equal(merged.summary.binding, 0)
   assert.equal(merged.summary.exhausted, true)
-  assert.deepEqual(merged.credits, { available: 420, monthly: 5000, flowAvailable: null, flowMonthly: null, overageEnabled: true })
+  assert.deepEqual(merged.credits, { available: 420, monthly: 5000, overageEnabled: true })
   assert.equal(merged.bankedResets, 2)
   // Zero PII leaks
   const serialized = JSON.stringify(merged)
@@ -2683,10 +2706,10 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
   const mkSvg = () => {
     const svg = new QStub('svg')
     svg._map = new Map([
-      ['.q-top-fill', new QStub('path')],
-      ['.q-top-track', new QStub('path')],
-      ['.q-bot-fill', new QStub('path')],
-      ['.q-bot-track', new QStub('path')]
+      ['.q-ring-fill', new QStub('circle')],
+      ['.q-ring-track', new QStub('circle')],
+      ['.q-bolt-fill', new QStub('rect')],
+      ['.q-bolt-track', new QStub('path')]
     ])
     return svg
   }
@@ -2733,6 +2756,13 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
   zhiyunLink.textContent = '知韫'
   zhiyunRow.append(zhiyunLink)
 
+  const titleWrap = new QStub('div')
+  const titleImg = new QStub('img', { src: 'data:image/svg+xml;base64,abc' })
+  const titleLabel = new QStub('span', { 'data-testid': 'plugin-view-title-bar-title' })
+  titleLabel.textContent = '知韫'
+  titleWrap.append(titleImg, titleLabel)
+  titleWrap.querySelectorAll = sel => (sel === 'img' ? [titleImg] : [])
+
   const head = new QStub('head')
   let hostStyleEl = null
   let shadowIdx = 0
@@ -2759,6 +2789,7 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
     createTextNode(text) { return { nodeType: 3, textContent: String(text) } },
     querySelectorAll(sel) {
       if (sel === '[data-testid="plugin-sidebar-sortable-item"]') return [otherRow, zhiyunRow]
+      if (sel === '[data-testid="plugin-view-title-bar-title"]') return [titleLabel]
       return []
     },
     querySelector() { return null },
@@ -2782,7 +2813,7 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
         ]
       }
     ],
-    credits: { available: 500, monthly: 5000, flowAvailable: null, flowMonthly: null, overageEnabled: true },
+    credits: { available: 500, monthly: 5000, overageEnabled: true },
     bankedResets: 1,
     summary: {
       short: { remaining: 0.85, resetAt: fixedNow + 2 * 3600_000 + 15 * 60_000, group: 'Gemini Models', label: '5-hour limit', window: '5h' },
@@ -2795,6 +2826,17 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
   try {
     assert.equal(installMeter(), true)
     assert.deepEqual(win.zhiyunMeter.state(), ['', 0, 0])
+    assert.equal(zhiyunRow.getAttribute('data-zhiyun-sidebar-row'), '')
+    assert.equal(otherRow.getAttribute('data-zhiyun-sidebar-row'), null)
+    assert.equal(titleImg.getAttribute('data-zhiyun-seal-icon'), '')
+
+    // Switching the plugin view title bar to another plugin strips data-zhiyun-seal-icon even if <img> is reused
+    titleLabel.textContent = 'Other Plugin'
+    win.zhiyunMeter.state()
+    assert.equal(titleImg.getAttribute('data-zhiyun-seal-icon'), null)
+    titleLabel.textContent = '知韫'
+    win.zhiyunMeter.state()
+    assert.equal(titleImg.getAttribute('data-zhiyun-seal-icon'), '')
 
     // Mounts ONLY on Zhiyun sidebar row, never Other plugin row
     win.zhiyunMeter.updateQuota(sampleQuota, 'zh')
@@ -2803,12 +2845,16 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
     assert.equal(zhiyunRow.children[1].id, 'zhiyun-quota')
     assert.equal(zhiyunRow.getAttribute('data-zhiyun-quota-row'), 'full')
     assert.ok(hostStyleEl)
+    assert.ok(hostStyleEl.textContent.includes('[data-zhiyun-sidebar-row] img'))
+    assert.ok(hostStyleEl.textContent.includes('background:currentColor!important'))
+    assert.ok(hostStyleEl.textContent.includes('mask-image:url("data:image/svg+xml,'))
 
-    // Dual-arc geometry + two-tone theme color & warning state at 30% binding weekly quota
-    assert.equal(miniSvg._map.get('.q-top-fill').getAttribute('stroke-dasharray'), '85.0 100')
-    assert.equal(miniSvg._map.get('.q-top-fill').style.stroke, 'var(--ring-top)')
-    assert.equal(miniSvg._map.get('.q-bot-fill').getAttribute('stroke-dasharray'), '30.0 100')
-    assert.equal(miniSvg._map.get('.q-bot-fill').style.stroke, 'var(--gold)')
+    // Outer weekly ring (30% warn) + inner liquid-filled 5h lightning bolt (85% calm)
+    assert.equal(miniSvg._map.get('.q-ring-fill').getAttribute('stroke-dasharray'), '30.0 100')
+    assert.equal(miniSvg._map.get('.q-ring-fill').style.stroke, 'var(--gold)')
+    assert.equal(miniSvg._map.get('.q-bolt-fill').getAttribute('height'), '10.20')
+    assert.equal(miniSvg._map.get('.q-bolt-fill').getAttribute('y'), '7.80')
+    assert.equal(miniSvg._map.get('.q-bolt-fill').style.fill, 'var(--ring-bot)')
     assert.equal(qNum.textContent, '30')
     assert.equal(qBtn.classList.contains('is-warn'), true)
     assert.equal(qBtn.classList.contains('is-hot'), false)
@@ -2842,8 +2888,8 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
     }
     win.zhiyunMeter.updateQuota(exhaustedQuota, 'en', { refreshed: true })
     assert.equal(qRefresh.classList.contains('is-spinning'), false)
-    assert.equal(miniSvg._map.get('.q-top-fill').getAttribute('stroke-dasharray'), '0 100')
-    assert.equal(miniSvg._map.get('.q-top-track').classList.contains('is-empty'), true)
+    assert.equal(miniSvg._map.get('.q-bolt-fill').getAttribute('height'), '0')
+    assert.equal(miniSvg._map.get('.q-bolt-track').classList.contains('is-empty'), true)
     assert.equal(qBtn.classList.contains('is-hot'), true)
     assert.equal(qTitle.textContent, 'Model quota')
     assert.equal(qNum.textContent, '0')
@@ -2862,6 +2908,8 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
     win.zhiyunMeter.dispose()
     assert.equal(zhiyunRow.children.length, 1)
     assert.equal(zhiyunRow.getAttribute('data-zhiyun-quota-row'), null)
+    assert.equal(zhiyunRow.getAttribute('data-zhiyun-sidebar-row'), null)
+    assert.equal(titleImg.getAttribute('data-zhiyun-seal-icon'), null)
   } finally {
     win.zhiyunMeter?.dispose()
     Date.now = saved.now

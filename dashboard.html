@@ -25,9 +25,8 @@
   --warn:var(--miss);
   --shadow:0 24px 68px rgba(16,39,37,.14),0 3px 12px rgba(16,39,37,.06);
   --card-shadow:0 1px 2px rgba(16,39,37,.035),0 14px 36px rgba(16,39,37,.055);
-  --seal-1:#1d685d; --seal-2:#144d45; --seal-3:#0d3630;
-  --seal-rim-1:rgba(184,226,216,.76); --seal-rim-2:rgba(82,126,116,.48);
-  --seal-w1:#fff3ce; --seal-w2:#c9f2e6; --seal-w3:#82d0c2; --seal-w4:#62baa9;
+  --seal-1:#2a7d6f; --seal-2:#1b5e53; --seal-3:#114039;
+  --seal-ink:#f4fbf8; --seal-shadow:#082420;
   --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;
   --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
   --number:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
@@ -44,9 +43,8 @@
   --error:#a83232; --sky:#f0e1c4;
   --shadow:0 24px 68px rgba(44,32,23,.15),0 3px 12px rgba(44,32,23,.06);
   --card-shadow:0 1px 2px rgba(44,32,23,.035),0 14px 36px rgba(44,32,23,.06);
-  --seal-1:#583823; --seal-2:#3b2416; --seal-3:#25160d;
-  --seal-rim-1:rgba(241,203,128,.65); --seal-rim-2:rgba(150,104,58,.42);
-  --seal-w1:#fff5d6; --seal-w2:#f7d47c; --seal-w3:#dea043; --seal-w4:#b7875c;
+  --seal-1:#bd6b22; --seal-2:#984e15; --seal-3:#6f350d;
+  --seal-ink:#fff8ee; --seal-shadow:#421d05;
 }
 :root[data-skin="snow"] {
   /* 雪霁 · Snow-cleared lake, plum-blossom red & indigo-ink 黛蓝 */
@@ -57,9 +55,8 @@
   --error:#a83c32; --sky:#d9e1ea;
   --shadow:0 24px 68px rgba(22,34,48,.14),0 3px 12px rgba(22,34,48,.06);
   --card-shadow:0 1px 2px rgba(22,34,48,.035),0 14px 36px rgba(22,34,48,.055);
-  --seal-1:#2f4d6e; --seal-2:#213a55; --seal-3:#15283d;
-  --seal-rim-1:rgba(200,218,236,.72); --seal-rim-2:rgba(90,116,146,.46);
-  --seal-w1:#fff3ce; --seal-w2:#d6e4f2; --seal-w3:#9ab6d2; --seal-w4:#7192b4;
+  --seal-1:#466e9b; --seal-2:#315176; --seal-3:#1f3754;
+  --seal-ink:#f5f9fd; --seal-shadow:#102033;
 }
 :root[data-skin="apricot"] {
   /* 杏雨 · Apricot blossom in spring drizzle, rouge 胭脂 & willow green */
@@ -70,9 +67,8 @@
   --error:#a83232; --sky:#efdcd8;
   --shadow:0 24px 68px rgba(43,30,31,.15),0 3px 12px rgba(43,30,31,.06);
   --card-shadow:0 1px 2px rgba(43,30,31,.035),0 14px 36px rgba(43,30,31,.06);
-  --seal-1:#6e2f37; --seal-2:#4f1f26; --seal-3:#331418;
-  --seal-rim-1:rgba(240,196,200,.66); --seal-rim-2:rgba(150,86,94,.42);
-  --seal-w1:#fff4dc; --seal-w2:#f6d0d2; --seal-w3:#df9aa2; --seal-w4:#b9757e;
+  --seal-1:#c24b56; --seal-2:#9e323d; --seal-3:#751e28;
+  --seal-ink:#fff7f5; --seal-shadow:#4a0f17;
 }
 :root[data-skin="ink"] {
   /* 松烟 · Prussian indigo-slate, veiled moonlight & silk-lantern gold */
@@ -92,9 +88,8 @@
   --cta-bg:#1e5c64; --cta-ink:#eef9fa; --cta-border:rgba(139,208,207,.30);
   --shadow:0 26px 76px rgba(4,10,16,.66),0 4px 14px rgba(4,10,16,.40);
   --card-shadow:0 1px 0 rgba(220,238,246,.06) inset,0 18px 46px rgba(4,10,16,.42);
-  --seal-1:#233c50; --seal-2:#172a3a; --seal-3:#0e1c28;
-  --seal-rim-1:rgba(164,218,220,.54); --seal-rim-2:rgba(235,181,102,.40);
-  --seal-w1:#ffe9b6; --seal-w2:#c6f0ea; --seal-w3:#7cc6cc; --seal-w4:#5b94b2;
+  --seal-1:#3b8994; --seal-2:#266a75; --seal-3:#184954;
+  --seal-ink:#f0fbfb; --seal-shadow:#0a242b;
 }
 html { background:var(--bg) }
 body {
@@ -140,7 +135,36 @@ h1,h2,h3,p,ul,ol { margin:0 }
 h1 { font-family:var(--display); font-size:20.5px; line-height:1.16; font-weight:600; color:var(--ink) }
 :lang(zh) h1 { letter-spacing:.13em }
 :lang(en) h1 { font-size:19.5px; letter-spacing:.018em }
-.brand .section-title { font-weight:460; font-size:13px; margin-left:3px; padding-left:13px; border-left:1px solid var(--rule); color:var(--sub); letter-spacing:.04em }
+.nav-tabs {
+  position:relative; display:inline-flex; align-items:stretch; gap:2px; align-self:stretch;
+  margin-left:0; padding-left:10px;
+  white-space:nowrap; flex:none;
+}
+.nav-tabs::before {
+  content:""; position:absolute; left:0; top:50%; transform:translateY(-50%);
+  width:1px; height:18px; background:var(--rule);
+}
+.nav-tab {
+  position:relative; display:inline-flex; align-items:center; gap:5.5px;
+  min-height:58px; padding:0 11px; border:0; border-radius:0; background:transparent;
+  font-size:13px; font-weight:480; letter-spacing:.04em; color:var(--sub);
+  cursor:pointer; transition:color .16s var(--ease),background .16s var(--ease);
+}
+.nav-tab:hover { color:var(--ink); background:color-mix(in srgb,var(--accent) 4.5%,transparent) }
+.nav-tab[aria-selected="true"] { color:var(--ink); font-weight:600 }
+.nav-tab[aria-selected="true"]::after {
+  content:""; position:absolute; left:9px; right:9px; bottom:0; height:2px; border-radius:2px 2px 0 0;
+  background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--gold) 52%,var(--accent)));
+}
+.nav-tab:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; border-radius:6px }
+.tab-badge {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:16px; height:16px; padding:0 4.5px; border-radius:999px;
+  font:600 10px/1 var(--number); font-variant-numeric:tabular-nums; letter-spacing:0;
+  color:var(--muted); background:var(--tray); border:1px solid var(--line);
+}
+.tab-badge.is-warn { color:var(--gold); background:color-mix(in srgb,var(--gold) 12%,transparent); border-color:color-mix(in srgb,var(--gold) 28%,transparent) }
+.tab-badge.is-err { color:var(--error); background:color-mix(in srgb,var(--error) 11%,transparent); border-color:color-mix(in srgb,var(--error) 26%,transparent) }
 
 .tools { display:flex; align-items:center; margin-left:auto; gap:6px; font-size:12.5px }
 .status {
@@ -618,23 +642,25 @@ main { padding-top:18px; padding-bottom:36px }
 .kpi-delta.is-good { color:var(--accent); background:var(--tint); border-color:color-mix(in srgb,var(--accent) 24%,transparent) }
 .kpi-delta.is-warn { color:var(--gold); background:color-mix(in srgb,var(--gold) 11%,transparent); border-color:color-mix(in srgb,var(--gold) 26%,transparent) }
 
-/* Song-Scroll Trend Ribbon (Seamless Band Inside Overview Folio) */
-.trend-bar {
-  border-top:1px solid var(--line);
-  background:transparent;
+/* Dedicated Tab Card Headers (Trend & Diagnostics Views) */
+.view-panel[hidden] { display:none }
+.panel-head {
+  display:flex; align-items:center; justify-content:space-between; gap:8px 14px;
+  padding:11px 20px; min-height:44px; flex-wrap:wrap;
+  background:color-mix(in srgb,var(--folio) 52%,var(--card));
+  border-bottom:1px solid var(--line);
 }
-.trend-summary {
-  list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px 12px;
-  padding:9px 20px; min-height:38px; flex-wrap:wrap; user-select:none;
-  background:color-mix(in srgb,var(--folio) 48%,var(--card));
-  transition:background .16s var(--ease);
+.panel-title {
+  display:inline-flex; align-items:center; gap:7px; flex:none;
+  font:600 13.5px/1.3 var(--display); letter-spacing:.1em; color:var(--ink);
 }
-.trend-summary::-webkit-details-marker { display:none }
-.trend-summary:hover { background:color-mix(in srgb,var(--accent) 4.5%,var(--folio)) }
-.trend-title { display:inline-flex; align-items:center; gap:7px; font:600 13px/1.3 var(--display); letter-spacing:.1em; color:var(--ink); flex:none }
-.trend-title .ico { width:14px; height:14px; color:var(--accent) }
-.trend-legend { display:none; align-items:center; gap:11px; font-size:11px; color:var(--sub); flex:none; padding-left:4px }
-.trend-bar[open] .trend-legend { display:inline-flex }
+.panel-title .ico { width:14.5px; height:14.5px; color:var(--accent) }
+.panel-meta {
+  display:flex; align-items:center; justify-content:flex-end; gap:6px 12px;
+  flex:1; min-width:0;
+}
+
+.trend-legend { display:inline-flex; align-items:center; gap:11px; font-size:11px; color:var(--sub); flex:none }
 .trend-leg { display:inline-flex; align-items:center; gap:5px; white-space:nowrap }
 .trend-leg i { display:block; flex:none }
 .trend-leg.is-bar i { width:8px; height:8px; border-radius:2.5px; background:linear-gradient(180deg,var(--gold),color-mix(in srgb,var(--gold) 45%,transparent)) }
@@ -642,23 +668,19 @@ main { padding-top:18px; padding-bottom:36px }
 .trend-leg.is-dot i { width:5.5px; height:5.5px; border-radius:1px; transform:rotate(45deg); background:var(--gold) }
 .trend-readout {
   font-family:var(--number); font-variant-numeric:tabular-nums; font-size:11.5px; color:var(--muted);
-  display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; flex:1; min-width:0; justify-content:flex-end;
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; justify-content:flex-end; min-width:0;
 }
 .trend-readout b { font-weight:600; color:var(--ink) }
 .trend-readout .r-cost { color:var(--cost) }
 .trend-readout .r-hit { color:var(--accent) }
 .trend-readout .r-br { color:var(--gold) }
 .trend-readout .r-sep { color:var(--sub); opacity:.38 }
-.trend-toggle { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--sub); flex:none }
-.trend-toggle .ico { width:13px; height:13px; transition:transform .18s var(--ease) }
-.trend-bar[open] .trend-toggle .ico { transform:rotate(180deg); color:var(--accent) }
 .trend-body {
-  border-top:1px solid color-mix(in srgb,var(--line) 78%,transparent);
-  padding:12px 20px 10px;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 2.2%,var(--card)),var(--card));
+  padding:18px 22px 16px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 2%,var(--card)),var(--card));
   animation:appear .16s var(--ease);
 }
-.trend-svg { display:block; width:100%; height:134px; overflow:visible }
+.trend-svg { display:block; width:100%; height:210px; overflow:visible }
 .trend-grid { stroke:color-mix(in srgb,var(--line) 88%,transparent); stroke-width:1; stroke-dasharray:2.5 4 }
 .trend-baseline { stroke:var(--line-strong); stroke-width:1 }
 .trend-axis { fill:var(--sub); font:10.5px/1 var(--number); font-variant-numeric:tabular-nums }
@@ -681,25 +703,8 @@ main { padding-top:18px; padding-bottom:36px }
 .trend-hit-area { fill:transparent; cursor:pointer }
 .trend-hit-area:focus { outline:none }
 
-/* Collapsible Diagnostics & Hotspots Ribbon — Seamless Band Inside Overview Folio */
-.insights-bar {
-  border-top:1px solid var(--line);
-  background:transparent;
-}
-.insights-summary {
-  list-style:none; cursor:pointer; display:flex; align-items:center; gap:8px 10px;
-  padding:9px 20px; min-height:38px; flex-wrap:wrap; user-select:none;
-  background:color-mix(in srgb,var(--folio) 48%,var(--card));
-  transition:background .16s var(--ease);
-}
-.insights-summary::-webkit-details-marker { display:none }
-.insights-summary:hover { background:color-mix(in srgb,var(--accent) 4.5%,var(--folio)) }
-.ins-title { display:inline-flex; align-items:center; gap:7px; font:600 13px/1.3 var(--display); letter-spacing:.1em; color:var(--ink); flex:none }
-.ins-title .ico { width:14px; height:14px; color:var(--accent) }
-.ins-chips { display:flex; align-items:center; flex-wrap:wrap; gap:6px; flex:1; min-width:0; transition:opacity .16s var(--ease) }
-.insights-bar[open] .ins-chips { display:none }
-.ins-open-sub { display:none; font-size:11.5px; color:var(--sub); flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.insights-bar[open] .ins-open-sub { display:block }
+/* Diagnostics & Hotspots Panel */
+.ins-chips { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px; min-width:0 }
 .ins-chip {
   display:inline-flex; align-items:center; gap:5px; height:21px; padding:0 8.5px;
   border-radius:999px; font-size:11px; font-weight:530; white-space:nowrap;
@@ -713,15 +718,12 @@ main { padding-top:18px; padding-bottom:36px }
 .ins-chip.is-err i { background:var(--error) }
 .ins-chip.is-mcp { color:var(--out); background:color-mix(in srgb,var(--out) 8.5%,transparent); border-color:color-mix(in srgb,var(--out) 20%,transparent) }
 .ins-chip.is-mcp i { background:var(--out) }
-.ins-toggle { display:inline-flex; align-items:center; gap:4px; margin-left:auto; font-size:11.5px; color:var(--sub); flex:none }
-.ins-toggle .ico { width:13px; height:13px; transition:transform .18s var(--ease) }
-.insights-bar[open] .ins-toggle .ico { transform:rotate(180deg); color:var(--accent) }
 .insights-body {
-  border-top:1px solid color-mix(in srgb,var(--line) 78%,transparent);
   display:grid; grid-template-columns:1.05fr 1.22fr 1fr;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 2.2%,var(--card)),var(--card));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 2%,var(--card)),var(--card));
   animation:appear .16s var(--ease);
 }
+.insights-body[hidden] { display:none }
 .insights-body[data-cols="2"] { grid-template-columns:1fr 1.15fr }
 .insights-body[data-cols="1"] { grid-template-columns:1fr }
 .ins-col {
@@ -923,9 +925,9 @@ main { padding-top:18px; padding-bottom:36px }
 /* 知韫 seal + a line of verse, matching the HUD's empty state. */
 #empty::before {
   content:"韫"; display:grid; place-items:center; width:26px; height:26px; border-radius:4px;
-  background:color-mix(in srgb,var(--error) 74%,#7a1d12); color:#fbefe6;
-  font:600 15px/1 var(--display); transform:rotate(-4deg); opacity:.86;
-  box-shadow:inset 0 0 0 1.5px rgba(255,240,230,.28);
+  background:linear-gradient(135deg,var(--seal-1),var(--seal-3)); color:var(--seal-ink);
+  font:600 15px/1 var(--display); transform:rotate(-4deg); opacity:.88;
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--seal-ink) 30%,transparent);
 }
 #empty .verse { display:block; font:400 12px/1.6 var(--display); letter-spacing:.24em; opacity:.74 }
 
@@ -1394,6 +1396,10 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   .paginator { margin-left:auto }
 }
 @media(max-width:880px) {
+  .panel-head { padding:10px 14px; gap:6px 10px }
+  .panel-meta { flex:1 0 100%; justify-content:flex-start }
+  .trend-body { padding:14px 14px 12px }
+  .trend-svg { height:164px }
   .insights-body,.insights-body[data-cols="2"] { grid-template-columns:1fr }
   .ins-col { padding:12px 14px }
   .ins-col+.ins-col::before { display:none }
@@ -1469,13 +1475,16 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   #skin-name { display:none }
 }
 @media(max-width:665px) {
+  .trend-legend { display:none }
   .choices { grid-template-columns:repeat(3,minmax(0,1fr)) }
   :root { --edge:14px; --pad:14px }
-  .header-inner { min-height:56px; gap:8px }
+  .header-inner { min-height:50px; gap:0 8px; flex-wrap:wrap; padding-top:4px }
   h1 { font-size:18.5px }
-  .brand { gap:8px }
+  .brand { gap:8px; min-height:44px }
   .brand-mark { width:26px; height:26px }
-  .brand .section-title { font-size:12.5px; padding-left:10px; margin-left:2px }
+  .nav-tabs { order:3; flex:1 0 100%; margin:4px 0 0; padding:0; border-top:1px solid var(--line); gap:4px }
+  .nav-tabs::before { display:none }
+  .nav-tab { min-height:38px; padding:0 10px; font-size:12.5px }
   #live,.skin-picker .down { display:none }
   .status { padding:0 8px; height:28px }
   #clock { border-left:0; padding-left:0 }
@@ -1519,11 +1528,9 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   .row-turn { padding:9px 12px 9px 20px; gap:7px 5px }
   .row-step { padding:8px 12px 8px 28px; gap:7px 5px }
   .callItem { padding:5px 12px 12px 28px }
-  .brand .section-title:lang(en) { display:none }
 }
 @media(max-width:365px) {
   :root { --edge:10px }
-  .brand .section-title { display:none }
   .choices { gap:6px; grid-template-columns:repeat(3,minmax(0,1fr)) }
   .choice { font-size:11.5px }
   .choice-dots { display:none }
@@ -1549,28 +1556,52 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
     <div class="brand">
       <svg class="brand-mark" viewBox="0 0 128 128" aria-hidden="true">
         <defs>
-          <linearGradient id="brand-glaze" x1=".12" y1=".06" x2=".88" y2=".94">
+          <linearGradient id="brand-glaze" gradientUnits="userSpaceOnUse" x1="10" y1="8" x2="118" y2="120">
             <stop offset="0" stop-color="var(--seal-1)"/>
             <stop offset=".52" stop-color="var(--seal-2)"/>
             <stop offset="1" stop-color="var(--seal-3)"/>
           </linearGradient>
-          <linearGradient id="brand-rim" x1=".14" y1=".08" x2=".86" y2=".92">
-            <stop offset="0" stop-color="var(--seal-rim-1)"/>
-            <stop offset="1" stop-color="var(--seal-rim-2)"/>
-          </linearGradient>
-          <linearGradient id="brand-wave" x1=".08" y1=".12" x2=".92" y2=".86">
-            <stop offset="0" stop-color="var(--seal-w1)"/>
-            <stop offset=".35" stop-color="var(--seal-w2)"/>
-            <stop offset=".7" stop-color="var(--seal-w3)"/>
-            <stop offset="1" stop-color="var(--seal-w4)"/>
-          </linearGradient>
+          <radialGradient id="brand-sheen" gradientUnits="userSpaceOnUse" cx="38" cy="30" r="98">
+            <stop offset="0" stop-color="#ffffff" stop-opacity=".14"/>
+            <stop offset=".58" stop-color="#ffffff" stop-opacity="0"/>
+            <stop offset="1" stop-color="#000000" stop-opacity=".16"/>
+          </radialGradient>
         </defs>
-        <path d="M64 3C99.5 3 125 6.5 125 64C125 121.5 99.5 125 64 125C28.5 125 3 121.5 3 64C3 6.5 28.5 3 64 3Z" fill="url(#brand-glaze)"/>
-        <path d="M64 4.2C98.6 4.2 123.8 7.6 123.8 64C123.8 120.4 98.6 123.8 64 123.8C29.4 123.8 4.2 120.4 4.2 64C4.2 7.6 29.4 4.2 64 4.2Z" fill="none" stroke="url(#brand-rim)" stroke-width="2"/>
-        <path transform="translate(-0.7 0.5)" fill="url(#brand-wave)" d="M14 70C35 68 39 28 69 25C92 22 106.5 38 112.5 55.5C94.5 33.5 77.5 37.5 59.5 62.5C41.5 86.5 29.5 82 14 70ZM16.5 83.5C34.5 99 53.5 89.5 68.5 69C86.5 45.5 100 48.5 114.5 67C96.5 56 84 85.5 69 95.5C49 109.5 28.5 102.5 16.5 83.5Z"/>
+        <rect x="6" y="6" width="116" height="116" rx="13" fill="url(#brand-glaze)"/>
+        <rect x="6" y="6" width="116" height="116" rx="13" fill="url(#brand-sheen)"/>
+        <path fill="none" stroke="var(--seal-ink)" stroke-opacity=".82" stroke-width="3.1" stroke-linecap="butt" stroke-linejoin="round"
+          d="M 21 15.5 H 96 M 104 15.5 H 107 Q 112.5 15.5 112.5 21 V 107 Q 112.5 112.5 107 112.5 H 34 M 26 112.5 H 21 Q 15.5 112.5 15.5 107 V 21 Q 15.5 15.5 21 15.5"/>
+        <g transform="translate(0 1.4)" fill="none" stroke="var(--seal-shadow)" stroke-opacity=".28" stroke-linecap="square" stroke-linejoin="round">
+          <g stroke-width="6.5">
+            <path d="M 31 35.5 H 50 M 26.5 49.5 H 54 M 27.5 64 H 52.5 V 80.5 H 49 M 39.5 28.5 V 97.5"/>
+            <path d="M 68 30 H 98 V 56.5 H 68 Z M 69 43.2 H 97"/>
+            <path d="M 67 96 V 70 H 99 V 96 M 62.5 96 H 103.5"/>
+          </g>
+          <path stroke-width="5.6" d="M 77.7 70.5 V 95.5 M 88.3 70.5 V 95.5"/>
+        </g>
+        <g fill="none" stroke="var(--seal-ink)" stroke-linecap="square" stroke-linejoin="round">
+          <g stroke-width="6.5">
+            <path d="M 31 35.5 H 50 M 26.5 49.5 H 54 M 27.5 64 H 52.5 V 80.5 H 49 M 39.5 28.5 V 97.5"/>
+            <path d="M 68 30 H 98 V 56.5 H 68 Z M 69 43.2 H 97"/>
+            <path d="M 67 96 V 70 H 99 V 96 M 62.5 96 H 103.5"/>
+          </g>
+          <path stroke-width="5.6" d="M 77.7 70.5 V 95.5 M 88.3 70.5 V 95.5"/>
+        </g>
       </svg>
-      <h1 data-t="name">Zhiyun</h1><span class="section-title" data-t="history"></span>
+      <h1 data-t="name">Zhiyun</h1>
     </div>
+    <nav class="nav-tabs" role="tablist" aria-label="Usage views">
+      <button type="button" class="nav-tab" id="tab-calls" role="tab" aria-selected="true" aria-controls="panel-calls" data-tab="calls">
+        <span data-t="history"></span>
+      </button>
+      <button type="button" class="nav-tab" id="tab-trend" role="tab" aria-selected="false" aria-controls="panel-trend" tabindex="-1" data-tab="trend">
+        <span data-t="trendTab"></span>
+      </button>
+      <button type="button" class="nav-tab" id="tab-insights" role="tab" aria-selected="false" aria-controls="panel-insights" tabindex="-1" data-tab="insights">
+        <span data-t="insightsTab"></span>
+        <span class="tab-badge" id="ins-tab-badge" hidden></span>
+      </button>
+    </nav>
     <div class="tools">
       <div class="status"><i class="dot" aria-hidden="true"></i><span id="live">Connecting</span><time id="clock"></time></div>
       <button class="icon-btn" id="refresh" data-label="refresh">
@@ -1809,36 +1840,6 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
         <div class="kpi-sub" id="kpi-tools-sub"></div>
       </div>
     </section>
-
-    <details class="trend-bar" id="trend" hidden>
-      <summary class="trend-summary">
-        <span class="trend-title">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16"/><path d="M6 16v-5m4 5V8m4 8v-3m4 3V6"/></svg>
-          <span id="trend-title-text"></span>
-        </span>
-        <span class="trend-legend" aria-hidden="true">
-          <span class="trend-leg is-bar"><i></i><span id="trend-bar-leg"></span></span>
-          <span class="trend-leg is-line"><i></i><span data-t="hitRate"></span></span>
-          <span class="trend-leg is-dot"><i></i><span data-t="onlyCacheBreaks"></span></span>
-        </span>
-        <span class="trend-readout" id="trend-readout"></span>
-        <span class="trend-toggle"><span id="trend-toggle-label"></span><svg class="ico" aria-hidden="true"><use href="#chevron"/></svg></span>
-      </summary>
-      <div class="trend-body" id="trend-body"></div>
-    </details>
-
-    <details class="insights-bar" id="insights" hidden>
-      <summary class="insights-summary">
-        <span class="ins-title">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20a8 8 0 1 0-8-8"/><path d="M12 16a4 4 0 1 0-4-4"/><path d="m12 12 4.5-4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
-          <span data-t="insightsTitle"></span>
-        </span>
-        <span class="ins-chips" id="ins-chips"></span>
-        <span class="ins-open-sub" data-t="insightsOpenSub"></span>
-        <span class="ins-toggle"><span id="ins-toggle-label"></span><svg class="ico" aria-hidden="true"><use href="#chevron"/></svg></span>
-      </summary>
-      <div class="insights-body" id="ins-body"></div>
-    </details>
   </div>
 
   <div class="overview-folio sk-folio" data-sk aria-hidden="true">
@@ -1860,15 +1861,46 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
       <div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>
       <div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>
     </div>
-    <table id="callsTable" data-label="history" hidden>
-      <thead><tr>
-        <th><div class="tree-head"><span data-t="hierarchy"></span><button type="button" id="toggle-all" class="tree-toggle-btn"></button></div></th>
-        <th data-t="time"></th>
-        <th><span class="trio trio-head"><span data-t="inputCol"></span><i class="slash">/</i><span data-t="thinkingCol"></span><i class="slash">/</i><span data-t="output"></span></span></th>
-        <th data-t="hitRate"></th><th data-t="duration"></th><th data-t="toolsCount"></th><th data-t="usd"></th>
-      </tr></thead>
-      <tbody id="history"></tbody>
-    </table>
+    <div class="view-panel" id="panel-calls" role="tabpanel" aria-labelledby="tab-calls">
+      <table id="callsTable" data-label="history" hidden>
+        <thead><tr>
+          <th><div class="tree-head"><span data-t="hierarchy"></span><button type="button" id="toggle-all" class="tree-toggle-btn"></button></div></th>
+          <th data-t="time"></th>
+          <th><span class="trio trio-head"><span data-t="inputCol"></span><i class="slash">/</i><span data-t="thinkingCol"></span><i class="slash">/</i><span data-t="output"></span></span></th>
+          <th data-t="hitRate"></th><th data-t="duration"></th><th data-t="toolsCount"></th><th data-t="usd"></th>
+        </tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+    <div class="view-panel" id="panel-trend" role="tabpanel" aria-labelledby="tab-trend" hidden>
+      <div class="panel-head">
+        <span class="panel-title">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16"/><path d="M6 16v-5m4 5V8m4 8v-3m4 3V6"/></svg>
+          <span id="trend-title-text"></span>
+        </span>
+        <div class="panel-meta">
+          <span class="trend-legend" aria-hidden="true">
+            <span class="trend-leg is-bar"><i></i><span id="trend-bar-leg"></span></span>
+            <span class="trend-leg is-line"><i></i><span data-t="hitRate"></span></span>
+            <span class="trend-leg is-dot"><i></i><span data-t="onlyCacheBreaks"></span></span>
+          </span>
+          <span class="trend-readout" id="trend-readout"></span>
+        </div>
+      </div>
+      <div class="trend-body" id="trend-body"></div>
+    </div>
+    <div class="view-panel" id="panel-insights" role="tabpanel" aria-labelledby="tab-insights" hidden>
+      <div class="panel-head">
+        <span class="panel-title">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20a8 8 0 1 0-8-8"/><path d="M12 16a4 4 0 1 0-4-4"/><path d="m12 12 4.5-4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
+          <span data-t="insightsTitle"></span>
+        </span>
+        <div class="panel-meta">
+          <span class="ins-chips" id="ins-chips"></span>
+        </div>
+      </div>
+      <div class="insights-body" id="ins-body"></div>
+    </div>
     <p id="empty" data-t="empty" hidden></p>
   </section>
 
@@ -1940,7 +1972,7 @@ const words = {
   inclThinking:['含思考（未细分）','Incl. thinking'],
   filterEvents:['筛选记录','Filter records'], any:['全部调用','All calls'], onlyErrors:['工具失败','Tool errors'], onlyMCP:['仅 MCP','MCP only'], onlyWrite:['有写入','With writes'], onlyCacheBreaks:['缓存断点','Cache breaks'],
   breaksUnit:['处断点','breaks','break'],
-  insightsTitle:['诊断洞察','Diagnostics'], insightsExpand:['展开热点','Hotspots'], insightsCollapse:['收起','Hide'],
+  insightsTitle:['诊断洞察','Diagnostics'], insightsTab:['洞察','Insights'], trendTab:['趋势','Trend'], insightsExpand:['展开','Expand'], insightsCollapse:['收起','Hide'],
   insightsOpenSub:['基于当前筛选范围自动汇总缓存断点、工具热点与高频文件','Auto-summarized breakpoints, tool hotspots, and hot files'],
   cacheRadar:['缓存断点雷达','Cache breakpoint radar'], toolHotspots:['工具与 MCP 热点','Tool & MCP hotspots'], hotFilesTitle:['高频操作文件','Hot files'],
   filterBreaks:['仅看断点','Filter breaks'], filterErrors:['仅看失败','Filter errors'], clearFilter:['取消筛选','Clear filter'],
@@ -2103,7 +2135,7 @@ function createDropdown({ wrapId, btnId, menuId, labelId, onSelect }) {
 const sessionDD = createDropdown({ wrapId:'session-wrap', btnId:'session', menuId:'session-menu', labelId:'session-label', onSelect: v => changeRange({ session:v }) })
 const modelDD = createDropdown({ wrapId:'model-wrap', btnId:'model', menuId:'model-menu', labelId:'filter-label', onSelect: v => changeRange({ model:v }) })
 const scopeDD = createDropdown({ wrapId:'scope-wrap', btnId:'scopeFilter', menuId:'scope-menu', labelId:'scope-label', onSelect: v => explore({ scope:v }) })
-const orderDD = createDropdown({ wrapId:'order-wrap', btnId:'order', menuId:'order-menu', labelId:'order-label', onSelect: v => explore({ sort:v }) })
+const orderDD = createDropdown({ wrapId:'order-wrap', btnId:'order', menuId:'order-menu', labelId:'order-label', onSelect: v => { activeViewTab = 'calls'; explore({ sort:v }) } })
 function syncStaticDropdowns() {
   scopeDD.setOptions([
     { value:'', label:t('any') }, { value:'cache_breaks', label:t('onlyCacheBreaks') },
@@ -2275,7 +2307,11 @@ function renderSummary(data) {
     const tips = [t('onlyCacheBreaks'), t('breakUncached') + ' ' + fmtTok(ins.cacheBreakUncached)]
     if (ins.cacheBreakCost != null) tips.push('~' + money(ins.cacheBreakCost, ins.cacheBreakCost >= 1 ? 2 : 4))
     brBtn.title = tips.join(' · ')
-    brBtn.onclick = () => explore({ scope: query.scope === 'cache_breaks' ? '' : 'cache_breaks' })
+    brBtn.onclick = () => {
+      const next = query.scope === 'cache_breaks' ? '' : 'cache_breaks'
+      if (next) activeViewTab = 'calls'
+      explore({ scope: next })
+    }
     hitSub.append(brBtn)
   }
 
@@ -2359,27 +2395,77 @@ function renderSummary(data) {
     const errBtn = node('button','kpi-err-btn' + (query.scope === 'errors' ? ' is-active' : ''),unit(stats.errors, 'errorsUnit'))
     errBtn.type = 'button'
     errBtn.title = t('onlyErrors')
-    errBtn.onclick = () => explore({ scope: query.scope === 'errors' ? '' : 'errors' })
+    errBtn.onclick = () => {
+      const next = query.scope === 'errors' ? '' : 'errors'
+      if (next) activeViewTab = 'calls'
+      explore({ scope: next })
+    }
     toolsSub.append(errBtn)
   }
 }
 
-let trendOpenByDays = { 1: false, 7: true, 30: true }
-const trendEl = $('trend')
-trendEl.ontoggle = () => {
-  trendOpenByDays[query.days] = trendEl.open
-  $('trend-toggle-label').textContent = t(trendEl.open ? 'insightsCollapse' : 'trendExpand')
+let activeViewTab = 'calls'
+let hasTrendPanel = false
+let hasInsightsPanel = false
+const tabCallsEl = $('tab-calls')
+const tabTrendEl = $('tab-trend')
+const tabInsightsEl = $('tab-insights')
+const panelCallsEl = $('panel-calls')
+const panelTrendEl = $('panel-trend')
+const panelInsightsEl = $('panel-insights')
+const refineEl = document.querySelector('.refine')
+
+function syncViewTabs(data = snapshot) {
+  for (const [tab, btn] of [['calls', tabCallsEl], ['trend', tabTrendEl], ['insights', tabInsightsEl]]) {
+    const active = activeViewTab === tab
+    btn.setAttribute('aria-selected', String(active))
+    btn.tabIndex = active ? 0 : -1
+  }
+  if (refineEl) refineEl.hidden = activeViewTab !== 'calls'
+  if (!data) return
+  const hasCalls = Boolean(data.hasSource && data.count > 0)
+  const showCalls = hasCalls && activeViewTab === 'calls' && data.matches > 0
+  const showTrend = hasCalls && activeViewTab === 'trend' && hasTrendPanel
+  const showInsights = hasCalls && activeViewTab === 'insights' && hasInsightsPanel
+  const showEmpty = Boolean(data.hasSource && !showCalls && !showTrend && !showInsights)
+  panelCallsEl.hidden = !showCalls
+  panelTrendEl.hidden = !showTrend
+  panelInsightsEl.hidden = !showInsights
+  $('callsTable').hidden = !showCalls
+  $('empty').hidden = !showEmpty
+  if (showEmpty) {
+    $('empty').replaceChildren(document.createTextNode(t(!data.count ? 'empty' : activeViewTab === 'calls' ? (data.scope === 'mcp' ? 'noMCP' : data.scope === 'cache_breaks' ? 'noCacheBreaks' : 'noResults') : 'empty')))
+    if (language === 'zh') $('empty').append(node('span', 'verse', '行到水穷处，坐看云起时'))
+  }
+  $('ledger').hidden = !showCalls && !showTrend && !showInsights && !showEmpty
+  $('pages').hidden = activeViewTab !== 'calls' || !data.matches
 }
+
+function selectViewTab(tab) {
+  activeViewTab = tab
+  syncViewTabs()
+}
+
+for (const tabBtn of [tabCallsEl, tabTrendEl, tabInsightsEl]) {
+  tabBtn.onclick = () => selectViewTab(tabBtn.dataset.tab)
+  tabBtn.onkeydown = event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const tabs = [tabCallsEl, tabTrendEl, tabInsightsEl]
+    const next = event.key === 'Home' ? tabs[0]
+      : event.key === 'End' ? tabs[tabs.length - 1]
+      : tabs[(tabs.indexOf(tabBtn) + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]
+    selectViewTab(next.dataset.tab)
+    next.focus()
+  }
+}
+
 function renderTrend(data) {
   const tr = data.trend
   const pts = tr?.points || []
-  const show = Boolean(data.hasSource && data.count > 0 && pts.length >= 2)
-  trendEl.hidden = !show
-  if (!show) return
-  const open = trendOpenByDays[data.days] ?? (data.days > 1)
-  trendEl.open = open
+  hasTrendPanel = Boolean(data.hasSource && data.count > 0 && pts.length >= 2)
+  if (!hasTrendPanel) return
   $('trend-title-text').textContent = t(data.days === 1 ? 'trendHourly' : data.days === 7 ? 'trend7d' : 'trend30d')
-  $('trend-toggle-label').textContent = t(open ? 'insightsCollapse' : 'trendExpand')
 
   const useCost = tr.peakCost != null && tr.peakCost > 0
   $('trend-bar-leg').textContent = t(useCost ? 'trendCostLeg' : 'trendCallsLeg')
@@ -2432,7 +2518,7 @@ function renderTrend(data) {
     return el
   }
 
-  const W = 1080, H = 134, padL = 44, padR = 38, padT = 14, padB = 26
+  const W = 1080, H = 186, padL = 44, padR = 38, padT = 16, padB = 28
   const plotW = W - padL - padR, plotH = H - padT - padB
   const svg = svgEl('svg', { class: 'trend-svg', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': $('trend-title-text').textContent })
 
@@ -2597,12 +2683,6 @@ function renderTrend(data) {
   body.append(svg)
 }
 
-let insightsOpen = false
-const insEl = $('insights')
-insEl.ontoggle = () => {
-  insightsOpen = insEl.open
-  $('ins-toggle-label').textContent = t(insightsOpen ? 'insightsCollapse' : 'insightsExpand')
-}
 function breakReasonLabel(reason) {
   return words['reason_' + reason] ? t('reason_' + reason) : reason
 }
@@ -2622,11 +2702,19 @@ function breakDetailText(br) {
 }
 function renderInsights(data) {
   const ins = data.insights
-  const show = Boolean(data.hasSource && data.count > 0 && ins && (ins.cacheBreaks > 0 || ins.topTools?.length > 0 || ins.hotFiles?.length > 0))
-  insEl.hidden = !show
-  if (!show) return
-  insEl.open = insightsOpen
-  $('ins-toggle-label').textContent = t(insightsOpen ? 'insightsCollapse' : 'insightsExpand')
+  hasInsightsPanel = Boolean(data.hasSource && data.count > 0 && ins)
+  const badge = $('ins-tab-badge')
+  if (!hasInsightsPanel) {
+    badge.hidden = true
+    return
+  }
+  const errCount = data.stats?.errors || 0
+  const alertCount = (ins.cacheBreaks || 0) + errCount
+  badge.hidden = alertCount <= 0
+  if (alertCount > 0) {
+    badge.textContent = fmt(alertCount)
+    badge.className = 'tab-badge ' + (errCount > 0 ? 'is-err' : 'is-warn')
+  }
 
   const chips = $('ins-chips')
   chips.replaceChildren()
@@ -2671,7 +2759,11 @@ function renderInsights(data) {
   if (ins.cacheBreaks > 0) {
     const btn = node('button','ins-action is-warn',t(query.scope === 'cache_breaks' ? 'clearFilter' : 'filterBreaks'))
     btn.type = 'button'
-    btn.onclick = () => explore({ scope: query.scope === 'cache_breaks' ? '' : 'cache_breaks' })
+    btn.onclick = () => {
+      const next = query.scope === 'cache_breaks' ? '' : 'cache_breaks'
+      if (next) activeViewTab = 'calls'
+      explore({ scope: next })
+    }
     brHead.append(btn)
   }
   brCol.append(brHead)
@@ -2730,7 +2822,11 @@ function renderInsights(data) {
     if (data.stats?.errors > 0) {
       const btn = node('button','ins-action is-err',t(query.scope === 'errors' ? 'clearFilter' : 'filterErrors'))
       btn.type = 'button'
-      btn.onclick = () => explore({ scope: query.scope === 'errors' ? '' : 'errors' })
+      btn.onclick = () => {
+        const next = query.scope === 'errors' ? '' : 'errors'
+        if (next) activeViewTab = 'calls'
+        explore({ scope: next })
+      }
       tHead.append(btn)
     } else if (data.stats?.tools) {
       tHead.append(node('span','ins-head-sub',fmt(data.stats.tools) + ' ' + t('toolsCount')))
@@ -2933,17 +3029,12 @@ function render(data) {
       ? fmt(sessionCount) + ' 个主会话（含 ' + fmt(subCount) + ' 子智能体）'
       : unit(sessionCount, 'sessionsUnit') + ' (+' + fmt(subCount) + ' ' + (subCount === 1 ? 'subagent' : 'subagents') + ')')
     : unit(sessionCount, 'sessionsUnit')
-  $('matches').textContent = [sessLabel, unit(turnCount, 'turnsUnit'), unit(data.matches, 'stepsUnit')].join(' · ')
+  const matchSummary = [sessLabel, unit(turnCount, 'turnsUnit'), unit(data.matches, 'stepsUnit')].join(' · ')
+  $('matches').textContent = matchSummary
   $('page').textContent = data.page + 1 + ' / ' + data.pages
   $('prev').disabled = !data.page
   $('next').disabled = data.page >= data.pages - 1
-  const showEmpty = !data.matches && data.hasSource
-  $('empty').hidden = !showEmpty
-  $('empty').replaceChildren(document.createTextNode(t(!data.count ? 'empty' : data.scope === 'mcp' ? 'noMCP' : data.scope === 'cache_breaks' ? 'noCacheBreaks' : 'noResults')))
-  if (language === 'zh') $('empty').append(node('span', 'verse', '行到水穷处，坐看云起时'))
-  $('callsTable').hidden = !data.matches
-  $('ledger').hidden = !data.matches && !showEmpty
-  $('pages').hidden = !data.matches
+  syncViewTabs(data)
   $('timing').hidden = !sessions.some(s => s.provisional > 0)
   $('estimates').hidden = !sessions.some(s => s.estimated > 0)
   const sameList = prev && ['days','session','selected','scope','sort','page'].every(k => prev[k] === data[k])
