@@ -560,6 +560,15 @@ const cloneQuotaGroup = g => ({
   buckets: Array.isArray(g.buckets) ? g.buckets.map(b => ({ ...b })) : []
 })
 
+function isGeminiQuotaGroup(g) {
+  if (!g || typeof g !== 'object') return false
+  const key = quotaGroupKey(g.name)
+  if (key === 'gemini') return true
+  if (key === '3p') return false
+  if (Array.isArray(g.models) && g.models.some(m => /gemini|orchestrator/i.test(String(m || '')))) return true
+  return Array.isArray(g.buckets) && g.buckets.some(b => /gemini|orchestrator/i.test(String(b?.id || '')))
+}
+
 function sameQuotaPlan(a, b) {
   if (!a || !b) return true
   if (Boolean(a.isWorkspace) !== Boolean(b.isWorkspace)) return false
@@ -569,35 +578,40 @@ function sameQuotaPlan(a, b) {
 }
 
 function buildQuotaSummary(groups, credits) {
-  const allBuckets = []
-  for (const g of groups) {
+  const activeGroups = groups.filter(g => g.buckets.some(b => b.remaining != null))
+  const geminiGroups = activeGroups.filter(isGeminiQuotaGroup)
+  const summaryGroups = geminiGroups.length ? geminiGroups : activeGroups
+  const summaryBuckets = []
+  for (const g of summaryGroups) {
     for (const b of g.buckets) {
-      if (b.remaining != null) allBuckets.push({ ...b, group: g.name })
+      if (b.remaining != null) summaryBuckets.push({ ...b, group: g.name })
     }
   }
   const pickTightest = list => list.slice().sort((a, b) =>
     a.remaining - b.remaining || (a.resetAt ?? Infinity) - (b.resetAt ?? Infinity) || familyRank(a.group) - familyRank(b.group)
   )[0] || null
 
-  const fiveHour = allBuckets.filter(b => b.window === '5h')
-  const weekly = allBuckets.filter(b => b.window === 'weekly')
+  const fiveHour = summaryBuckets.filter(b => b.window === '5h')
+  const weekly = summaryBuckets.filter(b => b.window === 'weekly')
   let short = pickTightest(fiveHour)
   let long = pickTightest(weekly)
 
-  if (!short && !long && allBuckets.length) {
-    if (groups.length >= 2) {
-      const g0 = groups[0].buckets.filter(b => b.remaining != null)
-      const g1 = groups[1].buckets.filter(b => b.remaining != null)
-      if (g0.length) short = { ...pickTightest(g0.map(b => ({ ...b, group: groups[0].name }))), window: 'pool' }
-      if (g1.length) long = { ...pickTightest(g1.map(b => ({ ...b, group: groups[1].name }))), window: 'pool' }
+  if (!short && !long && summaryBuckets.length) {
+    if (summaryGroups.length >= 2) {
+      const g0 = summaryGroups[0].buckets.filter(b => b.remaining != null)
+      const g1 = summaryGroups[1].buckets.filter(b => b.remaining != null)
+      if (g0.length) short = { ...pickTightest(g0.map(b => ({ ...b, group: summaryGroups[0].name }))), window: 'pool' }
+      if (g1.length) long = { ...pickTightest(g1.map(b => ({ ...b, group: summaryGroups[1].name }))), window: 'pool' }
     } else {
-      const g0 = groups[0].buckets.filter(b => b.remaining != null).map(b => ({ ...b, group: groups[0].name }))
+      const g0 = summaryGroups[0].buckets.filter(b => b.remaining != null).map(b => ({ ...b, group: summaryGroups[0].name }))
       if (g0[0]) short = { ...g0[0], window: 'pool' }
       if (g0[1]) long = { ...g0[1], window: 'pool' }
     }
   }
 
-  let binding = allBuckets.length ? Math.min(...allBuckets.map(b => b.remaining)) : null
+  let binding = long?.window === 'weekly'
+    ? long.remaining
+    : (summaryBuckets.length ? Math.min(...summaryBuckets.map(b => b.remaining)) : null)
   if (binding == null && credits?.available != null && credits?.monthly > 0) {
     binding = clamp01(credits.available / credits.monthly)
   }

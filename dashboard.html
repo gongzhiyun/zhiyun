@@ -4098,7 +4098,7 @@ async function refresh({ manual = false } = {}) {
   try {
     if (!ready) {
       await rpc('ui/initialize', {
-        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.11.1' }, appCapabilities:{}
+        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.11.2' }, appCapabilities:{}
       })
       ready = true
       post({ method:'ui/notifications/initialized', params:{} })

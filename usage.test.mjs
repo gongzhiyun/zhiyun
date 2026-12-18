@@ -2585,11 +2585,13 @@ test('normalizeQuotaSummary parses 5h/weekly buckets, proto3 zero omission, fall
   assert.deepEqual(merged.groups.map(g => g.name), ['Gemini Models', 'Claude and GPT models'])
   assert.deepEqual(merged.groups[0].buckets.map(b => [b.window, b.remaining]), [['5h', 0.85], ['weekly', 0.5]])
   assert.deepEqual(merged.groups[1].buckets.map(b => [b.window, b.remaining]), [['5h', 0], ['weekly', 0.92]])
-  // Tightest 5h is exhausted 3p-5h (0.0); tightest weekly is gemini-weekly (0.5)
-  assert.equal(merged.summary.short.remaining, 0)
+  // Summary prioritizes Gemini Models and pins binding to Gemini weekly remaining (0.5)
+  assert.equal(merged.summary.short.remaining, 0.85)
+  assert.equal(merged.summary.short.group, 'Gemini Models')
   assert.equal(merged.summary.long.remaining, 0.5)
-  assert.equal(merged.summary.binding, 0)
-  assert.equal(merged.summary.exhausted, true)
+  assert.equal(merged.summary.long.group, 'Gemini Models')
+  assert.equal(merged.summary.binding, 0.5)
+  assert.equal(merged.summary.exhausted, false)
   assert.deepEqual(merged.credits, { available: 420, monthly: 5000, overageEnabled: true })
   assert.equal(merged.bankedResets, 2)
   // Zero PII leaks
@@ -2597,6 +2599,63 @@ test('normalizeQuotaSummary parses 5h/weekly buckets, proto3 zero omission, fall
   for (const forbidden of ['secret-user@example.com', 'Private Real Name', 'uid-99999', 'secret.example']) {
     assert.equal(serialized.includes(forbidden), false)
   }
+
+  // 1b. Binding stays pinned to Gemini weekly (1.0) even when Gemini 5h (0.79) or Claude weekly (0.65) is lower
+  const geminiWeeklyPinned = normalizeQuotaSummary({
+    response: {
+      groups: [
+        {
+          displayName: 'Gemini Models',
+          buckets: [
+            { bucketId: 'gemini-5h', window: '5h', remainingFraction: 0.79, resetTime: '2026-12-17T14:33:00Z' },
+            { bucketId: 'gemini-weekly', window: 'weekly', remainingFraction: 1, resetTime: '2026-12-24T11:00:00Z' }
+          ]
+        },
+        {
+          displayName: 'Claude and GPT models',
+          buckets: [
+            { bucketId: '3p-5h', window: '5h', remainingFraction: 1 },
+            { bucketId: '3p-weekly', window: 'weekly', remainingFraction: 0.65, resetTime: '2026-12-22T17:00:00Z' }
+          ]
+        }
+      ]
+    }
+  }, null, null, fixedNow)
+  assert.equal(geminiWeeklyPinned.summary.short.remaining, 0.79)
+  assert.equal(geminiWeeklyPinned.summary.long.remaining, 1)
+  assert.equal(geminiWeeklyPinned.summary.binding, 1)
+  assert.equal(geminiWeeklyPinned.summary.exhausted, false)
+
+  // 1c. Exhausted Gemini weekly marks exhausted=true; non-Gemini-only plan falls back to available weekly
+  const geminiWeeklyEmpty = normalizeQuotaSummary({
+    response: {
+      groups: [{
+        displayName: 'Gemini Models',
+        buckets: [
+          { bucketId: 'gemini-5h', window: '5h', remainingFraction: 0.8, resetTime: '2026-12-17T15:00:00Z' },
+          { bucketId: 'gemini-weekly', window: 'weekly', resetTime: '2026-12-24T11:00:00Z' }
+        ]
+      }]
+    }
+  }, null, null, fixedNow)
+  assert.equal(geminiWeeklyEmpty.summary.binding, 0)
+  assert.equal(geminiWeeklyEmpty.summary.exhausted, true)
+
+  const nonGeminiOnly = normalizeQuotaSummary({
+    response: {
+      groups: [{
+        displayName: 'Claude and GPT models',
+        buckets: [
+          { bucketId: '3p-5h', window: '5h', resetTime: '2026-12-17T15:30:00Z' },
+          { bucketId: '3p-weekly', window: 'weekly', remainingFraction: 0.65, resetTime: '2026-12-22T17:00:00Z' }
+        ]
+      }]
+    }
+  }, null, null, fixedNow)
+  assert.equal(nonGeminiOnly.summary.short.remaining, 0)
+  assert.equal(nonGeminiOnly.summary.long.remaining, 0.65)
+  assert.equal(nonGeminiOnly.summary.binding, 0.65)
+  assert.equal(nonGeminiOnly.summary.exhausted, false)
 
   // 2. Fallback to GetUserStatus clientModelConfigs deduplicates shared pools per family
   const fromConfigs = normalizeQuotaSummary(
@@ -2625,8 +2684,8 @@ test('normalizeQuotaSummary parses 5h/weekly buckets, proto3 zero omission, fall
   assert.equal(fromConfigs.groups[1].name, 'Claude & GPT')
   assert.equal(fromConfigs.groups[1].buckets[0].remaining, 0.3)
   assert.equal(fromConfigs.summary.short.remaining, 0.72)
-  assert.equal(fromConfigs.summary.long.remaining, 0.3)
-  assert.equal(fromConfigs.summary.binding, 0.3)
+  assert.equal(fromConfigs.summary.long.remaining, 1)
+  assert.equal(fromConfigs.summary.binding, 0.72)
 
   // 3. Workspace Team plan without fractional buckets returns clean informational state
   const workspace = normalizeQuotaSummary(
@@ -2703,7 +2762,7 @@ test('normalizeQuotaSummary parses 5h/weekly buckets, proto3 zero omission, fall
   assert.equal(coldPartial.partial, true)
   assert.deepEqual(coldPartial.groups.map(g => g.name), ['Gemini Models', 'Claude and GPT models'])
   assert.equal(coldPartial.groups[0].buckets[0].remaining, 0.71)
-  assert.equal(coldPartial.summary.binding, 0.65)
+  assert.equal(coldPartial.summary.binding, 0.71)
 })
 
 test('quotaUsage caches per port, bypasses cache on force, and falls back to GetCommandModelConfigs', async () => {

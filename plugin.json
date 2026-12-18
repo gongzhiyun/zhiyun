@@ -3,7 +3,7 @@
   "name": "agy-tools",
   "displayName": "Zhiyun",
   "description": "Song-styled live titlebar HUD (sparkline, context pace, turn-grouped calls & subagent strip), segmented composer capacity ring, Song-scroll usage dashboard with ink-wash trend, cache breakpoint radar & family billing, 5 Song themes, Remote SSH sync, and Simplified Chinese UI.",
-  "version": "1.11.1",
+  "version": "1.11.2",
   "author": {
     "name": "gongzhiyun",
     "url": "https://github.com/gongzhiyun"
