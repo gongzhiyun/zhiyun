@@ -1163,6 +1163,58 @@ export function localizeDesktop(enabled) {
     Usage limits|用量限制
     Weekly limit|每周限额
     5-hour limit|5 小时限额
+    Gemini Models|Gemini 模型
+    Claude and GPT models|Claude 与 GPT 模型
+    Claude & GPT models|Claude 与 GPT 模型
+    Claude and GPT|Claude 与 GPT
+    Claude & GPT|Claude 与 GPT
+    Other models|其他模型
+    Third-party models|第三方模型
+    Partner models|合作方模型
+    Image models|图像模型
+    Image generation models|图像生成模型
+    Weekly Limit Remaining|每周剩余限额
+    Five Hour Limit|5 小时限额
+    Five-Hour Limit|5 小时限额
+    5 Hour Limit|5 小时限额
+    Five Hour Limit Remaining|5 小时剩余限额
+    Five-Hour Limit Remaining|5 小时剩余限额
+    5-Hour Limit Remaining|5 小时剩余限额
+    5 Hour Limit Remaining|5 小时剩余限额
+    Daily limit|每日限额
+    Daily Limit Remaining|每日剩余限额
+    Monthly limit|每月限额
+    Monthly Limit Remaining|每月剩余限额
+    Hourly limit|每小时限额
+    Hourly Limit Remaining|每小时剩余限额
+    Usage Limit Remaining|剩余用量限额
+    Limit Remaining|剩余限额
+    Quota Remaining|剩余额度
+    Weekly limit reached|已达到每周限额
+    Weekly usage limit reached|已达到每周用量上限
+    5-hour limit reached|已达到 5 小时限额
+    Five hour limit reached|已达到 5 小时限额
+    Five-hour limit reached|已达到 5 小时限额
+    Five hour usage limit reached|已达到 5 小时用量上限
+    Daily limit reached|已达到每日限额
+    Monthly limit reached|已达到每月限额
+    Usage limit reached|已达到用量上限
+    Limit reached|已达到限额
+    Included models|包含的模型
+    Models included|包含的模型
+    Models in this group|此分组包含的模型
+    Applies to|适用于
+    Shared across|共享范围
+    Quota is shared across all models in this group.|此分组中的所有模型共享同一额度。
+    Usage limits are shared across all models in this group.|此分组中的所有模型共享同一用量限额。
+    All models in this group share the same usage limits.|此分组中的所有模型共享同一用量限额。
+    All models in this group share the same quota.|此分组中的所有模型共享同一额度。
+    These models share a usage limit.|这些模型共享同一用量限额。
+    These models share the same quota.|这些模型共享同一额度。
+    Full limit available|限额充足
+    No usage yet|尚未使用
+    More info|更多信息
+    More information|更多信息
     Remaining quota|剩余额度
     Refreshing|正在刷新
     No quota information available.|暂无额度信息。
@@ -3367,21 +3419,73 @@ export function localizeDesktop(enabled) {
   const relTimeWords = {
     'just now': '刚刚', now: '现在', today: '今天', yesterday: '昨天',
     'a few seconds ago': '几秒前', 'less than a minute ago': '不到 1 分钟前',
+    'less than 1 minute ago': '不到 1 分钟前',
     'a minute ago': '1 分钟前', 'an hour ago': '1 小时前',
     'a day ago': '1 天前', 'a week ago': '1 周前',
     'a month ago': '1 个月前', 'a year ago': '1 年前',
+    'less than a second': '不到 1 秒', 'less than a minute': '不到 1 分钟',
+    'less than 1 minute': '不到 1 分钟', 'under a minute': '不到 1 分钟', 'under 1 minute': '不到 1 分钟',
+    'a moment': '片刻', 'a few moments': '片刻',
     'a few seconds': '几秒', 'a minute': '1 分钟', 'an hour': '1 小时',
     'a day': '1 天', 'a week': '1 周', 'a month': '1 个月', 'a year': '1 年'
+  }
+  const verboseDurRe = /^(\d+\s+(?:second|minute|hour|day|week|month|year)s?(?:(?:,\s*(?:and\s+)?|\s+and\s+|\s+)\d+\s+(?:second|minute|hour|day|week|month|year)s?)*)( ago)?$/i
+  const formatVerboseDur = raw => {
+    const parts = []
+    for (const p of raw.matchAll(/(\d+)\s+(second|minute|hour|day|week|month|year)s?/gi)) {
+      parts.push(p[1] + ' ' + units[p[2].toLowerCase()])
+    }
+    return parts.join(' ')
   }
   const relTime = raw => {
     const t = raw.trim()
     const low = t.toLowerCase()
     if (relTimeWords[low]) return relTimeWords[low]
-    let m = t.match(/^(\d+) (second|minute|hour|day|week|month|year)s?( ago)?$/i)
-    if (m) return m[1] + ' ' + units[m[2].toLowerCase()] + (m[3] ? '前' : '')
+    let m = t.match(verboseDurRe)
+    if (m) return formatVerboseDur(m[1]) + (m[2] ? '前' : '')
     m = t.match(/^((?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+)( ago)?$/)
     if (m) return duration(m[1]) + (m[2] ? '前' : '')
     return ''
+  }
+  const isFutureRelTime = t => Boolean(t) && !t.endsWith('前') && !/^(刚刚|现在|今天|昨天)$/.test(t)
+  const quotaLimitName = {
+    'weekly limit': '每周限额', 'weekly usage limit': '每周用量限额', 'weekly quota': '每周额度',
+    '5-hour limit': '5 小时限额', '5 hour limit': '5 小时限额', 'five-hour limit': '5 小时限额', 'five hour limit': '5 小时限额',
+    '5-hour usage limit': '5 小时用量限额', '5 hour usage limit': '5 小时用量限额', 'five-hour usage limit': '5 小时用量限额', 'five hour usage limit': '5 小时用量限额',
+    '5-hour quota': '5 小时额度', '5 hour quota': '5 小时额度', 'five-hour quota': '5 小时额度', 'five hour quota': '5 小时额度',
+    'daily limit': '每日限额', 'daily usage limit': '每日用量限额', 'daily quota': '每日额度',
+    'monthly limit': '每月限额', 'monthly usage limit': '每月用量限额', 'monthly quota': '每月额度',
+    'hourly limit': '每小时限额', 'hourly usage limit': '每小时用量限额',
+    'usage limit': '用量限额', 'model quota': '模型额度', quota: '额度', limit: '限额'
+  }
+  const quotaLimitOf = raw => {
+    const low = raw.trim().toLowerCase()
+    if (quotaLimitName[low]) return quotaLimitName[low]
+    const m = low.match(/^(\d+)[- ]hour(?: (usage))? (limit|quota)$/)
+    if (m) return m[1] + ' 小时' + (m[2] ? '用量' : '') + (m[3] === 'quota' ? '额度' : '限额')
+    return ''
+  }
+  const joinNumZh = (prefix, body) => prefix + (/^\d/.test(body) ? ' ' : '') + body
+  const formatRefreshTail = (fully, verb, prep, when) => {
+    const act = (fully ? '完全' : '') + (verb.toLowerCase().startsWith('reset') ? '重置' : '刷新')
+    if (!prep) return '即将' + act
+    const p = prep.toLowerCase()
+    if (p === 'in') {
+      const t = relTime(when)
+      return isFutureRelTime(t) ? joinNumZh('将在', t) + '后' + act : ''
+    }
+    const w = when.trim()
+    return w ? '将于 ' + w + ' ' + act : ''
+  }
+  const quotaStateMap = {
+    'used some of': '你已使用部分',
+    'used most of': '你已使用大部分',
+    'used almost all of': '你已使用几乎全部',
+    'used all of': '你已用完',
+    reached: '你已达到',
+    exceeded: '你已超出',
+    exhausted: '你已用尽',
+    'not used any of': '你尚未使用'
   }
   const enumLabels = new Set(['status', 'mode', 'effort', 'scope'])
   const isCodeTarget = t => /^[./~@"'`]|[/\\.]\w{1,8}$/.test(t) || (!/\s/.test(t) && (/[./\\:@"'`_-]/.test(t) || /[a-z][A-Z]|[A-Z]{2,}/.test(t)))
@@ -3398,17 +3502,68 @@ export function localizeDesktop(enabled) {
       }],
     // A capacity of 1M must not be treated as a one-minute duration (1m).
     [/^((?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+)( ago)?$/, (_, time, ago) => duration(time) + (ago ? '前' : '')],
-    [/^(about |over )?(\d+) (second|minute|hour|day|week|month|year)s?( ago)?$/i,
-      (_, qual, n, unit, ago) => (qual ? (qual.toLowerCase().startsWith('about') ? '约 ' : '超过 ') : '') + n + ' ' + units[unit.toLowerCase()] + (ago ? '前' : '')],
-    [/^in (\d+) (second|minute|hour|day|week|month|year)s?$/i, (_, n, unit) => n + ' ' + units[unit.toLowerCase()] + '后'],
-    [/^in ((?:\d+(?:\.\d+)?\s*(?:ms|min|mo|[smhdwy])\s*)+)$/, (_, time) => duration(time) + '后'],
+    [/^(about |over )?(\d+\s+(?:second|minute|hour|day|week|month|year)s?(?:(?:,\s*(?:and\s+)?|\s+and\s+|\s+)\d+\s+(?:second|minute|hour|day|week|month|year)s?)*)( ago)?$/i,
+      (_, qual, span, ago) => (qual ? (qual.toLowerCase().startsWith('about') ? '约 ' : '超过 ') : '') + formatVerboseDur(span) + (ago ? '前' : '')],
+    [/^in (.+)$/i, (full, time) => {
+      const t = relTime(time)
+      return isFutureRelTime(t) ? t + '后' : full
+    }],
     [/^Every (\d+) (second|minute|hour|day|week|month|year)s?$/i, (_, n, unit) => '每 ' + n + ' ' + units[unit.toLowerCase()]],
     [/^(Expires|Starts|Next run|Retries|Retrying|Resumes|Available|Unlocks|Refreshes|Resets?) in (.+)$/i,
       (full, action, time) => {
         const t = relTime(time)
-        return t ? t + '后' + futureAction[action.toLowerCase()] : full
+        return isFutureRelTime(t) ? t + '后' + futureAction[action.toLowerCase()] : full
       }],
     [/^Resets? at (.+)$/i, '重置时间为 $1'],
+    [/^You(?:'ve| have) (used some of|used most of|used almost all of|used all of|reached|exceeded|exhausted|not used any of) your (.+?)(?: yet)?(?:(?:,\s*(?:and\s+)?|\.\s*|;\s*)(?:it\s+|this limit\s+|your limit\s+)?(?:will\s+)?(fully\s+)?(refresh(?:es)?|resets?)\s+(?:(in|at|on)\s+(.+)|(soon|shortly)))?$/i,
+      (full, state, limRaw, fully, verb, prep, when, soon) => {
+        const lim = quotaLimitOf(limRaw)
+        if (!lim) return full
+        const head = joinNumZh(quotaStateMap[state.toLowerCase()], lim)
+        if (!verb) return head
+        const tail = formatRefreshTail(fully, verb, soon ? '' : prep, when || '')
+        return tail ? head + '，' + tail : full
+      }],
+    [/^You haven't used any of your (.+?)(?: yet)?$/i,
+      (full, limRaw) => {
+        const lim = quotaLimitOf(limRaw)
+        return lim ? joinNumZh('你尚未使用', lim) : full
+      }],
+    [/^You(?:'ve| have) used (\d+(?:\.\d+)?)% of your (.+?)(?:(?:,\s*(?:and\s+)?|\.\s*|;\s*)(?:it\s+|this limit\s+|your limit\s+)?(?:will\s+)?(fully\s+)?(refresh(?:es)?|resets?)\s+(?:(in|at|on)\s+(.+)|(soon|shortly)))?$/i,
+      (full, pct, limRaw, fully, verb, prep, when, soon) => {
+        const lim = quotaLimitOf(limRaw)
+        if (!lim) return full
+        const head = joinNumZh('你已使用', lim) + '的 ' + pct + '%'
+        if (!verb) return head
+        const tail = formatRefreshTail(fully, verb, soon ? '' : prep, when || '')
+        return tail ? head + '，' + tail : full
+      }],
+    [/^Your (.+?)\s+(?:will\s+)?(fully\s+)?(refresh(?:es)?|resets?)\s+(?:(in|at|on)\s+(.+)|(soon|shortly))$/i,
+      (full, limRaw, fully, verb, prep, when, soon) => {
+        const lim = quotaLimitOf(limRaw)
+        if (!lim) return full
+        const tail = formatRefreshTail(fully, verb, soon ? '' : prep, when || '')
+        return tail ? joinNumZh('你的', lim) + tail : full
+      }],
+    [/^(?:It\s+will|Will|Fully)\s+(?:(fully)\s+)?(refresh(?:es)?|resets?)\s+(?:(in|at|on)\s+(.+)|(soon|shortly))$/i,
+      (full, fully, verb, prep, when, soon) => {
+        const isFully = Boolean(fully) || /^fully\b/i.test(full)
+        const tail = formatRefreshTail(isFully, verb, soon ? '' : prep, when || '')
+        return tail || full
+      }],
+    [/^(\d+(?:\.\d+)?)% of (?:your )?(.+?) (remaining|left|used)$/i,
+      (full, pct, limRaw, state) => {
+        const lim = quotaLimitOf(limRaw)
+        if (!lim) return full
+        return state.toLowerCase() === 'used'
+          ? joinNumZh('已使用', lim) + '的 ' + pct + '%'
+          : lim + '剩余 ' + pct + '%'
+      }],
+    [/^(.+? limit remaining):\s*(\d+(?:\.\d+)?)%$/i,
+      (full, head, pct) => {
+        const h = phrases.get(head.trim().toLowerCase())
+        return h ? h + '：' + pct + '%' : full
+      }],
     [/^(\d[\d,]*) lines? added, (\d[\d,]*) lines? removed$/i, '新增 $1 行，删除 $2 行'],
     [/^(\d[\d,]*) (?:additions?|insertions?), (\d[\d,]*) deletions?$/i, '新增 $1 行，删除 $2 行'],
     [/^(\d[\d,]*) files? changed$/i, '已更改 $1 个文件'],
@@ -3501,10 +3656,10 @@ export function localizeDesktop(enabled) {
     [/^(\d+(?:\.\d+)?)% (?:remaining|left|available)$/i, '剩余 $1%'],
     [/^(Gemini|Claude|GPT)([ -].+?)(?:\s*[·•—-]\s*|\s+\(?)(XHigh|Extra High|High|Medium|Low|Minimal|Max)\)?$/i, name => model(name)],
     [/^Model: (.+)$/i, (_, name) => '模型：' + model(name)],
-    [/^(Project|Conversation|Workspace|File|Folder|Branch|Task|Command|Account|Agent|Status|Error|Worker|Coordinator|Swarm|Plugin|Server|Skill|Rule|Hook|Workflow|Mode|Effort|Scope|Target|Source|Host|Port|Version): (.+)$/i,
+    [/^(Project|Conversation|Workspace|File|Folder|Branch|Task|Command|Account|Agent|Status|Error|Worker|Coordinator|Swarm|Plugin|Server|Skill|Rule|Hook|Workflow|Mode|Effort|Scope|Target|Source|Host|Port|Version|Models|Included models|Applies to|Includes|Shared across): (.+)$/i,
       (_, label, value) => {
         const low = label.toLowerCase()
-        const labelZh = low === 'server' ? '服务器' : simple(label)
+        const labelZh = low === 'server' ? '服务器' : low === 'includes' ? '包含' : simple(label)
         const valZh = enumLabels.has(low) ? (phrases.get(stripTail(value.toLowerCase())) || value) : value
         return labelZh + '：' + valZh
       }],

@@ -564,11 +564,26 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
   const permDyn = new FakeElement('span').append(new FakeText('Yes, and always allow agy-fast_fast in this conversation'))
   permCard.append(permTitle, permOpt1, permOpt2, permOpt3, permOpt4No, permOpt4Hint, permDyn)
 
+  // 11. Settings -> Models & usage quota cards (group headings, limit labels, split countdown text, restore)
+  const quotaCard = new FakeElement('div')
+  const qGeminiHead = new FakeElement('h3').append(new FakeText('Gemini Models'))
+  const qWeeklyTitle = new FakeElement('div').append(new FakeText('Weekly Limit Remaining'))
+  const qWeeklyDesc = new FakeElement('div')
+  const qWeeklyPre = new FakeText('You have used some of your weekly limit, it will fully refresh in ')
+  const qWeeklyTime = new FakeText('1 hour, 27 minutes')
+  const qWeeklyDot = new FakeText('.')
+  qWeeklyDesc.append(qWeeklyPre, qWeeklyTime, qWeeklyDot)
+  const q5hTitle = new FakeElement('div').append(new FakeText('Five Hour Limit Remaining'))
+  const q5hDesc = new FakeElement('div').append(new FakeText('You have used some of your 5-hour limit, it will fully refresh in 4 hours, 22 minutes.'))
+  const q3pHead = new FakeElement('h3').append(new FakeText('Claude and GPT models'))
+  const q3pWeeklyDesc = new FakeElement('div').append(new FakeText('You have used some of your weekly limit, it will fully refresh in 5 days, 6 hours.'))
+  quotaCard.append(qGeminiHead, qWeeklyTitle, qWeeklyDesc, q5hTitle, q5hDesc, q3pHead, q3pWeeklyDesc)
+
   body.append(
     splitSpan, rowLink, bubble, zhiyunSidebar, otherSidebar, viewTitle,
     composerArea, stepsSetting, slashMenuCompact, collapsedArea, typeahead,
     tabHeader, indentRow, mailCard, genericFrom, capPanel, planCard,
-    sysCard, agentMemCard, bgTaskCard, bgThemeCard, repeatRow, looseOnThe, permCard
+    sysCard, agentMemCard, bgTaskCard, bgThemeCard, repeatRow, looseOnThe, permCard, quotaCard
   )
 
   const doc = {
@@ -653,6 +668,40 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(model('Claude Sonnet 4.6 · High'), 'Claude Sonnet 4.6 · 高')
     assert.equal(model('Gemini 4 Neon (XHigh)'), 'Gemini 4 Neon · 极高')
 
+    // Settings quota card phrases, compound durations, and refresh templates
+    assert.equal(translate('Gemini Models', ''), 'Gemini 模型')
+    assert.equal(translate('Claude and GPT models', ''), 'Claude 与 GPT 模型')
+    assert.equal(translate('Weekly Limit Remaining', ''), '每周剩余限额')
+    assert.equal(translate('Five Hour Limit Remaining', ''), '5 小时剩余限额')
+    assert.equal(
+      translate('You have used some of your weekly limit, it will fully refresh in 1 hour, 27 minutes.', ''),
+      '你已使用部分每周限额，将在 1 小时 27 分钟后完全刷新。'
+    )
+    assert.equal(
+      translate('You have used some of your 5-hour limit, it will fully refresh in 4 hours, 22 minutes.', ''),
+      '你已使用部分 5 小时限额，将在 4 小时 22 分钟后完全刷新。'
+    )
+    assert.equal(
+      translate('You have used some of your weekly limit, it will fully refresh in 5 days, 6 hours.', ''),
+      '你已使用部分每周限额，将在 5 天 6 小时后完全刷新。'
+    )
+    assert.equal(
+      translate('You have used all of your 5-hour limit, it will fully refresh in less than a minute.', ''),
+      '你已用完 5 小时限额，将在不到 1 分钟后完全刷新。'
+    )
+    assert.equal(
+      translate('You have reached your weekly limit. It will reset in 2 days, 3 hours.', ''),
+      '你已达到每周限额，将在 2 天 3 小时后重置。'
+    )
+    assert.equal(
+      translate('Your 5-hour limit will fully refresh soon.', ''),
+      '你的 5 小时限额即将完全刷新。'
+    )
+    assert.equal(translate('Refreshes in 1 hour, 27 minutes', ''), '1 小时 27 分钟后刷新')
+    assert.equal(translate('Models: Gemini 4 Pro, Gemini 4 Flash', ''), '模型：Gemini 4 Pro, Gemini 4 Flash')
+    assert.equal(translate('Reset on error', ''), undefined)
+    assert.equal(translate('Refresh on save', ''), undefined)
+
     // DOM walk results
     assert.equal(tNum.data, '5 分钟前')
     assert.equal(tUnit.data, '')
@@ -708,6 +757,22 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(permOpt4Hint.childNodes[0].data, '（告诉智能体改做什么）')
     assert.equal(permDyn.childNodes[0].data, '是，且在本次对话中始终允许 agy-fast_fast')
 
+    // Settings -> Models & usage quota card DOM walk + dynamic countdown mutation
+    assert.equal(qGeminiHead.childNodes[0].data, 'Gemini 模型')
+    assert.equal(qWeeklyTitle.childNodes[0].data, '每周剩余限额')
+    assert.equal(qWeeklyPre.data, '你已使用部分每周限额，将在 1 小时 27 分钟后完全刷新。')
+    assert.equal(qWeeklyTime.data, '')
+    assert.equal(qWeeklyDot.data, '')
+    assert.equal(q5hTitle.childNodes[0].data, '5 小时剩余限额')
+    assert.equal(q5hDesc.childNodes[0].data, '你已使用部分 5 小时限额，将在 4 小时 22 分钟后完全刷新。')
+    assert.equal(q3pHead.childNodes[0].data, 'Claude 与 GPT 模型')
+    assert.equal(q3pWeeklyDesc.childNodes[0].data, '你已使用部分每周限额，将在 5 天 6 小时后完全刷新。')
+
+    qWeeklyTime.data = '1 hour, 26 minutes'
+    observerCb([{ type: 'characterData', target: qWeeklyTime }])
+    assert.equal(qWeeklyPre.data, '你已使用部分每周限额，将在 1 小时 26 分钟后完全刷新。')
+    assert.equal(qWeeklyTime.data, '')
+
     // Dynamically appended queued item stays protected via MutationObserver
     const qRow2 = new FakeElement('div')
     const qPlan = new FakeElement('span').append(new FakeText('Plan'))
@@ -749,6 +814,13 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(bgTask.childNodes[0].data, 'Background')
     assert.equal(bgTheme.childNodes[0].data, 'Background')
     assert.equal(repeatOn.childNodes[0].data, 'on the')
+    assert.equal(qGeminiHead.childNodes[0].data, 'Gemini Models')
+    assert.equal(qWeeklyTitle.childNodes[0].data, 'Weekly Limit Remaining')
+    assert.equal(qWeeklyPre.data, 'You have used some of your weekly limit, it will fully refresh in ')
+    assert.equal(qWeeklyTime.data, '1 hour, 26 minutes')
+    assert.equal(qWeeklyDot.data, '.')
+    assert.equal(q5hTitle.childNodes[0].data, 'Five Hour Limit Remaining')
+    assert.equal(q3pHead.childNodes[0].data, 'Claude and GPT models')
   } finally {
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete globalThis[k]
