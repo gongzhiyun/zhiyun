@@ -331,6 +331,7 @@ export function localizeDesktop(enabled) {
     Medium|中
     High|高
     Extra high|极高
+    Extra|极高
     Model credits|模型点数
     Model quota|模型额度
     Model quota reached|模型额度已用完
@@ -3372,8 +3373,16 @@ export function localizeDesktop(enabled) {
   const brief = { ms: '毫秒', s: '秒', m: '分钟', min: '分钟', h: '小时', d: '天', w: '周', mo: '个月', y: '年' }
   const duration = raw => raw.replace(/(\d+(?:\.\d+)?)\s*(ms|min|mo|[smhdwy])\b/g, (_, n, unit) => n + brief[unit])
   const simple = text => phrases.get(stripTail(normalize(text).toLowerCase())) || text
-  const effortMap = { xhigh: '极高', 'extra high': '极高', high: '高', medium: '中', low: '低', minimal: '最低', max: '最高' }
-  const model = text => text.replace(/(?:\s*[·•—-]\s*|\s+\(?)(XHigh|Extra High|High|Medium|Low|Minimal|Max)\)?$/i, (_, effort) => ' · ' + (effortMap[effort.toLowerCase()] || simple(effort)))
+  const effortMap = { xhigh: '极高', 'extra high': '极高', extra: '极高', high: '高', medium: '中', low: '低', minimal: '最低', max: '最高' }
+  const effortSuffix = text => text.replace(/(?:\s*[·•—-]\s*|\s+)(?:\((XHigh|Extra High|Extra|High|Medium|Low|Minimal|Max)\)|(XHigh|Extra High|Extra|High|Medium|Low|Minimal|Max))$/i, (_, a, b) => ' · ' + (effortMap[(a || b).toLowerCase()] || simple(a || b)))
+  const model = text => {
+    const orch = text.match(/^Orchestrator\s*\(([^()]+)\)$/i)
+    if (orch) {
+      const inner = orch[1].trim()
+      return '编排器（' + (phrases.get(inner.toLowerCase()) || effortSuffix(inner)) + '）'
+    }
+    return effortSuffix(text).replace(/^Orchestrator(?=\s*[·•—-]|$)/i, '编排器')
+  }
   const pastVerb = {
     updated: '更新', created: '创建', modified: '修改', edited: '编辑', saved: '保存', synced: '同步',
     checked: '检查', ran: '运行', active: '活跃', started: '开始', completed: '完成', finished: '完成',
@@ -3654,7 +3663,8 @@ export function localizeDesktop(enabled) {
     [/^Show all \((\d+)\)$/i, '显示全部（$1）'],
     [/^(\d+(?:\.\d+)?)% (?:of (?:the )?)?context(?: window)? used$/i, '已用 $1% 上下文'],
     [/^(\d+(?:\.\d+)?)% (?:remaining|left|available)$/i, '剩余 $1%'],
-    [/^(Gemini|Claude|GPT)([ -].+?)(?:\s*[·•—-]\s*|\s+\(?)(XHigh|Extra High|High|Medium|Low|Minimal|Max)\)?$/i, name => model(name)],
+    [/^(Gemini|Claude|GPT)([ -].+?)(?:\s*[·•—-]\s*|\s+)(?:\((XHigh|Extra High|Extra|High|Medium|Low|Minimal|Max)\)|(XHigh|Extra High|Extra|High|Medium|Low|Minimal|Max))$/i, name => model(name)],
+    [/^Orchestrator(?:\s*\(([^()]+)\)|\s*[·•—-]\s*(.+))$/i, name => model(name)],
     [/^Model: (.+)$/i, (_, name) => '模型：' + model(name)],
     [/^(Project|Conversation|Workspace|File|Folder|Branch|Task|Command|Account|Agent|Status|Error|Worker|Coordinator|Swarm|Plugin|Server|Skill|Rule|Hook|Workflow|Mode|Effort|Scope|Target|Source|Host|Port|Version|Models|Included models|Applies to|Includes|Shared across): (.+)$/i,
       (_, label, value) => {
@@ -3713,7 +3723,7 @@ export function localizeDesktop(enabled) {
     'beta', 'alpha', 'preview', 'experimental', 'recommended', 'default', 'optional', 'required',
     'read-only', 'readonly', 'local', 'remote', 'global', 'built-in', 'builtin', 'deprecated',
     'dev only', 'current', 'active', 'inactive', 'disabled', 'enabled', 'installed', 'staged',
-    'unstaged', 'untracked', 'auto', 'xhigh', 'extra high', 'high', 'medium', 'low', 'minimal', 'max', 'new', 'legacy'
+    'unstaged', 'untracked', 'auto', 'xhigh', 'extra high', 'extra', 'high', 'medium', 'low', 'minimal', 'max', 'new', 'legacy'
   ])
   const prefixActionMap = {
     'switch to': '切换到', 'go to': '前往', 'back to': '返回', 'return to': '返回',

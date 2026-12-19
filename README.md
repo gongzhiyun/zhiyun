@@ -193,14 +193,17 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
   - 仅在用户主动「应用 / 还原主窗口主题」时以原子 `0o600` 方式修改 `~/.gemini/config/config.json` 中的主题字段，并支持失败自动回滚。
 - **参考费用**：优先取本机账本金额；缺失时按公开标准单价估算（金额前标 `~`）。`-tiered` 模型变体按对应基础模型单价估算，缺少 `model` 字段的上下文压缩（`CHECKPOINT`）沿用同会话前序调用模型估算。实际扣费以服务商账单为准。
 
-内置单价取自 [Google Gemini](https://aistudio.google.com/docs/pricing) 与 [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) 公开 API 定价（核对日期：2026-12-14，单位：美元／百万 Token）：
+内置单价取自 [Google Gemini](https://aistudio.google.com/docs/pricing) 与 [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) 公开 API 定价（核对日期：2026-12-19，单位：美元／百万 Token）：
 
 | 模型 | 未缓存输入 | 缓存读取 | 输出 |
 | --- | ---: | ---: | ---: |
 | Gemini 4 Neon | 3 | 0.15 | 15 |
-| Gemini 4 Hydrogen | 1.5 | 0.075 | 7.5 |
+| Gemini 4 Hydrogen、Gemini Helium | 1.5 | 0.075 | 7.5 |
 | Gemini 4 Carbon、Argon | 4 | 0.20 | 20 |
+| Gemini 3.8 / 3.7 / 3.6 Flash | 0.75 | 0.075 | 3.75 |
+| Gemini 3.1 Pro | 2 | 0.20 | 12 |
 | Claude Opus 5.5 | 4 | 0.20 | 20 |
+| Claude Sonnet 5.5 | 2 | 0.10 | 10 |
 
 ---
 

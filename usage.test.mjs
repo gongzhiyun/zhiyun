@@ -53,6 +53,48 @@ test('normalizes -tiered models and prices them with standard rates', () => {
   assert.ok(Math.abs(priced.cost - (10000 * 1.5 + 20000 * 0.075 + 1000 * 7.5) / 1e6) < 1e-12)
 })
 
+test('supports Gemini Helium, Claude Sonnet 5.5, and dotted/dashed model versions for pricing and display', () => {
+  assert.equal(modelKeyOf('gemini-helium-xhigh'), 'gemini-helium')
+  assert.equal(modelKeyOf('gemini-helium-extra'), 'gemini-helium')
+  assert.equal(modelKeyOf('gemini-helium-tiered-high'), 'gemini-helium')
+  assert.equal(modelKeyOf('claude-sonnet-5-5-thinking-high'), 'claude-sonnet-5-5')
+  assert.equal(modelKeyOf('gemini-3.1-pro-preview-high'), 'gemini-3.1-pro')
+
+  assert.equal(displayModel('gemini-helium-xhigh'), 'Gemini Helium (XHigh)')
+  assert.equal(displayModel('gemini-helium-extra'), 'Gemini Helium (Extra)')
+  assert.equal(displayModel('claude-opus-5-5-high'), 'Claude Opus 5.5 (High)')
+  assert.equal(displayModel('claude-sonnet-5-5-high'), 'Claude Sonnet 5.5 (High)')
+  assert.equal(displayModel('gemini-3-8-flash-high'), 'Gemini 3.8 Flash (High)')
+  assert.equal(displayModel('gemini-3.8-flash-high'), 'Gemini 3.8 Flash (High)')
+  assert.equal(displayModel('gemini-3-1-pro-preview-high'), 'Gemini 3.1 Pro Preview (High)')
+  assert.equal(displayModel('gpt-5-2-high'), 'GPT 5.2 (High)')
+  assert.equal(displayModel('custom-model-2026-12-18'), 'Custom Model 2026 12 18')
+
+  const helium = price({ modelKey: 'gemini-helium', input: 10000, cache: 20000, output: 1000 })
+  assert.equal(helium.source, 'estimate')
+  assert.ok(Math.abs(helium.cost - (10000 * 1.5 + 20000 * 0.075 + 1000 * 7.5) / 1e6) < 1e-12)
+
+  const helium4 = price({ modelKey: 'gemini-4-helium-xhigh', input: 10000, cache: 0, output: 1000 })
+  assert.equal(helium4.source, 'estimate')
+  assert.ok(Math.abs(helium4.cost - (10000 * 1.5 + 1000 * 7.5) / 1e6) < 1e-12)
+
+  const sonnet = price({ modelKey: 'claude-sonnet-5-5', input: 10000, cache: 50000, output: 2000 })
+  assert.equal(sonnet.source, 'estimate')
+  assert.ok(Math.abs(sonnet.cost - (10000 * 2 + 50000 * 0.10 + 2000 * 10) / 1e6) < 1e-12)
+
+  const sonnetDot = price({ modelKey: 'claude-sonnet-5.5-thinking', input: 10000, cache: 0, output: 1000 })
+  assert.equal(sonnetDot.source, 'estimate')
+  assert.ok(Math.abs(sonnetDot.cost - (10000 * 2 + 1000 * 10) / 1e6) < 1e-12)
+
+  const flash38 = price({ modelKey: 'gemini-3.8-flash-high', input: 20000, cache: 40000, output: 4000 })
+  assert.equal(flash38.source, 'estimate')
+  assert.ok(Math.abs(flash38.cost - (20000 * 0.75 + 40000 * 0.075 + 4000 * 3.75) / 1e6) < 1e-12)
+
+  const pro31 = price({ modelKey: 'gemini-3-1-pro-preview', input: 10000, cache: 20000, output: 1000 })
+  assert.equal(pro31.source, 'estimate')
+  assert.ok(Math.abs(pro31.cost - (10000 * 2 + 20000 * 0.20 + 1000 * 12) / 1e6) < 1e-12)
+})
+
 test('CHECKPOINT inherits previous session model for pricing while keeping model label empty', () => {
   const lines = [
     JSON.stringify({ type: 'CHECKPOINT', step_index: 1, created_at: '2026-12-14T01:00:00Z', input_tokens: 1000, cache_read_tokens: 0, output_tokens: 100 }),
@@ -667,6 +709,19 @@ test('localizeDesktop translates phrases, templates, shortcuts, compound labels,
     assert.equal(translate('Open foo.ts', 'aria-label'), '打开「foo.ts」')
     assert.equal(model('Claude Sonnet 4.6 · High'), 'Claude Sonnet 4.6 · 高')
     assert.equal(model('Gemini 4 Neon (XHigh)'), 'Gemini 4 Neon · 极高')
+    assert.equal(model('Gemini Helium (Extra)'), 'Gemini Helium · 极高')
+    assert.equal(model('Claude Sonnet 5.5 (High)'), 'Claude Sonnet 5.5 · 高')
+    assert.equal(model('Orchestrator (Neon)'), '编排器（Neon）')
+    assert.equal(model('Orchestrator (Carbon)'), '编排器（Carbon）')
+    assert.equal(model('Orchestrator (Recommended)'), '编排器（推荐）')
+    assert.equal(model('Orchestrator (Gemini Neon High)'), '编排器（Gemini Neon · 高）')
+    assert.equal(translate('Extra', ''), '极高')
+    assert.equal(translate('Gemini Helium (Extra)', ''), 'Gemini Helium · 极高')
+    assert.equal(translate('Claude Sonnet 5.5 (High)', ''), 'Claude Sonnet 5.5 · 高')
+    assert.equal(translate('Orchestrator (Neon)', ''), '编排器（Neon）')
+    assert.equal(translate('Orchestrator (Carbon)', ''), '编排器（Carbon）')
+    assert.equal(translate('Orchestrator (Recommended)', ''), '编排器（推荐）')
+    assert.equal(translate('Select model, current: Orchestrator (Neon)', 'aria-label'), '选择模型，当前为编排器（Neon）')
 
     // Settings quota card phrases, compound durations, and refresh templates
     assert.equal(translate('Gemini Models', ''), 'Gemini 模型')

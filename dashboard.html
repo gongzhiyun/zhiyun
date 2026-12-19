@@ -3251,10 +3251,13 @@ function seconds(n) {
   const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60)
   return h + 'h ' + m + 'm'
 }
-const efforts = { xhigh:'极高', 'extra high':'极高', high:'高', medium:'中', low:'低', minimal:'最低', max:'最高' }
+const efforts = { xhigh:'极高', 'extra high':'极高', extra:'极高', high:'高', medium:'中', low:'低', minimal:'最低', max:'最高' }
+const formatEffort = text => text.replace(/ (?:\((XHigh|Extra High|Extra|High|Medium|Low|Minimal|Max)\)|(XHigh|Extra High|Extra|High|Medium|Low|Minimal|Max))$/i, (_, a, b) => ' · ' + efforts[(a || b).toLowerCase()])
 function modelName(name) {
   if (language !== 'zh') return name
-  return name.replace(/ \(?(XHigh|Extra High|High|Medium|Low|Minimal|Max)\)?$/i, (_, level) => ' · ' + efforts[level.toLowerCase()])
+  const orch = name.match(/^Orchestrator\s*\(([^()]+)\)$/i)
+  if (orch) return '编排器（' + formatEffort(orch[1].trim()) + '）'
+  return formatEffort(name).replace(/^Orchestrator(?=\s*[·•—-]|$)/i, '编排器')
 }
 const modelLabel = item => item.model ? modelName(item.model) : t(item.checkpoint ? 'checkpoint' : 'unknown')
 function modelsSummary(models, checkpoints, count) {
@@ -4098,7 +4101,7 @@ async function refresh({ manual = false } = {}) {
   try {
     if (!ready) {
       await rpc('ui/initialize', {
-        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.11.2' }, appCapabilities:{}
+        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.11.3' }, appCapabilities:{}
       })
       ready = true
       post({ method:'ui/notifications/initialized', params:{} })

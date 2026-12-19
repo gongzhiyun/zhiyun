@@ -1104,23 +1104,54 @@ export async function diagnoseUsage() {
 // Standard USD per million tokens: new input, cache reads, output. Sources in README.
 const rates = new Map([
   ['gemini-4-neon', [3, .15, 15]],
+  ['gemini-neon', [3, .15, 15]],
   ['gemini-4-carbon', [4, .20, 20]],
+  ['gemini-carbon', [4, .20, 20]],
   ['gemini-4-hydrogen', [1.5, .075, 7.5]],
+  ['gemini-hydrogen', [1.5, .075, 7.5]],
+  ['gemini-helium', [1.5, .075, 7.5]],
+  ['gemini-4-helium', [1.5, .075, 7.5]],
   ['gemini-4-argon', [4, .20, 20]],
-  ['claude-opus-5-5', [4, .20, 20]]
+  ['gemini-argon', [4, .20, 20]],
+  ['gemini-3-8-flash', [.75, .075, 3.75]],
+  ['gemini-3-7-flash', [.75, .075, 3.75]],
+  ['gemini-3-6-flash', [.75, .075, 3.75]],
+  ['gemini-3-1-pro', [2, .20, 12]],
+  ['claude-opus-5-5', [4, .20, 20]],
+  ['claude-sonnet-5-5', [2, .10, 10]]
 ])
 
-const modelKeyOf = name => name?.replace(/-(xhigh|high|medium|low)$/i, '').replace(/-tiered$/i, '')
+const modelKeyOf = name => name
+  ?.toLowerCase()
+  .replace(/-(xhigh|extra[-_]?high|extra|high|medium|low|minimal|max)$/i, '')
+  .replace(/(?:-(?:tiered|thinking|preview))+$/i, '')
+
+const effortLabels = {
+  xhigh: 'XHigh', 'extra high': 'Extra High', extra: 'Extra',
+  high: 'High', medium: 'Medium', low: 'Low', minimal: 'Minimal', max: 'Max'
+}
 
 function displayModel(name) {
   if (!name) return ''
-  const words = name.replace(/-tiered(?=-|$)/i, '').replace('claude-opus-5-5', 'Claude Opus 5.5').replace(/[-_]/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase())
-  return words.replace(/ (Xhigh|High|Medium|Low)$/i, (_, effort) => ' (' + effort.replace('Xhigh', 'XHigh') + ')')
+  const words = name
+    .replace(/-tiered(?=-|$)/i, '')
+    .replace(/(?<=[a-z]-)(\d{1,2})-(\d{1,2})(?=-|$)/gi, '$1.$2')
+    .replace(/[-_]/g, ' ')
+    .replace(/\b[a-z]/g, letter => letter.toUpperCase())
+    .replace(/\bGpt\b/g, 'GPT')
+  return words.replace(/ (Xhigh|Extra High|Extra|High|Medium|Low|Minimal|Max)$/i,
+    (_, effort) => ' (' + effortLabels[effort.toLowerCase()] + ')')
+}
+
+function lookupRate(key) {
+  if (!key) return null
+  const norm = key.toLowerCase().replace(/(\d)\.(\d)/g, '$1-$2')
+  return rates.get(norm) || rates.get(modelKeyOf(norm)) || null
 }
 
 function price(row) {
   if (row.cost != null) return row
-  const rate = rates.get(row.modelKey) || rates.get(modelKeyOf(row.modelKey))
+  const rate = lookupRate(row.modelKey)
   if (!rate) return row
   const cost = (row.input * rate[0] + row.cache * rate[1] + row.output * rate[2]) / 1e6
   return { ...row, cost, source: 'estimate' }

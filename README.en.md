@@ -193,14 +193,17 @@ Runs locally via [zh-cn.mjs](zh-cn.mjs) inside an isolated browser world with 3,
   - Theme updates write `~/.gemini/config/config.json` atomically (`0o600`) with concurrent-edit detection and automatic rollback on failure.
 - **Reference Costs**: Prefers local ledger figures; otherwise estimates from standard published API rates (prefixed with `~`). `-tiered` variants map to their base model rate, and model-less `CHECKPOINT` compaction steps inherit the preceding call's model in the same session. Always verify actual billing with your provider.
 
-Built-in rates sourced from [Google Gemini](https://aistudio.google.com/docs/pricing) and [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) published API pricing (verified 2026-12-14, USD per million tokens):
+Built-in rates sourced from [Google Gemini](https://aistudio.google.com/docs/pricing) and [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) published API pricing (verified 2026-12-19, USD per million tokens):
 
 | Model | Uncached Input | Cache Read | Output |
 | --- | ---: | ---: | ---: |
 | Gemini 4 Neon | 3 | 0.15 | 15 |
-| Gemini 4 Hydrogen | 1.5 | 0.075 | 7.5 |
+| Gemini 4 Hydrogen, Gemini Helium | 1.5 | 0.075 | 7.5 |
 | Gemini 4 Carbon, Argon | 4 | 0.20 | 20 |
+| Gemini 3.8 / 3.7 / 3.6 Flash | 0.75 | 0.075 | 3.75 |
+| Gemini 3.1 Pro | 2 | 0.20 | 12 |
 | Claude Opus 5.5 | 4 | 0.20 | 20 |
+| Claude Sonnet 5.5 | 2 | 0.10 | 10 |
 
 ---
 
