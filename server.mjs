@@ -28,19 +28,104 @@ const isBridgeToken = s => typeof s === 'string' && /^[a-f0-9]{32,128}$/i.test(s
 const normalizeEndpoint = entry => entry && typeof entry === 'object' && isBridgePort(entry.port) && isBridgeToken(entry.token)
   ? { port: entry.port, token: entry.token } : null
 const resource = { uri: 'ui://zhiyun/usage.html', name, mimeType: 'text/html;profile=mcp-app' }
+const DEFAULT_THEME = 'ruyao'
+const DEFAULT_FONT = 'sans'
+const fonts = {
+  sans: {
+    display: '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Source Han Serif SC","Noto Serif CJK SC","Songti SC","STSong",serif',
+    body: '-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',
+    ui: false,
+    spacing: '0em',
+    displaySpacing: '.045em',
+    proseLineHeight: ''
+  },
+  song: {
+    display: '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Source Han Serif SC","Noto Serif CJK SC","Songti SC","STSong","SimSun",serif',
+    body: '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Source Han Serif SC","Noto Serif CJK SC","Songti SC","STSong","SimSun",serif',
+    ui: true,
+    spacing: '.015em',
+    displaySpacing: '.06em',
+    proseLineHeight: '1.72'
+  },
+  kai: {
+    display: '"LXGW WenKai","LXGW WenKai Screen","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Kaiti SC","STKaiti","KaiTi",serif',
+    body: '"LXGW WenKai","LXGW WenKai Screen","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Kaiti SC","STKaiti","KaiTi",serif',
+    ui: true,
+    spacing: '.02em',
+    displaySpacing: '.065em',
+    proseLineHeight: '1.76'
+  },
+  fangsong: {
+    display: '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"STFangsong","FangSong","FangSong_GB2312","Songti SC","STSong",serif',
+    body: '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"STFangsong","FangSong","FangSong_GB2312","Songti SC","STSong",serif',
+    ui: true,
+    spacing: '.02em',
+    displaySpacing: '.07em',
+    proseLineHeight: '1.76'
+  }
+}
+const LEGACY_THEMES = {
+  jade: 'ruyao',
+  amber: 'sunbeam',
+  snow: 'inkwash',
+  apricot: 'sunbeam',
+  ink: 'tenmoku',
+  porcelain: 'ruyao',
+  vellum: 'sunbeam',
+  celadon: 'ruyao',
+  obsidian: 'kintsugi',
+  twilight: 'dusk',
+  indigo: 'tenmoku'
+}
 const themes = {
-  jade:  { background: '#f0f4f2', foregroundOverride: '#162725', primary: '#1c6459', primaryForegroundOverride: '#f5fcfb', codeForegroundOverride: '#19584f' },
-  amber: { background: '#f8f3ea', foregroundOverride: '#2c2017', primary: '#945618', primaryForegroundOverride: '#fffcf7', codeForegroundOverride: '#7b4816' },
-  ink:   { background: '#101b24', foregroundOverride: '#edf2f6', primary: '#8bd0cf', primaryForegroundOverride: '#0d2124', codeForegroundOverride: '#bedfe0' },
-  snow:  { background: '#eef1f4', foregroundOverride: '#1a2430', primary: '#34557a', primaryForegroundOverride: '#f6f9fc', codeForegroundOverride: '#2c4a6b' },
-  apricot: { background: '#f7f1ef', foregroundOverride: '#2b1e1f', primary: '#9a3f4a', primaryForegroundOverride: '#fff8f7', codeForegroundOverride: '#843540' }
+  ruyao:    { background: '#eff4f1', foregroundOverride: '#1f302f', primary: '#376660', primaryForegroundOverride: '#f7fcfa', codeForegroundOverride: '#325951' },
+  sunbeam:  { background: '#f7f5ef', foregroundOverride: '#292720', primary: '#914d34', primaryForegroundOverride: '#fffaf2', codeForegroundOverride: '#77402c' },
+  inkwash:  { background: '#f5f6f7', foregroundOverride: '#222c36', primary: '#405b74', primaryForegroundOverride: '#fcfdff', codeForegroundOverride: '#354f66' },
+  tenmoku:  { background: '#191c1e', foregroundOverride: '#e3e4e0', primary: '#89b7ba', primaryForegroundOverride: '#152629', codeForegroundOverride: '#a8c9c6' },
+  kintsugi: { background: '#1e1d1b', foregroundOverride: '#e6e2d9', primary: '#c9a66b', primaryForegroundOverride: '#251e16', codeForegroundOverride: '#dbc298' },
+  dusk:     { background: '#211f29', foregroundOverride: '#e8e3e5', primary: '#d0a6ac', primaryForegroundOverride: '#2b1c21', codeForegroundOverride: '#ddbfc5' }
 }
 const accents = {
-  jade:  { gold: '#826938', celadon: '#7eb2a6', surface: '#fafcfb', sidebar: '#e7efec', spec: 'rgba(255,255,255,.78)', glow: 'rgba(18,40,37,.09)', seal: ['#2a7d6f', '#1b5e53', '#114039', '#f4fbf8', '#082420'] },
-  amber: { gold: '#bd8028', celadon: '#6b8779', surface: '#fffdf8', sidebar: '#f2eadc', spec: 'rgba(255,252,245,.80)', glow: 'rgba(44,32,23,.10)', seal: ['#bd6b22', '#984e15', '#6f350d', '#fff8ee', '#421d05'] },
-  ink:   { gold: '#ebb566', celadon: '#5ea8b5', surface: '#162430', sidebar: '#101c28', spec: 'rgba(220,238,246,.085)', glow: 'rgba(4,10,16,.48)', seal: ['#3b8994', '#266a75', '#184954', '#f0fbfb', '#0a242b'] },
-  snow:  { gold: '#8f4a3c', celadon: '#8aa6bd', surface: '#fbfcfd', sidebar: '#e6ebf0', spec: 'rgba(255,255,255,.80)', glow: 'rgba(22,34,48,.09)', seal: ['#466e9b', '#315176', '#1f3754', '#f5f9fd', '#102033'] },
-  apricot: { gold: '#a8743a', celadon: '#7f9a7c', surface: '#fffcfb', sidebar: '#f1e7e4', spec: 'rgba(255,252,251,.80)', glow: 'rgba(43,30,31,.10)', seal: ['#c24b56', '#9e323d', '#751e28', '#fff7f5', '#4a0f17'] }
+  ruyao: {
+    dark: false, gold: '#866638', celadon: '#85aba3', surface: '#fafbf9', sidebar: '#e4ece8',
+    glow: 'rgba(31,48,47,.08)', seal: ['#2c7d78', '#1d615d', '#124240', '#f4fbfa', '#092423'],
+    composer: 'linear-gradient(#b0cfc6, #b0cfc6) bottom / 100% 2px no-repeat, linear-gradient(175deg, #fcfefa 5%, #f2f8f5 87%, #e4efea)',
+    position: 'calc(88% + var(--zy-offset) * .7) 42%', homeLight: '56% 82% at 94% 39%', chatLight: '36% 80% at 98% 42%', textVeil: 46
+  },
+  sunbeam: {
+    dark: false, gold: '#896332', celadon: '#878b76', surface: '#fffefb', sidebar: '#edeae1',
+    glow: 'rgba(41,39,32,.08)', seal: ['#b56548', '#914d34', '#713923', '#fffaf2', '#462419'],
+    position: 'calc(83% + var(--zy-offset)) 30%', homeLight: '59% 85% at 97% 24%', chatLight: '37% 82% at 100% 32%', textVeil: 52
+  },
+  inkwash: {
+    dark: false, gold: '#94584c', celadon: '#8aa4be', surface: '#fcfdfe', sidebar: '#eaeef1',
+    glow: 'rgba(34,44,54,.08)', seal: ['#4c7199', '#375678', '#243c57', '#f6f9fd', '#122030'],
+    position: 'calc(80% + var(--zy-offset) * .6) 75%', homeLight: '59% 84% at 90% 75%', chatLight: '45% 78% at 95% 74%', textVeil: 48
+  },
+  tenmoku: {
+    dark: true, gold: '#c9ac79', celadon: '#579096', surface: '#222628', sidebar: '#141718',
+    glow: 'rgba(4,7,12,.24)', seal: ['#478494', '#316473', '#1f4452', '#f0fafc', '#0c2029'],
+    lineBase: '#dce9f2', veil: ['#141718', '#171a1c', '#191c1e', '#121516'],
+    composer: 'linear-gradient(90deg, transparent, #507b8366 36%, #87a6ab 56%, #b69a6f99 73%, transparent) center top / 88% 1px no-repeat',
+    position: 'calc(86% + var(--zy-offset) * .7) 36%', homeLight: '60% 80% at 91% 39%', chatLight: '37% 78% at 96% 40%', textVeil: 56
+  },
+  kintsugi: {
+    dark: true, gold: '#d8bd8e', celadon: '#8ba693', surface: '#282724', sidebar: '#181715',
+    glow: 'rgba(6,5,4,.24)', seal: ['#b88f50', '#946e38', '#6b4d24', '#fff9ee', '#38250e'],
+    lineBase: '#f0e6d6', veil: ['#181715', '#1b1a18', '#1e1d1b', '#161513'],
+    position: 'calc(83% + var(--zy-offset)) 28%', homeLight: '50% 78% at 93% 25%', chatLight: '34% 74% at 100% 30%', textVeil: 65
+  },
+  dusk: {
+    dark: true, gold: '#d6b68e', celadon: '#779ba8', surface: '#2b2833', sidebar: '#1c1a22',
+    glow: 'rgba(8,6,14,.24)', seal: ['#9e6d80', '#7b5062', '#573545', '#fcf5f8', '#2d1822'],
+    lineBase: '#eae0f4', veil: ['#1c1a22', '#1e1c26', '#211f29', '#191720'],
+    position: 'calc(86% + var(--zy-offset) * .9) 58%', homeLight: '61% 85% at 93% 58%', chatLight: '36% 82% at 97% 57%', textVeil: 52
+  }
+}
+const resolveThemeKey = value => {
+  if (Object.hasOwn(themes, value)) return value
+  if (typeof value === 'string' && Object.hasOwn(LEGACY_THEMES, value)) return LEGACY_THEMES[value]
+  return null
 }
 
 const asset = path => readFileSync(new URL('assets/' + path, import.meta.url), 'base64')
@@ -75,49 +160,108 @@ function wallpaper({ theme, background = 'preset' }, paths = defaultPaths) {
   if (background === 'custom') {
     return statSync(paths.customPath, { throwIfNoEntry: false }) ? imageUrl(readFileSync(paths.customPath, 'base64')) : ''
   }
-  return imageUrl(asset((Object.hasOwn(themes, theme) ? theme : 'jade') + '.webp'))
+  return imageUrl(asset((resolveThemeKey(theme) ?? DEFAULT_THEME) + '.webp'))
+}
+
+function windowFontCss(fontKey) {
+  const font = fonts[fontKey] || fonts[DEFAULT_FONT]
+  if (!font.ui) {
+    return `
+    body:is([data-agy-theme],[data-zhiyun-theme]) {
+      --zy-font-display: ${font.display};
+      --zy-font-body: ${font.body};
+    }`
+  }
+  return `
+    body:is([data-agy-theme],[data-zhiyun-theme]) {
+      --zy-font-display: ${font.display};
+      --zy-font-body: ${font.body};
+      --font-sans: var(--zy-font-body);
+      font-family: var(--zy-font-body);
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) :is(.agy-shell,.agy-inset-shell,.agy-sheet,.agy-home,[data-testid="conversation-view"],textarea,input,button,select) {
+      font-family: var(--zy-font-body);
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="home-greeting"] :is(h1,h2) {
+      font-family: var(--zy-font-display);
+      letter-spacing: ${font.displaySpacing};
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"] :is(p,li,blockquote,h1,h2,h3,h4,h5,h6,td,th) {
+      font-family: var(--zy-font-body);
+      letter-spacing: ${font.spacing};
+      line-height: ${font.proseLineHeight};
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) :is(
+      pre,code,kbd,samp,.font-mono,
+      .monaco-editor,.monaco-editor *,
+      .xterm,.xterm *,
+      [class*="code-block"],[class*="code-block"] *,
+      [class*="monospace"],[class*="cm-editor"],[class*="cm-editor"] *,
+      [data-testid*="terminal"],[data-testid*="terminal"] *,
+      [data-testid*="editor"],[data-testid*="editor"] *
+    ) {
+      font-family: ui-monospace,"SF Mono",Menlo,Monaco,Consolas,"Liberation Mono",monospace !important;
+      letter-spacing: normal !important;
+    }`
 }
 
 // Antigravity draws the home and conversation canvases separately. Keep
-// the text column quiet while retaining the photograph at the margins.
+// the text column quiet while retaining the corner motif at the margins.
 function windowTheme(prefs, paths = defaultPaths) {
-  if (!prefs.previous) return ''
-  const key = Object.hasOwn(themes, prefs.theme) ? prefs.theme : 'jade'
+  const fontKey = Object.hasOwn(fonts, prefs.font) ? prefs.font : DEFAULT_FONT
+  if (!prefs.previous) {
+    return fontKey === DEFAULT_FONT ? '' : windowFontCss(fontKey)
+  }
+  const key = resolveThemeKey(prefs.theme) ?? DEFAULT_THEME
   const theme = themes[key]
   const tone = accents[key]
-  const isInk = key === 'ink'
+  const isDark = Boolean(tone.dark)
+  const [v0, v1, v2, v3] = tone.veil || [theme.background, theme.background, theme.background, theme.background]
   const [seal1, seal2, seal3, sealInk] = tone.seal
   const sealUrl = sealSvgDataUrl(tone.seal)
   const photo = wallpaper({ ...prefs, theme: key }, paths)
   const strength = prefs.opacity ?? 76
   const veil = (weight, floor = 0, color = theme.background) =>
     `color-mix(in srgb, ${color} ${Math.max(floor, 100 - Math.round(strength * weight))}%, transparent)`
-  const homeLayers = isInk
-    ? `radial-gradient(ellipse 48% 36% at 50% 41%, ${veil(.46, 46, '#0b151e')}, transparent 78%),
-        linear-gradient(180deg, ${veil(.76, 20, '#0c1620')} 0%, ${veil(.84, 12, '#0d1822')} 58%, ${veil(.66, 22, '#0a131c')} 100%)`
+  // Fade each preset away from its focal point, keeping the text column clear.
+  // Custom photos use the centered crop and the full-width light/dark veils.
+  const preset = (prefs.background ?? 'preset') === 'preset'
+  const { homeLight, chatLight, textVeil } = tone
+  const homeLayers = !photo ? 'none'
+    : preset ? `radial-gradient(ellipse ${homeLight}, ${veil(1)} 16%, ${veil(.67)} 52%, ${veil(0)} 93%)`
+    : isDark
+    ? `radial-gradient(ellipse 48% 36% at 50% 41%, ${veil(.46, 46, v0)}, transparent 78%),
+        linear-gradient(180deg, ${veil(.76, 20, v1)} 0%, ${veil(.84, 12, v2)} 58%, ${veil(.66, 22, v3)} 100%)`
     : `radial-gradient(ellipse 46% 34% at 50% 41%, ${veil(.32, 24)}, transparent 78%),
         linear-gradient(180deg, ${veil(.92, 8)} 0%, ${veil(.84, 6)} 64%, ${veil(.66, 14)} 100%)`
-  const chatLayers = isInk
+  const chatLayers = !photo ? 'none'
+    : preset ? `linear-gradient(90deg, color-mix(in srgb, var(--zy-base) ${textVeil}%, transparent) var(--zy-text-end), transparent min(100%, var(--zy-text-end) + 7%)),
+        radial-gradient(ellipse ${chatLight}, ${veil(1)} 20%, ${veil(.78)} 46%, ${veil(.18)} 72%, ${veil(0)} 93%)`
+    : isDark
     ? `linear-gradient(90deg, ${veil(.64, 30)} 0%, ${veil(.26, 68)} 16%, ${veil(.14, 80)} 36%, ${veil(.10, 84)} 50%, ${veil(.14, 80)} 64%, ${veil(.26, 68)} 84%, ${veil(.64, 30)} 100%)`
     : `linear-gradient(90deg, ${veil(.54, 14)} 0%, ${veil(.20, 68)} 16%, ${veil(.08, 84)} 36%, ${veil(.06, 88)} 50%, ${veil(.08, 84)} 64%, ${veil(.20, 68)} 84%, ${veil(.54, 14)} 100%)`
   return `
     body:is([data-agy-theme],[data-zhiyun-theme]) {
       --zy-photo: ${photo ? 'url("' + photo + '")' : 'none'};
+      --zy-theme: ${key};
+      --zy-scheme: ${isDark ? 'dark' : 'light'};
+      --zy-offset: min(8vw, 134px);
       --zy-accent: ${theme.primary};
       --zy-base: ${theme.background};
       --zy-ink: ${theme.foregroundOverride};
       --zy-gold: ${tone.gold};
       --zy-celadon: ${tone.celadon};
       --zy-surface: ${tone.surface};
-      --zy-spec: ${tone.spec};
-      --zy-line: color-mix(in srgb, ${isInk ? '#d6eaf4' : 'var(--zy-ink)'} ${isInk ? '12%' : '11%'}, transparent);
+      --zy-spec: transparent;
+      --zy-hud-bg: ${tone.surface};
+      --zy-line: color-mix(in srgb, ${isDark ? tone.lineBase : 'var(--zy-ink)'} ${isDark ? '12%' : '11%'}, transparent);
       --zy-seal-1: ${seal1};
       --zy-seal-2: ${seal2};
       --zy-seal-3: ${seal3};
       --zy-seal-ink: ${sealInk};
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) ::selection {
-      background: color-mix(in srgb, var(--zy-accent) ${isInk ? '26%' : '20%'}, transparent);
+      background: color-mix(in srgb, var(--zy-accent) ${isDark ? '26%' : '20%'}, transparent);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) :is(.agy-shell,.agy-inset-shell,.agy-sheet) {
       --shell-canvas: ${tone.sidebar};
@@ -133,61 +277,83 @@ function windowTheme(prefs, paths = defaultPaths) {
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"] {
       background-color: var(--zy-base);
       background-size: cover;
-      background-position: center;
       background-repeat: no-repeat;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home {
+      background-position: ${preset ? 'center, ' + tone.position : 'center'};
       background-image:
         ${homeLayers},
         var(--zy-photo);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"] {
+      /* The centered 48rem column shrinks with a split view. */
+      --zy-text-end: min(50% + 24rem, 100% - 1.5rem);
+      background-position: ${preset ? 'center, center, ' + tone.position : 'center'};
       background-image:
         ${chatLayers},
         var(--zy-photo);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="home-greeting"] :is(h1,h2) {
-      font-family: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong","Noto Serif CJK SC",serif;
-      font-weight: 600;
+      font-family: var(--zy-font-display, "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong","Noto Serif CJK SC",serif);
+      font-weight: 500;
       letter-spacing: .045em;
       text-wrap: balance;
       color: var(--zy-ink);
-      text-shadow: ${isInk ? '0 2px 24px rgba(8,16,24,.9), 0 1px 6px rgba(8,16,24,.68)' : '0 1px 18px var(--zy-base), 0 0 8px var(--zy-base)'};
+      text-shadow: none;
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home [data-testid="home-greeting"] {
+      width: min(100%, 48rem);
+      margin-inline: auto;
+      align-items: flex-start;
+      text-align: start;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home [data-testid="suggested-actions-section"] {
-      border-radius: 16px;
-      background: color-mix(in srgb, var(--zy-surface) ${isInk ? '64%' : '58%'}, transparent);
-      backdrop-filter: blur(20px) saturate(1.18);
-      box-shadow: 0 10px 32px ${tone.glow}, inset 0 1px 0 var(--zy-spec), inset 0 0 0 1px var(--zy-line);
-      padding: 5px;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 0;
+      gap: 0;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"] {
-      border-radius: 11px;
+      border-radius: 6px;
+      padding: 10px 6px;
+      background: linear-gradient(var(--zy-line), var(--zy-line)) center bottom / calc(100% - 12px) 1px no-repeat;
+      color: color-mix(in srgb, var(--zy-ink) 76%, var(--zy-base));
       transition: background-color .16s ease;
     }
-    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"]:hover {
-      background-color: color-mix(in srgb, var(--zy-accent) ${isInk ? '12%' : '8%'}, transparent);
-    }
-    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"] .text-secondary-foreground {
-      color: var(--zy-ink);
-    }
     body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer {
-      background-color: color-mix(in srgb, var(--zy-surface) 88%, transparent);
-      box-shadow: 0 14px 42px ${tone.glow}, inset 0 1px 0 var(--zy-spec), inset 0 0 0 1px var(--zy-line);
-      transition: box-shadow .18s ease, border-color .18s ease;
+      background: ${tone.composer ? tone.composer + ', ' : ''}var(--zy-surface);
+      border-radius: 12px;
+      outline: 1px solid color-mix(in srgb, var(--zy-ink) 17%, transparent);
+      box-shadow: 0 3px 10px -5px ${tone.glow};
+      transition: outline-color .18s ease;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer:focus-within {
-      box-shadow: 0 16px 46px ${tone.glow}, inset 0 1px 0 var(--zy-spec), inset 0 0 0 1px color-mix(in srgb, var(--zy-accent) 38%, var(--zy-line));
+      outline-color: color-mix(in srgb, var(--zy-accent) 72%, var(--zy-surface));
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer > .surface-composer-card {
-      background-color: color-mix(in srgb, var(--zy-surface) ${isInk ? '85%' : '84%'}, transparent);
-      backdrop-filter: blur(24px) saturate(1.18);
+      border-radius: inherit;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home .surface-composer > .surface-composer-card {
+      border-radius: 0 0 12px 12px;
+      border-top: 1px solid var(--zy-line);
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row:is([aria-current="page"],[data-active="true"]) {
+      background: color-mix(in srgb, var(--zy-ink) 6%, transparent);
+      box-shadow: ${key === 'kintsugi' ? 'inset 2px 0 0 var(--zy-accent)' : 'none'};
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"]:hover {
+      background-color: color-mix(in srgb, var(--zy-accent) ${isDark ? '12%' : '8%'}, transparent);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row {
       transition: background-color .14s ease, color .14s ease;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row:hover {
-      background-color: color-mix(in srgb, var(--zy-accent) ${isInk ? '12%' : '8.5%'}, transparent);
+      background-color: color-mix(in srgb, var(--zy-accent) ${isDark ? '12%' : '8.5%'}, transparent);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) :is(
       img[data-zhiyun-seal-icon],
@@ -197,14 +363,20 @@ function windowTheme(prefs, paths = defaultPaths) {
       object-position: -9999px -9999px !important;
       background: url("${sealUrl}") center / contain no-repeat !important;
       background-clip: content-box !important;
-    }`
+    }` + windowFontCss(fontKey)
 }
 
 function normalizePrefs(raw) {
   const prefs = raw && typeof raw === 'object' ? { ...raw } : {}
-  prefs.theme = Object.hasOwn(themes, prefs.theme) ? prefs.theme : 'jade'
+  prefs.theme = resolveThemeKey(prefs.theme) ?? DEFAULT_THEME
   prefs.lang = prefs.lang === 'en' ? 'en' : 'zh'
-  if (!['auto', ...Object.keys(themes)].includes(prefs.panel)) delete prefs.panel
+  if (prefs.panel !== 'auto') {
+    const panel = resolveThemeKey(prefs.panel)
+    if (panel) prefs.panel = panel
+    else delete prefs.panel
+  }
+  if (Object.hasOwn(fonts, prefs.font) && prefs.font !== DEFAULT_FONT) prefs.font = prefs.font
+  else delete prefs.font
   if (!['preset', 'custom', 'none'].includes(prefs.background)) delete prefs.background
   if (!Number.isInteger(prefs.opacity) || prefs.opacity < 0 || prefs.opacity > 100) delete prefs.opacity
   if (prefs.previous && typeof prefs.previous !== 'object') delete prefs.previous
@@ -234,10 +406,10 @@ function normalizePrefs(raw) {
 
 function preferences(paths = defaultPaths) {
   try {
-    if (!statSync(paths.prefsPath, { throwIfNoEntry: false })) return { theme: 'jade', lang: 'zh' }
+    if (!statSync(paths.prefsPath, { throwIfNoEntry: false })) return { theme: DEFAULT_THEME, lang: 'zh' }
     return normalizePrefs(JSON.parse(readFileSync(paths.prefsPath, 'utf8')))
   } catch {
-    return { theme: 'jade', lang: 'zh' }
+    return { theme: DEFAULT_THEME, lang: 'zh' }
   }
 }
 
@@ -574,7 +746,7 @@ function scheduleAutoUpdateChecks() {
 function viewSettings(prefs) {
   const diag = desktop?.diagnostics
   return {
-    theme: prefs.theme, panel: prefs.panel ?? 'auto', background: prefs.background ?? 'preset', opacity: prefs.opacity ?? 76,
+    theme: prefs.theme, panel: prefs.panel ?? 'auto', font: prefs.font ?? DEFAULT_FONT, background: prefs.background ?? 'preset', opacity: prefs.opacity ?? 76,
     lang: prefs.lang, canRestore: !!prefs.previous, desktopConnected: !!desktop?.connected,
     canRelaunch: !!findAntigravityApp(),
     update: {
@@ -626,6 +798,10 @@ function configure({ action, value, background, opacity, image, autoCheck, autoU
     return viewSettings(prefs)
   }
   if (action === 'language' && ['zh', 'en'].includes(value)) prefs.lang = value
+  else if (action === 'font' && Object.hasOwn(fonts, value)) {
+    if (value === DEFAULT_FONT) delete prefs.font
+    else prefs.font = value
+  }
   else if (action === 'apply' || (action === 'restore' && prefs.previous)) {
     const readConfig = () => statSync(paths.configPath, { throwIfNoEntry: false })
       ? readFileSync(paths.configPath, 'utf8') : null
@@ -645,7 +821,7 @@ function configure({ action, value, background, opacity, image, autoCheck, autoU
         } else if (!statSync(paths.customPath, { throwIfNoEntry: false })) throw new Error('Missing wallpaper')
       }
       Object.assign(prefs, { theme: value, background, opacity })
-      const mode = prefs.theme === 'ink' ? 'Dark' : 'Light'
+      const mode = accents[prefs.theme]?.dark ? 'Dark' : 'Light'
       const changes = {
         themeMode: 'THEME_MODE_' + mode.toUpperCase(),
         ['customThemeSeeds' + mode]: themes[prefs.theme],
@@ -728,10 +904,10 @@ const tools = [
     }, additionalProperties: false }
   },
   {
-    name: 'set_appearance', description: 'Configure Zhiyun panel theme, toggle UI language, preview wallpapers, check/apply plugin updates, and apply or restore Antigravity main-window themes.', _meta: appOnly,
+    name: 'set_appearance', description: 'Configure Zhiyun panel theme, typography preset, toggle UI language, preview wallpapers, check/apply plugin updates, and apply or restore Antigravity main-window themes.', _meta: appOnly,
     inputSchema: { type: 'object', properties: {
-      action: { type: 'string', enum: ['panel', 'language', 'preview', 'apply', 'restore', 'relaunch', 'check_update', 'update', 'restart_plugin', 'update_prefs'] },
-      value: { type: 'string', enum: ['zh', 'en', 'auto', ...Object.keys(themes)] },
+      action: { type: 'string', enum: ['panel', 'font', 'language', 'preview', 'apply', 'restore', 'relaunch', 'check_update', 'update', 'restart_plugin', 'update_prefs'] },
+      value: { type: 'string', enum: ['zh', 'en', 'auto', ...Object.keys(themes), ...Object.keys(fonts)] },
       background: { type: 'string', enum: ['preset', 'custom', 'none'] },
       opacity: { type: 'integer', minimum: 0, maximum: 100 },
       image: { type: 'string', maxLength: 2000000 },
@@ -1187,7 +1363,7 @@ function createSupervisor({
   return { shutdown, get gen() { return gen } }
 }
 
-export { themes, accents, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge, findAntigravityApp, relaunchDesktop, installMacLauncher, createSupervisor }
+export { themes, accents, fonts, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge, findAntigravityApp, relaunchDesktop, installMacLauncher, createSupervisor }
 
 async function runCli(args) {
   const cmd = args[0]

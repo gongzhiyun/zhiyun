@@ -5,8 +5,9 @@ export function installMeter() {
   const host = document.createElement('span')
   host.id = 'zhiyun-capacity'
   const root = host.attachShadow({ mode: 'closed' })
-  // Song-style serif for headings, and a faint paper grain under both popovers.
-  const SERIF = `"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",Georgia,serif`
+  // Song-style serif for headings, theme-reactive body font, and faint paper grain under popovers.
+  const SERIF = `var(--zy-font-display,"Iowan Old Style",Georgia,"Source Han Serif SC","Songti SC","STSong","Noto Serif CJK SC",serif)`
+  const SANS = `var(--zy-font-body,-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif)`
   const GRAIN = `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0'/></filter><rect width='160' height='160' filter='url(%23g)'/></svg>") 0 0/160px 160px`
   root.innerHTML = `
     <style>
@@ -36,7 +37,7 @@ export function installMeter() {
         border:1px solid var(--line); border-radius:16px;
         padding:14px 16px 13px;
         box-shadow:0 14px 42px rgba(6,20,24,.20),0 2px 6px rgba(6,20,24,.07),inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.12));
-        font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
+        font:12.5px/1.45 ${SANS};
         font-variant-numeric:tabular-nums; text-align:left; white-space:normal
       }
       section:popover-open { animation:capIn .15s cubic-bezier(.22,1,.36,1) }
@@ -134,8 +135,8 @@ export function installMeter() {
           --hover:color-mix(in srgb,var(--accent) 8%,transparent);
           --folio:color-mix(in srgb,var(--accent) 6%,transparent);
           --err:#c44536;
-          /* Song palette for the always-dark HUD. 天青 and 缃金 follow the active theme. */
-          --hud-bg:color-mix(in srgb,var(--accent) 8%,rgba(13,19,24,.95));
+          /* Default palette when no Zhiyun window theme is active. */
+          --hud-bg:var(--zy-hud-bg,color-mix(in srgb,var(--accent) 8%,rgba(13,19,24,.95)));
           --hud-ink:#edf1ee;                                         /* 月白 */
           --hud-muted:#c6cfcb;
           --hud-sub:#8e9b98;
@@ -149,7 +150,7 @@ export function installMeter() {
           --hud-hot:#e3876f;                                         /* 朱砂 · error / hot */
           --hud-glow-a:color-mix(in srgb,var(--hud-in) 15%,transparent);
           --hud-glow-b:color-mix(in srgb,var(--hud-gold) 11%,transparent);
-          font:12px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
+          font:12px/1.4 ${SANS};
           color:var(--ink); font-variant-numeric:tabular-nums
         }
         :host,section,button,summary { -webkit-app-region:no-drag }
@@ -481,6 +482,38 @@ export function installMeter() {
           box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--zy-seal-ink,#fff8f1) 28%,transparent)
         }
 
+        /* The theme is inherited through the shadow host, including on live theme changes. */
+        @container style(--zy-theme) {
+          #live,#calls {
+            --hud-ink:var(--ink);
+            --hud-muted:color-mix(in srgb,var(--ink) 78%,var(--hud-bg));
+            --hud-sub:color-mix(in srgb,var(--ink) 69%,var(--hud-bg));
+            --hud-line:var(--line);
+            --hud-in:var(--accent);
+            --hud-good:var(--accent);
+            --hud-think:var(--hud-muted);
+            --hud-aux:var(--hud-sub);
+            --hud-gold:var(--gold);
+            --hud-low:light-dark(#885513,#dc9b63);
+            --hud-hot:light-dark(#a3332a,#ef9586);
+            color-scheme:var(--zy-scheme);
+          }
+          #live,#live.running,#live.changed {
+            border-color:transparent; border-radius:7px; background:transparent; box-shadow:none; animation:none
+          }
+          #live:hover,#live[aria-expanded=true] { background:var(--hover); box-shadow:none }
+          #live .beat i,#calls .head-beat i { background:var(--accent) }
+          #live .ttft b,#live .rate:not(.is-low) b { color:var(--hud-muted); font-weight:520 }
+          #calls {
+            background:var(--hud-bg); backdrop-filter:none; border-color:var(--line); border-radius:12px;
+            box-shadow:0 8px 26px light-dark(rgba(41,39,32,.10),rgba(0,0,0,.28)),0 2px 6px light-dark(rgba(41,39,32,.04),rgba(0,0,0,.12))
+          }
+          #calls::before,#calls .hero-bar::after { content:none }
+          #calls .hero-spark,#calls .hero-family,#calls .hero-model { background:transparent; border-color:var(--line) }
+          #calls .spark-tabs { background:var(--zy-base) }
+          #calls .turn-head i { background:var(--hud-bg) }
+          #calls #live-pill i,#calls .fam-dot { box-shadow:none }
+        }
         @media(max-width:520px) { #live .seg { display:none } }
         @media(max-width:480px) {
           summary { padding-inline:10px; gap:5px; grid-template-columns:minmax(0,1fr) 122px 58px }
@@ -993,7 +1026,7 @@ export function installMeter() {
           --line:var(--zy-line,color-mix(in srgb,var(--ink) 12%,transparent));
           --ring-top:var(--accent);
           --ring-bot:color-mix(in srgb,var(--ink) 80%,var(--accent));
-          font:12px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
+          font:12px/1.4 ${SANS};
           font-variant-numeric:tabular-nums; color:var(--ink)
         }
         [hidden] { display:none!important }
@@ -1003,7 +1036,7 @@ export function installMeter() {
           height:22px; padding:0 5.5px 0 3.5px; border-radius:999px; cursor:pointer;
           border:1px solid transparent; background:transparent;
           color:color-mix(in srgb,var(--ink) 86%,transparent);
-          font:560 11.5px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
+          font:560 11.5px/1 ${SANS};
           font-variant-numeric:tabular-nums;
           transition:background .18s ease,border-color .18s ease,color .16s ease,transform .14s ease,box-shadow .18s ease
         }
@@ -1053,7 +1086,7 @@ export function installMeter() {
           backdrop-filter:blur(22px) saturate(1.18); color:var(--ink);
           border:1px solid var(--line); border-radius:16px; padding:0; overflow:hidden;
           box-shadow:0 16px 46px rgba(6,20,24,.24),0 2px 8px rgba(6,20,24,.09),inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.12));
-          font:12px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;
+          font:12px/1.45 ${SANS};
           font-variant-numeric:tabular-nums; text-align:left; white-space:normal
         }
         section#q-pop:popover-open { display:flex; flex-direction:column; animation:qPopIn .16s cubic-bezier(.22,1,.36,1) }

@@ -24,7 +24,7 @@ import {
   splitOutput,
   usage
 } from './usage.mjs'
-import { accents, addRemote, configure, createSupervisor, disableBridge, findAntigravityApp, initBridge, installMacLauncher, preferences, relaunchDesktop, startBridge, themes, windowTheme } from './server.mjs'
+import { accents, addRemote, configure, createSupervisor, disableBridge, findAntigravityApp, fonts, initBridge, installMacLauncher, preferences, relaunchDesktop, startBridge, themes, windowTheme } from './server.mjs'
 import { applyUpdate, checkForUpdate, compareSemver } from './updater.mjs'
 import { bumpVersion, checkVersion, isRuntimeCodeFile, nextSemver } from './scripts/version.mjs'
 import { localizeDesktop } from './zh-cn.mjs'
@@ -207,11 +207,12 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
     .sort()
   const srvVeils = extract(srv)
   const htmlVeils = extract(html)
-  assert.equal(srvVeils.length, 4)
+  assert.equal(srvVeils.length, 6)
   assert.deepEqual(htmlVeils, srvVeils)
 
   const palettesSrc = html.match(/const palettes = (\{[\s\S]*?\n\})/)[1]
   const palettes = new Function('return ' + palettesSrc)()
+  assert.deepEqual(Object.keys(themes), ['ruyao', 'sunbeam', 'inkwash', 'tenmoku', 'kintsugi', 'dusk'])
   for (const key of Object.keys(themes)) {
     const p = palettes[key]
     assert.equal(p.base, themes[key].background)
@@ -221,6 +222,13 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
     assert.equal(p.gold, accents[key].gold)
     assert.equal(p.surface, accents[key].surface)
     assert.equal(p.sidebar, accents[key].sidebar)
+    assert.equal(p.composer, accents[key].composer)
+    assert.equal(p.position, accents[key].position)
+    assert.equal(p.homeLight, accents[key].homeLight)
+    assert.equal(p.chatLight, accents[key].chatLight)
+    assert.equal(p.textVeil, accents[key].textVeil)
+    assert.equal(Boolean(p.dark), Boolean(accents[key].dark))
+    if (accents[key].dark) assert.deepEqual(p.veil, accents[key].veil)
     // Every theme ships a wallpaper, a gallery card, a panel skin, and labels.
     assert.ok(statSync(new URL('assets/' + key + '.webp', import.meta.url)).size > 10_000)
     assert.ok(html.includes('data-theme-id="' + key + '"'))
@@ -232,6 +240,11 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
     assert.ok(html.includes(`--seal-ink:${sInk}; --seal-shadow:${sShadow};`))
     const css = windowTheme({ theme: key, background: 'none', previous: { themeMode: null } })
     assert.ok(css.includes('--zy-seal-2: ' + s2))
+    assert.ok(css.includes('--zy-theme: ' + key))
+    assert.ok(css.includes('--zy-scheme: ' + (p.dark ? 'dark' : 'light')))
+    assert.ok(css.includes('--zy-hud-bg: ' + p.surface))
+    assert.doesNotMatch(css, /data:image\/webp|backdrop-filter: blur|radial-gradient\(/)
+    if (p.composer) assert.ok(css.includes(p.composer))
     assert.ok(css.includes('img[data-zhiyun-seal-icon]'))
     assert.ok(css.includes('background: url("data:image/svg+xml,'))
     const encoded = css.match(/background: url\("data:image\/svg\+xml,([^"]+)"\)/)?.[1]
@@ -240,8 +253,38 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
     assert.ok(decoded.includes(`stop-color="${s2}"`))
     assert.ok(decoded.includes(`stroke="${sInk}"`))
     assert.ok(decoded.includes(`stroke="${sShadow}"`))
+
+    // The slider controls the strongest part of both scenes, including in chat.
+    const prefs = { theme: key, previous: { themeMode: null } }
+    const custom = windowTheme({ ...prefs, background: 'custom' }, { customPath: new URL('assets/' + key + '.webp', import.meta.url) })
+    assert.ok(custom.includes('background-position: center;'))
+    if (p.dark) assert.ok(custom.includes(p.veil[0]))
+    for (const opacity of [0, 97, 100]) {
+      const preset = windowTheme({ ...prefs, opacity })
+      assert.ok(preset.includes('background-position: center, ' + p.position + ';'))
+      assert.ok(preset.includes('background-position: center, center, ' + p.position + ';'))
+      const stops = [...preset.matchAll(/radial-gradient\(ellipse ([^,]+), color-mix\(in srgb, \S+ (\d+)%/g)]
+      assert.deepEqual(stops.map(m => m[1]), [p.homeLight, p.chatLight])
+      assert.deepEqual(stops.map(m => 100 - Number(m[2])), [opacity, opacity])
+    }
   }
-  assert.equal(windowTheme({ theme: 'jade', background: 'none' }), '')
+  assert.equal(windowTheme({ theme: 'ruyao', background: 'none' }), '')
+  assert.ok(windowTheme({ theme: 'ruyao', background: 'preset', previous: { themeMode: null } }).includes('data:image/webp;base64,'))
+
+  // Typography presets stay synced between server.mjs, dashboard.html, and main-window CSS.
+  assert.deepEqual(Object.keys(fonts), ['sans', 'song', 'kai', 'fangsong'])
+  for (const fontKey of Object.keys(fonts)) {
+    assert.ok(html.includes('data-font-choice="' + fontKey + '"'))
+  }
+  const kaiOnlyCss = windowTheme({ theme: 'ruyao', font: 'kai' })
+  assert.ok(kaiOnlyCss.includes('LXGW WenKai'))
+  assert.ok(kaiOnlyCss.includes('Kaiti SC'))
+  assert.ok(kaiOnlyCss.includes('.monaco-editor'))
+  assert.ok(kaiOnlyCss.includes('.xterm'))
+  assert.ok(kaiOnlyCss.includes('!important'))
+  const combinedCss = windowTheme({ theme: 'kintsugi', font: 'fangsong', background: 'none', previous: { themeMode: null } })
+  assert.ok(combinedCss.includes('STFangsong'))
+  assert.ok(combinedCss.includes('--zy-hud-bg: ' + accents.kintsugi.surface))
 
   const appVersion = html.match(/appInfo:\{\s*name:'Zhiyun',\s*version:'([^']+)'/)?.[1]
   assert.equal(appVersion, manifest.version)
@@ -270,20 +313,38 @@ function tempPaths() {
   }
 }
 
-test('preferences recovers from corrupt JSON and unknown theme names', () => {
+test('preferences recovers from corrupt JSON, unknown theme names, and migrates legacy v1 themes', () => {
   const { paths, cleanup } = tempPaths()
   try {
-    assert.deepEqual(preferences(paths), { theme: 'jade', lang: 'zh' })
+    assert.deepEqual(preferences(paths), { theme: 'ruyao', lang: 'zh' })
     configure({ action: 'language', value: 'en' }, paths)
     writeFileSync(paths.prefsPath, '{corrupt json')
-    assert.deepEqual(preferences(paths), { theme: 'jade', lang: 'zh' })
+    assert.deepEqual(preferences(paths), { theme: 'ruyao', lang: 'zh' })
 
     writeFileSync(paths.prefsPath, JSON.stringify({ theme: 'deleted-theme', lang: 'fr', opacity: 999, previous: { themeMode: null } }))
     const normalized = preferences(paths)
-    assert.equal(normalized.theme, 'jade')
+    assert.equal(normalized.theme, 'ruyao')
     assert.equal(normalized.lang, 'zh')
     assert.equal(normalized.opacity, undefined)
-    assert.ok(windowTheme(normalized, paths).includes('--zy-accent: ' + themes.jade.primary))
+    assert.ok(windowTheme(normalized, paths).includes('--zy-accent: ' + themes.ruyao.primary))
+
+    // Legacy v1 scenic themes seamlessly migrate to their v2 abstract materiality equivalents.
+    for (const [oldKey, newKey] of [['jade', 'ruyao'], ['amber', 'sunbeam'], ['snow', 'inkwash'], ['apricot', 'sunbeam'], ['ink', 'tenmoku']]) {
+      writeFileSync(paths.prefsPath, JSON.stringify({ theme: oldKey, panel: oldKey, lang: 'zh' }))
+      const migrated = preferences(paths)
+      assert.equal(migrated.theme, newKey)
+      assert.equal(migrated.panel, newKey)
+    }
+
+    // Font preset persists cleanly, strips invalid names, and keeps default preferences clean.
+    writeFileSync(paths.prefsPath, JSON.stringify({ theme: 'ruyao', font: 'invalid-font', lang: 'zh' }))
+    assert.equal(preferences(paths).font, undefined)
+    const songView = configure({ action: 'font', value: 'song' }, paths)
+    assert.equal(songView.font, 'song')
+    assert.equal(preferences(paths).font, 'song')
+    const sansView = configure({ action: 'font', value: 'sans' }, paths)
+    assert.equal(sansView.font, 'sans')
+    assert.equal(preferences(paths).font, undefined)
   } finally {
     cleanup()
   }
@@ -304,25 +365,34 @@ test('configure applies light/dark themes, validates WebP, and restores original
     }
     writeFileSync(paths.configPath, JSON.stringify(original, null, 2))
 
-    // Apply Light (jade) then Dark (ink)
-    const s1 = configure({ action: 'apply', value: 'jade', background: 'preset', opacity: 80 }, paths)
-    assert.equal(s1.theme, 'jade')
+    // Apply Light (ruyao) then multiple Dark themes (tenmoku, kintsugi)
+    const s1 = configure({ action: 'apply', value: 'ruyao', background: 'preset', opacity: 80 }, paths)
+    assert.equal(s1.theme, 'ruyao')
     assert.equal(s1.canRestore, true)
-    const s2 = configure({ action: 'apply', value: 'ink', background: 'none', opacity: 90 }, paths)
-    assert.equal(s2.theme, 'ink')
+    const s2 = configure({ action: 'apply', value: 'tenmoku', background: 'none', opacity: 90 }, paths)
+    assert.equal(s2.theme, 'tenmoku')
 
     const mid = JSON.parse(readFileSync(paths.configPath, 'utf8'))
     assert.equal(mid.userSettings.themeMode, 'THEME_MODE_DARK')
-    assert.deepEqual(mid.userSettings.customThemeSeedsDark, themes.ink)
+    assert.deepEqual(mid.userSettings.customThemeSeedsDark, themes.tenmoku)
     assert.equal(mid.userSettings.unrelated, 42)
+
+    const s2b = configure({ action: 'apply', value: 'kintsugi', background: 'none', opacity: 85 }, paths)
+    assert.equal(s2b.theme, 'kintsugi')
+    const mid2 = JSON.parse(readFileSync(paths.configPath, 'utf8'))
+    assert.equal(mid2.userSettings.themeMode, 'THEME_MODE_DARK')
+    assert.deepEqual(mid2.userSettings.customThemeSeedsDark, themes.kintsugi)
 
     // Reject invalid WebP
     const badImg = 'data:image/webp;base64,' + Buffer.from('not-a-webp-file').toString('base64')
-    assert.throws(() => configure({ action: 'apply', value: 'ink', background: 'custom', opacity: 80, image: badImg }, paths), /Invalid WebP/)
+    assert.throws(() => configure({ action: 'apply', value: 'dusk', background: 'custom', opacity: 80, image: badImg }, paths), /Invalid WebP/)
 
     // Accept valid WebP header and preview it
     const goodWebp = 'data:image/webp;base64,' + Buffer.from('RIFF\x10\x00\x00\x00WEBPxxxx').toString('base64')
-    configure({ action: 'apply', value: 'amber', background: 'custom', opacity: 70, image: goodWebp }, paths)
+    configure({ action: 'apply', value: 'sunbeam', background: 'custom', opacity: 70, image: goodWebp }, paths)
+    const custom = windowTheme(preferences(paths), paths)
+    assert.ok(custom.includes('background-position: center;'))
+    assert.doesNotMatch(custom, /at 99% 1%/)
     assert.equal(configure({ action: 'preview' }, paths).image, goodWebp)
 
     // Restore original Antigravity settings
@@ -341,16 +411,16 @@ test('configure rolls back preferences.json if writing config.json fails', () =>
     mkdirSync(configDir, { recursive: true })
     mkdirSync(paths.dataDir, { recursive: true })
     writeFileSync(paths.configPath, JSON.stringify({ userSettings: { themeMode: 'THEME_MODE_LIGHT' } }))
-    const prior = JSON.stringify({ theme: 'jade', lang: 'en' }, null, 2) + '\n'
+    const prior = JSON.stringify({ theme: 'ruyao', lang: 'en' }, null, 2) + '\n'
     writeFileSync(paths.prefsPath, prior)
     // Block config.json's atomic temp write cross-platform (Windows, POSIX, and root) with a directory at the temp path.
     mkdirSync(paths.configPath + '.' + process.pid + '.tmp')
-    assert.throws(() => configure({ action: 'apply', value: 'ink', background: 'preset', opacity: 95 }, paths))
+    assert.throws(() => configure({ action: 'apply', value: 'tenmoku', background: 'preset', opacity: 95 }, paths))
     assert.equal(readFileSync(paths.prefsPath, 'utf8'), prior)
 
     // Also test rollback when preferences.json did not exist beforehand
     rmSync(paths.prefsPath)
-    assert.throws(() => configure({ action: 'apply', value: 'ink', background: 'preset', opacity: 95 }, paths))
+    assert.throws(() => configure({ action: 'apply', value: 'tenmoku', background: 'preset', opacity: 95 }, paths))
     assert.equal(statSync(paths.prefsPath, { throwIfNoEntry: false }), undefined)
   } finally {
     cleanup()
@@ -951,12 +1021,12 @@ test('configure initializes missing config.json on fresh remote hosts and restor
   try {
     // configDir and config.json do not exist yet (e.g., brand-new remote SSH Linux host)
     assert.equal(statSync(paths.configPath, { throwIfNoEntry: false }), undefined)
-    const applied = configure({ action: 'apply', value: 'ink', background: 'preset', opacity: 90 }, paths)
-    assert.equal(applied.theme, 'ink')
+    const applied = configure({ action: 'apply', value: 'tenmoku', background: 'preset', opacity: 90 }, paths)
+    assert.equal(applied.theme, 'tenmoku')
     assert.equal(applied.canRestore, true)
     const written = JSON.parse(readFileSync(paths.configPath, 'utf8'))
     assert.equal(written.userSettings.themeMode, 'THEME_MODE_DARK')
-    assert.deepEqual(written.userSettings.customThemeSeedsDark, themes.ink)
+    assert.deepEqual(written.userSettings.customThemeSeedsDark, themes.tenmoku)
     assert.ok(windowTheme(preferences(paths), paths).includes('body:is([data-agy-theme],[data-zhiyun-theme])'))
 
     const restored = configure({ action: 'restore' }, paths)
@@ -3622,7 +3692,7 @@ test('updater detects git/non-git updates, skips dirty worktrees, rolls back bro
 test('configure update_prefs persists autoUpdate/autoCheck flags cleanly without dirtying defaults', () => {
   const { paths, cleanup } = tempPaths()
   try {
-    assert.deepEqual(preferences(paths), { theme: 'jade', lang: 'zh' })
+    assert.deepEqual(preferences(paths), { theme: 'ruyao', lang: 'zh' })
     const enabled = configure({ action: 'update_prefs', autoUpdate: true }, paths)
     assert.equal(enabled.update.autoUpdate, true)
     assert.equal(enabled.update.autoCheck, true)
@@ -3635,7 +3705,7 @@ test('configure update_prefs persists autoUpdate/autoCheck flags cleanly without
     assert.equal(preferences(paths).autoUpdate, undefined)
 
     configure({ action: 'update_prefs', autoCheck: true }, paths)
-    assert.deepEqual(preferences(paths), { theme: 'jade', lang: 'zh' })
+    assert.deepEqual(preferences(paths), { theme: 'ruyao', lang: 'zh' })
   } finally {
     cleanup()
   }

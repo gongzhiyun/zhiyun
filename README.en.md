@@ -20,10 +20,10 @@
 
 **Zhiyun (知韫)** is a local-first, zero-dependency plugin for Antigravity Desktop. No API keys or external services required:
 
-- **Titlebar Capsule & Song-Style Live HUD**: Renders a dark ink-paper popover whose mineral highlights track your active Song theme (with a lighter theme-tinted shadow on light hosts); the titlebar pill distills live telemetry into a 5-color waveform, active elapsed timer (`s` / `m` / `h`, shown only while generating), TTFT, and cache hit rate, opening a live HUD with session rollups, hit bar, **24px Sparkline (`TTFT / Hit` toggle)**, **live Subagent Family cost strip**, **context remaining-turns pace banner (`/compact` nudge)**, and **turn-grouped** expandable step details.
+- **Titlebar Capsule & Song-Style Live HUD** shows a live waveform, elapsed time while generating (`s` / `m` / `h`), time to first token (TTFT), and cache hit rate. Click to see session totals, cache progress, a **24px sparkline** for TTFT or hit rate, **live subagent costs**, **context runway** with a `/compact` hint, and expandable calls grouped by turn.
 - **Segmented Context Window Ring**: Sits beside the send button as a **category-colored segmented ring** when calm and shifts to a solid amber (80%) or vermilion (95%) warning arc under pressure; hover or click to inspect token breakdown, free capacity, and **estimated remaining turns**.
 - **Song-Scroll Usage & Diagnostics Dashboard**: Combines xuan-paper card grain and Song serif section hierarchy with **balanced 4-column KPIs & yesterday deltas**, an **ink-wash Bézier trend ribbon (hourly / 7d / 30d + dashed gold mean line)**, a **3-column Cache Breakpoint Radar & Tool/MCP/File Hotspots panel**, **sticky table headers**, and a **Session → Subagent / Turn → Step** tree with **Parent + Subagent Family Bill Attribution**. Filter by cache breaks, tool errors, MCP calls, or file writes, with column-aligned `Input / Think / Output` in `k` / `M` units (intentionally omitting misleading total token sums).
-- **Song-Aesthetic Theme Studio & Self-Healing Attachment**: Five curated palettes and bespoke 16:9 architectural wallpapers (**Apricot**, **Celadon**, **Autumn**, **Snow**, **Pine ink**) with an interactive **Home / Chat** preview, custom local wallpaper support, adjustable veil opacity, self-healing desktop connection diagnostics, Remote SSH window sync, and one-click restore.
+- **Theme Studio** pairs six Song painting scenes with three light themes (Ru Glaze, Lattice, Ink Mist) and three dark themes (Tenmoku, Kintsugi, Dusk). Preview the artwork in **Home** and **Chat**, adjust its opacity, or choose a local image. The Live HUD follows the theme, and you can sync Remote SSH windows or restore your original theme in one click. The four presets **Sans, Song, Kai, and Fangsong** use local fonts such as Source Han Serif SC and LXGW WenKai while keeping code blocks, editors, and terminals monospaced.
 - **Native Simplified Chinese Localization**: Localizes 3,250+ Antigravity UI strings on the fly in an isolated world while strictly skipping messages, code blocks, editors, and terminal output—switchable back to pure English (`Zhiyun` branding) anytime.
 
 ---
@@ -50,50 +50,54 @@
       <sub><b>Titlebar Live HUD</b>: Theme-tied ink-paper popover, h/m/s timer, sparkline, subagent strip &amp; turn-grouped calls</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/theme-studio.webp" alt="Zhiyun Theme Studio Modal (Five Song-Aesthetic Themes)" />
+      <img src="docs/theme-studio.webp" alt="Zhiyun Theme Studio Modal" />
       <br />
-      <sub><b>Theme Studio (Five Song-Aesthetic Themes)</b>: Interactive Home &amp; Chat veil preview, custom wallpapers, and opacity control</sub>
+      <sub><b>Theme Studio</b>: Interactive Home &amp; Chat veil preview, custom wallpapers, opacity control, and Song typography</sub>
     </td>
   </tr>
 </table>
 
-### Five Song-Aesthetic Themes
+### Six scenes inspired by Song dynasty paintings (3 light and 3 dark)
 
 <table>
   <tr>
     <td align="center" width="33.3%">
-      <img src="assets/apricot.webp" alt="Apricot · Spring drizzle" />
+      <img src="assets/ruyao.webp" alt="Ru Glaze · Willow &amp; carp" />
       <br />
-      <b>Apricot · Spring drizzle</b> (Light)<br />
-      <sub>Warm blush paper <code>#f7f1ef</code> · <code>#9a3f4a</code> · <code>#a8743a</code></sub>
+      <b>Ru Glaze · Willow &amp; carp</b> (Light)<br />
+      <sub>Celadon porcelain <code>#eff4f1</code> · <code>#376660</code> · <code>#866638</code></sub>
     </td>
     <td align="center" width="33.3%">
-      <img src="assets/jade.webp" alt="Celadon · Morning mist" />
+      <img src="assets/sunbeam.webp" alt="Lattice · Sunlit bamboo" />
       <br />
-      <b>Celadon · Morning mist</b> (Light)<br />
-      <sub>Ru-ware celadon <code>#f0f4f2</code> · <code>#1c6459</code> · <code>#826938</code></sub>
+      <b>Lattice · Sunlit bamboo</b> (Light)<br />
+      <sub>Warm paper <code>#f7f5ef</code> · <code>#914d34</code> · <code>#896332</code></sub>
     </td>
     <td align="center" width="33.3%">
-      <img src="assets/amber.webp" alt="Autumn · Golden haze" />
+      <img src="assets/inkwash.webp" alt="Ink Mist · Lone skiff" />
       <br />
-      <b>Autumn · Golden haze</b> (Light)<br />
-      <sub>Sunlit parchment <code>#f8f3ea</code> · <code>#945618</code> · <code>#bd8028</code></sub>
+      <b>Ink Mist · Lone skiff</b> (Light)<br />
+      <sub>Cotton-paper mist <code>#f5f6f7</code> · <code>#405b74</code> · <code>#94584c</code></sub>
     </td>
   </tr>
-</table>
-<table>
   <tr>
-    <td align="center" width="50%">
-      <img src="assets/snow.webp" alt="Snow · Snowy bridge" />
+    <td align="center" width="33.3%">
+      <img src="assets/tenmoku.webp" alt="Tenmoku · Moonlit pine" />
       <br />
-      <b>Snow · Snowy bridge</b> (Light)<br />
-      <sub>Crisp winter snow <code>#eef1f4</code> · <code>#34557a</code> · <code>#8f4a3c</code></sub>
+      <b>Tenmoku · Moonlit pine</b> (Dark)<br />
+      <sub>Yohen black glaze <code>#191c1e</code> · <code>#89b7ba</code> · <code>#c9ac79</code></sub>
     </td>
-    <td align="center" width="50%">
-      <img src="assets/ink.webp" alt="Pine ink · Moonlit lake" />
+    <td align="center" width="33.3%">
+      <img src="assets/kintsugi.webp" alt="Kintsugi · Gilded plum" />
       <br />
-      <b>Pine ink · Moonlit lake</b> (Dark)<br />
-      <sub>Prussian indigo <code>#101b24</code> · <code>#8bd0cf</code> · <code>#ebb566</code></sub>
+      <b>Kintsugi · Gilded plum</b> (Dark)<br />
+      <sub>Lacquer &amp; gold <code>#1e1d1b</code> · <code>#c9a66b</code> · <code>#d8bd8e</code></sub>
+    </td>
+    <td align="center" width="33.3%">
+      <img src="assets/dusk.webp" alt="Dusk · Evening lotus" />
+      <br />
+      <b>Dusk · Evening lotus</b> (Dark)<br />
+      <sub>Twilight lotus <code>#211f29</code> · <code>#d0a6ac</code> · <code>#d6b68e</code></sub>
     </td>
   </tr>
 </table>
@@ -155,9 +159,9 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 ## Feature Guide
 
 ### Titlebar Capsule & Song-Style Live HUD
-Polls the active conversation every second with a **dark ink-paper palette tied to your active Song theme** (switching automatically to a lighter theme-tinted shadow on light hosts). The compact titlebar capsule surfaces only the essentials: a 5-color waveform, an active elapsed timer (`s` / `m` / `h`, shown only while generating), latest TTFT, and cache hit rate (gracefully collapsing metrics on ultra-narrow windows). Clicking the capsule opens a lightweight live HUD popover:
-- **Session Hero & Sparkline**: Thin ink-wash top rule, Song serif title, model pill, quiet-unit session `Input / Think / Output` totals, cache hit bar, reference cost, and a **24px Sparkline** tracing the last 14 steps with one-click `TTFT / Hit` toggle and average readout.
-- **Live Subagent Family Strip & Context Pace**: Automatically displays a `.hero-family` strip whenever the active chat spawns subagents or swarms (pulsing green running indicator, active roles, incremental subagent cost, and combined family total), plus a context pressure banner (`Context XX% · ~N turns · Try /compact`) when utilization and remaining headroom tighten.
+The titlebar updates every second. In all six themes, the waveform uses the accent color and the popover matches the composer background. The titlebar shows elapsed time during generation, TTFT, and cache hit rate. Narrow windows show only the waveform. Click to expand the HUD.
+- **Session Hero & Sparkline**: Song serif title, model pill, quiet-unit session `Input / Think / Output` totals, cache hit bar, reference cost, and a **24px Sparkline** tracing the last 14 steps with one-click `TTFT / Hit` toggle and average readout.
+- **Live Subagent Family Strip & Context Pace**: Automatically displays a `.hero-family` strip whenever the active chat spawns subagents or swarms (pulsing activity indicator, active roles, incremental subagent cost, and combined family total), plus a context pressure banner (`Context XX% · ~N turns · Try /compact`) when utilization and remaining headroom tighten.
 - **Turn-Grouped Activity Stream**: Groups calls under subtle turn headers linked by a thin vertical thread—click any step to reveal a single-row micro-detail (TTFT, duration, throughput, uncached input, and tool/MCP summary), with ink-wash paging skeletons, cinnabar seal footer, and `Esc` / click-outside dismissal.
 
 ### Context Window Ring
@@ -173,8 +177,8 @@ Open **Zhiyun** from the Plugins sidebar (refreshes every 2 seconds while visibl
 
 ### App Theme Studio & Self-Healing Attachment
 Click **App theme** in the top-right toolbar:
-1. Pick **Apricot · Spring drizzle**, **Celadon · Morning mist**, **Autumn · Golden haze**, **Snow · Snowy bridge**, or **Pine ink · Moonlit lake**, and switch the live miniature window between **Home** and **Chat** views.
-2. Choose **Theme** wallpaper, **Solid**, or upload a **Custom** local JPG/PNG/WebP image (copied to `wallpaper.webp` in the plugin data directory; your original file is untouched) and tune opacity live.
+1. Pick a light or dark theme and switch the preview between **Home** and **Chat**. The scene sits on the right and fades behind the text in Chat.
+2. Select **Theme** to use the matching painting, **Solid** for a plain background, or **Custom** for a local JPG, PNG, or WebP. Applying a custom image saves a copy as `wallpaper.webp` in the plugin data directory and leaves the original untouched. Drag the slider to adjust opacity. Typography changes apply to the main window, dashboard, and Live HUD.
 3. Click **Apply to Antigravity** to apply both native palette seeds and main-window wallpaper CSS, or **Restore original** to revert cleanly.
 4. The header badge displays live desktop connection state (**Connected / Connecting / Disconnected**) with a hover tooltip showing the active CDP port, attached window count, and self-heal / reconnect counts; Zhiyun automatically recovers if Antigravity redraws or switches debugging ports.
 
@@ -237,16 +241,16 @@ Pure ESM, zero external dependencies, split strictly by responsibility:
 | --- | --- |
 | `server.mjs` | MCP JSON-RPC server (with breakpoint/family insights), `--diagnose` checks, atomic theme config read/write, main-window CSS generation & optional Remote SSH loopback telemetry bridge |
 | `usage.mjs` | Local JSONL/ledger/SQLite parsing, Cache Breakpoint Radar & hotspots, trend/yesterday deltas, sparkline & context pace estimation, Parent+Subagent family billing, multi-tier tree pagination & bounded LRU/cooldown caches |
-| `dashboard.html` | Single-file Song-scroll usage dashboard (xuan-paper grain, balanced KPI rails, ink-wash trend & mean line, 3-column diagnostics, sticky-header family tree, custom themed dropdowns & 5-theme Studio; strict-CSP safe) |
+| `dashboard.html` | Single-file Song-scroll usage dashboard (xuan-paper grain, balanced KPI rails, ink-wash trend & mean line, 3-column diagnostics, sticky-header family tree, custom themed dropdowns & 6-theme Studio; strict-CSP safe) |
 | `zh-cn.mjs` | 3,250+ phrase Simplified Chinese dictionary, DOM MutationObserver translator & health probe (zero Node deps) |
 | `widgets.mjs` | Compact titlebar capsule, theme-tied ink-paper live HUD popover (with Sparkline, Subagent family strip, turn grouping & context pace banner) & segmented context window ring (zero Node deps) |
 | `desktop.mjs` | Localhost CDP hot discovery (local & SSH-forwarded windows), serialized convergence state machine, deferred window promotion, isolated-world injection & DOM self-healing bridge |
-| `usage.test.mjs` | 34-case `node:test` suite covering pricing, thinking splits, cache breaks, trend/deltas, family attribution, macOS launcher bundling, desktop self-healing, config rollback & UI sync invariants |
+| `usage.test.mjs` | 44-case `node:test` suite covering pricing, thinking splits, cache breaks, trend/deltas, family attribution, macOS launcher bundling, desktop self-healing, config rollback, multi-dark themes & typography sync invariants |
 
 Run checks and tests locally:
 
 ```sh
-node --check server.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs usage.test.mjs
+node --check server.mjs updater.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs
 node --test usage.test.mjs
 ```
 
@@ -261,28 +265,34 @@ See the [GitHub Wiki](https://github.com/gongzhiyun/zhiyun/wiki) (macOS launcher
 - License: [MIT License](LICENSE)
 
 <details>
-<summary>Generation prompts for the five Song-aesthetic wallpapers</summary>
+<summary>Image prompts for the six Song painting wallpapers</summary>
 
-All five 16:9 architectural landscape wallpapers share a unified West Lake medium-format natural-light grammar across seasons and hours (60%+ tranquil center negative space, asymmetrical left-branch / right-pavilion framing) and ship as optimized WebP assets.
+Combine the shared prompt with one of the scenes below. The plugin ships the paintings as 1664 × 936 WebP images.
 
-**[Apricot · Spring drizzle](assets/apricot.webp)**
+A full-bleed 16:9 Southern Song album painting on fine silk. Use tapered brushwork, transparent mineral washes, and an asymmetrical composition. Concentrate the detail in the right third. Leave the center and left open with a faint silk texture. Keep the subject legible at thumbnail size. Omit inscriptions, seals, borders, and watermarks.
 
-Photorealistic desktop wallpaper of misty West Lake in Hangzhou in gentle spring rain, 16:9 landscape. On the right edge, a partially cropped traditional Chinese lakeside pavilion with wet dark-grey tiled upturned eaves, damp wooden pillars, and rain-darkened stone steps descending into the lake. A graceful apricot and peach blossom branch entering from the top-left corner with pale pink blossoms, buds, and damp spring leaves. Faint misty hills and hints of fresh pale-green weeping willow trees along the far horizon; calm lake water with tiny rain ripples across the lower half; open low-contrast warm-white sky with a faint blush tint (`#f7f1ef`) and muted rouge accents across the center.
+**[Ru Glaze · Willow & carp](assets/ruyao.webp)**
 
-**[Celadon · Morning mist](assets/jade.webp)**
+Pale celadon water. Slender willow twigs trail in from the upper right. Below them, one persimmon-red carp and one gray-green carp trace a loose curve inside a few broken silver ripples.
 
-Full-bleed fine-art architectural landscape photograph (Hasselblad 50mm f/2.8, Aman minimalism meets Hiroshi Sugimoto stillness) after spring rain at cool misty dawn in Jiangnan. True Ru-ware celadon palette (pale mineral blue-celadon mist, pearlescent porcelain-ivory fog, cool silvery sage-jade water, wet slate-grey stone, weathered ash-cedar wood). Open 60% unobstructed mirror-still celadon pond merging into pearlescent morning fog across the center; understated weathered Song tiled veranda corner with slender timber pillars over wet limestone steps along the right margin; one graceful dark blue-pine branch softly framing the upper-left corner.
+**[Lattice · Sunlit bamboo](assets/sunbeam.webp)**
 
-**[Autumn · Golden haze](assets/amber.webp)**
+Warm ivory paper. A slender bamboo spray enters from the upper right. Paint individual leaves in olive and sepia, with faint lattice shadows and a wash of late afternoon sunlight behind them.
 
-Full-bleed fine-art golden-hour architectural landscape photograph from an open Southern Song hillside lake veranda near Hangzhou. Luminous sunlit rice-paper cream sky, warm champagne-gold mist, translucent backlit golden ginkgo leaves, warm honey-sandalwood timber, soft misty distant hills. Open 60% tranquil sunlit lake and layered receding hills across the center; slender weathered Song cedar column, minimalist veranda eave, and low wooden rail holding a single pale celadon tea cup along the right margin; airy backlit golden ginkgo branches softly framing the upper-left corner.
+**[Ink Mist · Lone skiff](assets/inkwash.webp)**
 
-**[Snow · Snowy bridge](assets/snow.webp)**
+Layers of blue-gray mountains recede into mist on the right. Two small pines stand on a rocky shore. A lone covered skiff casts a few broken reflections on the lake below. Let water and sky merge at the left.
 
-Photorealistic desktop wallpaper of misty West Lake in Hangzhou in winter just after snowfall, 16:9 landscape. On the right edge, a partially cropped traditional Chinese lakeside pavilion with grey tiled upturned eaves, wooden pillars, and stone steps topped with a fresh blanket of clean white snow. A slender dark winter plum branch entering from the top-left corner carrying light snow along the twigs and sparse small deep-red plum blossoms. Faint blue-grey snowy distant hills along the horizon; calm mirror-still pale grey lake water across the lower half; bright airy overcast winter light near `#eef1f3` with muted indigo-slate shadows across the open center.
+**[Tenmoku · Moonlit pine](assets/tenmoku.webp)**
 
-**[Pine ink · Moonlit lake](assets/ink.webp)**
+On iron-black silk, frame a small silver moon between the boughs of a pine entering from the right. Add muted blue-green mist over distant hills and a few dim glints on the water.
 
-Full-bleed blue-hour long-exposure architectural landscape photograph of a serene Southern Song lakeside retreat under veiled moonlight after rain. Lifted velvety Prussian indigo-slate sky and deep steel-teal water midtones (never crushed black), ethereal silver-blue moonlit cloud mist, and a single warm ivory-amber silk lantern reflecting softly in broken vertical ripples. Wide unobstructed moonlit lake and misty ridges across the center; refined minimalist Song waterside wooden pavilion lit gently from within on the right third; a sculptural weathered pine branch entering softly from the upper-left edge.
+**[Kintsugi · Gilded plum](assets/kintsugi.webp)**
+
+A single angular plum branch extends from the upper right over a warm lacquer-black ground. Trace the bark in broken strokes of antique gold. Add a handful of five-petaled flowers and buds.
+
+**[Dusk · Evening lotus](assets/dusk.webp)**
+
+A half-open dusty pink lotus rises in the lower right of a dark plum pond. Layer two folded leaves in translucent ink. A few muted rose-gold strokes catch the last light on the water.
 
 </details>

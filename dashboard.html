@@ -8,88 +8,126 @@
 * { box-sizing:border-box }
 :root {
   color-scheme:light;
-  /* 汝青 · Rain-cleared Ru-ware celadon & weathered Jiangnan limestone */
-  --bg:#f0f4f2; --card:#fafcfb; --tray:#e5edea; --thead:#eef3f1; --folio:#f3f7f5;
-  --ink:#162725; --muted:#3f5754; --sub:#556d69;
-  --accent:#1c6459; --on-accent:#f5fcfb; --graph:#308174; --celadon:#7eb2a6;
-  --gold:#826938; --cost:var(--accent); --miss:#8c6527; --out:#48647c;
-  --error:#a83c32; --sky:#d4e2dd;
+  /* 汝窑 · Celadon water and willow green */
+  --bg:#eff4f1; --card:#fafbf9; --tray:#e4ece8; --thead:#ebf1ed; --folio:#f4f7f5;
+  --ink:#1f302f; --muted:#41605a; --sub:#566d67;
+  --accent:#376660; --on-accent:#f7fcfa; --graph:#487d75; --celadon:#85aba3;
+  --gold:#866638; --cost:#376660; --miss:#916927; --out:#48667a;
+  --error:#a83c32; --sky:#d2e3df;
   --line:color-mix(in srgb,var(--ink) 10.5%,transparent);
   --line-strong:color-mix(in srgb,var(--ink) 17.5%,transparent);
   --light:color-mix(in srgb,var(--accent) 7%,transparent);
   --tint:color-mix(in srgb,var(--accent) 11%,var(--card));
   --rule:color-mix(in srgb,var(--ink) 19%,transparent);
   --shade:color-mix(in srgb,var(--accent) 18%,transparent);
-  --spec:rgba(255,255,255,.8);
   --cta-bg:var(--accent); --cta-ink:var(--on-accent); --cta-border:transparent;
   --warn:var(--miss);
-  --shadow:0 24px 68px rgba(16,39,37,.14),0 3px 12px rgba(16,39,37,.06);
-  --card-shadow:0 1px 2px rgba(16,39,37,.035),0 14px 36px rgba(16,39,37,.055);
-  --seal-1:#2a7d6f; --seal-2:#1b5e53; --seal-3:#114039;
-  --seal-ink:#f4fbf8; --seal-shadow:#082420;
-  --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;
-  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  --shadow:0 8px 26px rgba(31,48,47,.10),0 2px 6px rgba(31,48,47,.04);
+  --card-shadow:0 3px 10px -5px rgba(31,48,47,.08);
+  --seal-1:#2c7d78; --seal-2:#1d615d; --seal-3:#124240;
+  --seal-ink:#f4fbfa; --seal-shadow:#092423;
+  --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Source Han Serif SC","Noto Serif CJK SC","Songti SC","STSong",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   --number:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Monaco,monospace;
   --edge:clamp(20px,4.4vw,60px); --pad:clamp(16px,1.9vw,26px);
   --ease:cubic-bezier(.22,1,.36,1);
 }
-:root[data-skin="amber"] {
-  /* 秋山 · Sunlit parchment mist, honey ginkgo & celadon teacup */
-  --bg:#f8f3ea; --card:#fffdf8; --tray:#efe6d7; --thead:#f7f0e4; --folio:#faf6ed;
-  --ink:#2c2017; --muted:#5b4737; --sub:#705b49;
-  --accent:#945618; --on-accent:#fffcf7; --graph:#bd8028; --celadon:#6b8779;
-  --gold:#8a5d16; --cost:#945618; --miss:#8e5c1b; --out:#4e6c60;
-  --error:#a83232; --sky:#f0e1c4;
-  --shadow:0 24px 68px rgba(44,32,23,.15),0 3px 12px rgba(44,32,23,.06);
-  --card-shadow:0 1px 2px rgba(44,32,23,.035),0 14px 36px rgba(44,32,23,.06);
-  --seal-1:#bd6b22; --seal-2:#984e15; --seal-3:#6f350d;
-  --seal-ink:#fff8ee; --seal-shadow:#421d05;
+:root[data-font="song"] {
+  --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Source Han Serif SC","Noto Serif CJK SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Source Han Serif SC","Noto Serif CJK SC","Songti SC","STSong","SimSun",serif;
 }
-:root[data-skin="snow"] {
-  /* 雪霁 · Snow-cleared lake, plum-blossom red & indigo-ink 黛蓝 */
-  --bg:#eef1f4; --card:#fbfcfd; --tray:#e3e8ee; --thead:#edf1f5; --folio:#f3f6f9;
-  --ink:#1a2430; --muted:#435163; --sub:#5a6878;
-  --accent:#34557a; --on-accent:#f6f9fc; --graph:#4b739c; --celadon:#8aa6bd;
-  --gold:#8f4a3c; --cost:#34557a; --miss:#8a5a2b; --out:#5a6b85;
-  --error:#a83c32; --sky:#d9e1ea;
-  --shadow:0 24px 68px rgba(22,34,48,.14),0 3px 12px rgba(22,34,48,.06);
-  --card-shadow:0 1px 2px rgba(22,34,48,.035),0 14px 36px rgba(22,34,48,.055);
-  --seal-1:#466e9b; --seal-2:#315176; --seal-3:#1f3754;
-  --seal-ink:#f5f9fd; --seal-shadow:#102033;
+:root[data-font="kai"] {
+  --display:"LXGW WenKai","LXGW WenKai Screen","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Kaiti SC","STKaiti","KaiTi",serif;
+  --sans:"LXGW WenKai","LXGW WenKai Screen","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Kaiti SC","STKaiti","KaiTi",serif;
 }
-:root[data-skin="apricot"] {
-  /* 杏雨 · Apricot blossom in spring drizzle, rouge 胭脂 & willow green */
-  --bg:#f7f1ef; --card:#fffcfb; --tray:#efe5e2; --thead:#f6eeeb; --folio:#faf5f3;
-  --ink:#2b1e1f; --muted:#5a4546; --sub:#6f5a5b;
-  --accent:#9a3f4a; --on-accent:#fff8f7; --graph:#b8606a; --celadon:#7f9a7c;
-  --gold:#a8743a; --cost:#9a3f4a; --miss:#8e5c1b; --out:#5b6f63;
-  --error:#a83232; --sky:#efdcd8;
-  --shadow:0 24px 68px rgba(43,30,31,.15),0 3px 12px rgba(43,30,31,.06);
-  --card-shadow:0 1px 2px rgba(43,30,31,.035),0 14px 36px rgba(43,30,31,.06);
-  --seal-1:#c24b56; --seal-2:#9e323d; --seal-3:#751e28;
-  --seal-ink:#fff7f5; --seal-shadow:#4a0f17;
+:root[data-font="fangsong"] {
+  --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"STFangsong","FangSong","FangSong_GB2312","Songti SC","STSong",serif;
+  --sans:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"STFangsong","FangSong","FangSong_GB2312","Songti SC","STSong",serif;
 }
-:root[data-skin="ink"] {
-  /* 松烟 · Prussian indigo-slate, veiled moonlight & silk-lantern gold */
+:root[data-skin="sunbeam"] {
+  /* 窗棂 · Warm paper, ink and a red clay accent */
+  --bg:#f7f5ef; --card:#fffefb; --tray:#edeae1; --thead:#f2f0e8; --folio:#faf9f5;
+  --ink:#292720; --muted:#524e45; --sub:#69645a;
+  --accent:#914d34; --on-accent:#fffaf2; --graph:#a06449; --celadon:#878b76;
+  --gold:#896332; --cost:#914d34; --miss:#885513; --out:#586553;
+  --error:#a3332a; --sky:#ede5d9;
+  --shadow:0 8px 26px rgba(41,39,32,.10),0 2px 6px rgba(41,39,32,.04);
+  --card-shadow:0 3px 10px -5px rgba(41,39,32,.08);
+  --seal-1:#b56548; --seal-2:#914d34; --seal-3:#713923;
+  --seal-ink:#fffaf2; --seal-shadow:#462419;
+}
+:root[data-skin="inkwash"] {
+  /* 烟岚 · Ethereal mineral slate-indigo ink diffusing on cotton paper */
+  --bg:#f5f6f7; --card:#fcfdfe; --tray:#eaeef1; --thead:#edf0f2; --folio:#f8f9fa;
+  --ink:#222c36; --muted:#455460; --sub:#5c6976;
+  --accent:#405b74; --on-accent:#fcfdff; --graph:#597894; --celadon:#8aa4be;
+  --gold:#94584c; --cost:#405b74; --miss:#8e5e28; --out:#586b86;
+  --error:#a83c32; --sky:#d8e1eb;
+  --shadow:0 8px 26px rgba(34,44,54,.10),0 2px 6px rgba(34,44,54,.04);
+  --card-shadow:0 3px 10px -5px rgba(34,44,54,.08);
+  --seal-1:#4c7199; --seal-2:#375678; --seal-3:#243c57;
+  --seal-ink:#f6f9fd; --seal-shadow:#122030;
+}
+:root[data-skin="tenmoku"] {
+  /* 建盏 · Iron black and moonlit pine */
   color-scheme:dark;
-  --bg:#101b24; --card:#162430; --tray:#121e28; --thead:#192936; --folio:#14212c;
-  --ink:#edf2f6; --muted:#b3c5d2; --sub:#889fb0;
-  --accent:#8bd0cf; --on-accent:#0d2124; --graph:#5ea8b5; --celadon:#4f8ea0;
-  --gold:#ebb566; --cost:#ebb566; --miss:#e8b66f; --out:#9ab8df;
-  --error:#f59180; --sky:#243c52;
-  --line:color-mix(in srgb,#d6eaf4 10%,transparent);
-  --line-strong:color-mix(in srgb,#d6eaf4 18%,transparent);
-  --light:color-mix(in srgb,var(--accent) 9%,transparent);
-  --tint:color-mix(in srgb,var(--accent) 11%,var(--card));
-  --rule:color-mix(in srgb,#d6eaf4 18%,transparent);
+  --bg:#191c1e; --card:#222628; --tray:#141718; --thead:#292e30; --folio:#1e2224;
+  --ink:#e3e4e0; --muted:#b4c1c1; --sub:#99a7a7;
+  --accent:#89b7ba; --on-accent:#152629; --graph:#609599; --celadon:#579096;
+  --gold:#c9ac79; --cost:#c9ac79; --miss:#d6a964; --out:#8fb4d9;
+  --error:#f08a7a; --sky:#1e2f3d;
+  --line:color-mix(in srgb,#dce9f2 10%,transparent);
+  --line-strong:color-mix(in srgb,#dce9f2 18%,transparent);
+  --light:color-mix(in srgb,var(--accent) 10%,transparent);
+  --tint:color-mix(in srgb,var(--accent) 12%,var(--card));
+  --rule:color-mix(in srgb,#dce9f2 18%,transparent);
   --shade:color-mix(in srgb,var(--accent) 20%,transparent);
-  --spec:rgba(220,238,246,.075);
-  --cta-bg:#1e5c64; --cta-ink:#eef9fa; --cta-border:rgba(139,208,207,.30);
-  --shadow:0 26px 76px rgba(4,10,16,.66),0 4px 14px rgba(4,10,16,.40);
-  --card-shadow:0 1px 0 rgba(220,238,246,.06) inset,0 18px 46px rgba(4,10,16,.42);
-  --seal-1:#3b8994; --seal-2:#266a75; --seal-3:#184954;
-  --seal-ink:#f0fbfb; --seal-shadow:#0a242b;
+  --cta-bg:#225b69; --cta-ink:#eef9fb; --cta-border:rgba(137,183,186,.34);
+  --shadow:0 10px 30px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12);
+  --card-shadow:0 3px 10px -5px rgba(4,7,12,.24);
+  --seal-1:#478494; --seal-2:#316473; --seal-3:#1f4452;
+  --seal-ink:#f0fafc; --seal-shadow:#0c2029;
+}
+:root[data-skin="kintsugi"] {
+  /* 金缮 · Plum blossoms in gold on dark lacquer */
+  color-scheme:dark;
+  --bg:#1e1d1b; --card:#282724; --tray:#181715; --thead:#302e29; --folio:#242320;
+  --ink:#e6e2d9; --muted:#beb6a7; --sub:#a69e8f;
+  --accent:#c9a66b; --on-accent:#251e16; --graph:#b58c52; --celadon:#8ba693;
+  --gold:#d8bd8e; --cost:#d8bd8e; --miss:#dea75b; --out:#9cb6a4;
+  --error:#eb8676; --sky:#332a1e;
+  --line:color-mix(in srgb,#f0e6d6 10%,transparent);
+  --line-strong:color-mix(in srgb,#f0e6d6 18%,transparent);
+  --light:color-mix(in srgb,var(--accent) 10%,transparent);
+  --tint:color-mix(in srgb,var(--accent) 12%,var(--card));
+  --rule:color-mix(in srgb,#f0e6d6 18%,transparent);
+  --shade:color-mix(in srgb,var(--accent) 20%,transparent);
+  --cta-bg:#8c6835; --cta-ink:#fff9ee; --cta-border:rgba(201,166,107,.36);
+  --shadow:0 10px 30px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12);
+  --card-shadow:0 3px 10px -5px rgba(6,5,4,.24);
+  --seal-1:#b88f50; --seal-2:#946e38; --seal-3:#6b4d24;
+  --seal-ink:#fff9ee; --seal-shadow:#38250e;
+}
+:root[data-skin="dusk"] {
+  /* 暮岚 · Lotus pink and twilight plum */
+  color-scheme:dark;
+  --bg:#211f29; --card:#2b2833; --tray:#1c1a22; --thead:#312d39; --folio:#26232f;
+  --ink:#e8e3e5; --muted:#c1b8c5; --sub:#a59aaf;
+  --accent:#d0a6ac; --on-accent:#2b1c21; --graph:#779ba8; --celadon:#779ba8;
+  --gold:#d6b68e; --cost:#d6b68e; --miss:#dfb67c; --out:#a2b6da;
+  --error:#f08d93; --sky:#2f263e;
+  --line:color-mix(in srgb,#eae0f4 10%,transparent);
+  --line-strong:color-mix(in srgb,#eae0f4 18%,transparent);
+  --light:color-mix(in srgb,var(--accent) 10%,transparent);
+  --tint:color-mix(in srgb,var(--accent) 12%,var(--card));
+  --rule:color-mix(in srgb,#eae0f4 18%,transparent);
+  --shade:color-mix(in srgb,var(--accent) 20%,transparent);
+  --cta-bg:#734c5e; --cta-ink:#fcf5f8; --cta-border:rgba(208,166,172,.35);
+  --shadow:0 10px 30px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12);
+  --card-shadow:0 3px 10px -5px rgba(8,6,14,.24);
+  --seal-1:#9e6d80; --seal-2:#7b5062; --seal-3:#573545;
+  --seal-ink:#fcf5f8; --seal-shadow:#2d1822;
 }
 html { background:var(--bg) }
 body {
@@ -125,7 +163,6 @@ header {
   background:color-mix(in srgb,var(--bg) 80%,transparent);
   backdrop-filter:blur(18px) saturate(1.18);
   border-bottom:1px solid var(--line);
-  box-shadow:0 1px 0 var(--spec);
 }
 .header-inner,main { width:min(100%,1380px); margin:auto; padding-inline:var(--edge) }
 .header-inner { min-height:58px; display:flex; align-items:center; justify-content:space-between; gap:14px }
@@ -170,7 +207,7 @@ h1 { font-family:var(--display); font-size:20.5px; line-height:1.16; font-weight
 .status {
   display:inline-flex; align-items:center; gap:7px; height:28px; padding:0 10px;
   border-radius:999px; background:color-mix(in srgb,var(--card) 68%,var(--tray));
-  border:1px solid var(--line); box-shadow:inset 0 1px 0 var(--spec);
+  border:1px solid var(--line); box-shadow:none;
   color:var(--muted); font-size:11.5px;
 }
 .dot { position:relative; border-radius:50%; width:6px; height:6px; background:var(--graph); flex:none }
@@ -208,19 +245,20 @@ h1 { font-family:var(--display); font-size:20.5px; line-height:1.16; font-weight
 .skin-picker { position:relative }
 #skin-menu {
   position:absolute; top:calc(100% + 8px); right:0; padding:10px 7px 7px;
-  width:min(244px,calc(100vw - 32px)); border-radius:15px;
+  width:min(244px,calc(100vw - 32px)); max-height:calc(100dvh - 80px); overflow-y:auto; border-radius:15px;
   border:1px solid var(--line); background:var(--card);
-  box-shadow:var(--shadow),inset 0 1px 0 var(--spec);
+  box-shadow:var(--shadow);
   animation:rise .16s var(--ease);
 }
 #skin-menu strong { display:block; padding:2px 10px 7px; font-weight:520; font-size:11.5px; color:var(--sub); letter-spacing:.04em }
+#skin-menu .skin-group { display:block; padding:7px 10px 3px; margin-top:4px; border-top:1px solid var(--line); font-size:10.5px; font-weight:520; color:var(--sub); letter-spacing:.06em }
 #skin-menu button { display:flex; width:100%; padding:7px 9px; min-height:42px; gap:10px; justify-content:start; color:var(--ink); font-size:13px; border-radius:10px }
 #skin-menu button:hover { background:var(--light) }
 #skin-menu button[aria-pressed=true] { background:var(--tint); color:var(--accent); font-weight:550 }
 #skin-menu .check-ico { width:14px; height:14px; margin-left:auto; color:var(--accent); opacity:0; flex:none }
 #skin-menu button[aria-pressed=true] .check-ico { opacity:1 }
 #skin-menu small { color:var(--sub); font-size:11.5px; font-weight:400 }
-#skin-menu img,#skin-menu .auto-ico { height:28px; width:28px; border-radius:50%; object-fit:cover; object-position:72% center; flex:none; border:1px solid var(--line) }
+#skin-menu img,#skin-menu .auto-ico { height:28px; width:28px; border-radius:50%; object-fit:cover; object-position:right center; flex:none; border:1px solid var(--line) }
 #skin-menu .auto-ico { padding:5px; color:var(--muted); background:var(--tray) }
 #skin-error { color:var(--error); padding:8px 10px 2px; font-size:12px }
 
@@ -234,7 +272,7 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
     linear-gradient(160deg,var(--card),color-mix(in srgb,var(--bg) 84%,var(--card)));
   border:1px solid var(--line-strong);
   max-height:calc(100dvh - 24px); overflow:auto; outline:none;
-  box-shadow:var(--shadow),inset 0 1px 0 var(--spec);
+  box-shadow:var(--shadow);
   scrollbar-width:thin; scrollbar-color:var(--rule) transparent;
 }
 .popover .head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:11px; min-height:26px }
@@ -253,11 +291,11 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 
 /* Interactive Miniature Antigravity Window Stage */
 #preview {
-  isolation:isolate; position:relative; aspect-ratio:2.04; margin-bottom:11px;
+  isolation:isolate; position:relative; width:100%; min-height:232px; aspect-ratio:2.04; margin-bottom:11px;
   background:var(--pv-base); color:var(--pv-ink);
   overflow:hidden; border-radius:14px; border:1px solid var(--line-strong);
   display:flex; align-items:stretch;
-  box-shadow:0 12px 32px color-mix(in srgb,var(--ink) 13%,transparent),inset 0 1px 0 rgba(255,255,255,.22);
+  box-shadow:var(--card-shadow);
 }
 .pv-sidebar {
   width:22.5%; flex:none; padding:10px 9px; display:flex; flex-direction:column; gap:7px;
@@ -269,9 +307,9 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 .pv-dots i { width:5.5px; height:5.5px; border-radius:50%; background:color-mix(in srgb,var(--pv-ink) 22%,transparent) }
 .pv-nav-active {
   height:18px; border-radius:6px; padding:0 6px; display:flex; align-items:center; gap:5px;
-  background:color-mix(in srgb,var(--pv-accent) 16%,transparent);
-  border:1px solid color-mix(in srgb,var(--pv-accent) 22%,transparent);
+  background:color-mix(in srgb,var(--pv-ink) 6%,transparent);
 }
+#preview[data-theme="kintsugi"] .pv-nav-active { box-shadow:inset 2px 0 0 var(--pv-accent) }
 .pv-nav-active::before { content:""; width:4px; height:4px; border-radius:50%; background:var(--pv-accent); flex:none }
 .pv-nav-active::after { content:""; height:4px; width:56%; border-radius:99px; background:var(--pv-accent); opacity:.72 }
 .pv-nav-list { display:flex; flex-direction:column; gap:6px; padding:3px 4px 0 }
@@ -285,19 +323,22 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 .pv-nav-foot b { height:4px; width:44%; border-radius:99px; background:color-mix(in srgb,var(--pv-ink) 26%,transparent) }
 
 .pv-canvas {
-  position:relative; flex:1; min-width:0; overflow:hidden;
+  position:relative; flex:1; min-width:0; overflow:hidden; container-type:inline-size;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   padding:22px 16px 22px;
 }
 #photo {
   position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center;
-  z-index:-3; transition:opacity .14s linear;
+  --zy-offset:10cqw; z-index:-3;
 }
-.pv-veil { position:absolute; inset:0; z-index:-2; pointer-events:none; transition:background .18s ease }
+.pv-veil {
+  --zy-base:var(--pv-base); --zy-text-end:84%;
+  position:absolute; inset:0; z-index:-2; pointer-events:none; transition:background .18s ease
+}
 
 /* Floating Preview View Toggle (Home / Chat) */
 .pv-mode {
-  position:absolute; top:9px; right:9px; z-index:4;
+  position:absolute; top:9px; left:9px; z-index:4;
   display:inline-flex; align-items:center; padding:2px; gap:1px; border-radius:999px;
   background:color-mix(in srgb,var(--pv-surface) 72%,transparent);
   border:1px solid color-mix(in srgb,var(--pv-ink) 14%,transparent);
@@ -314,29 +355,26 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 
 /* Home Stage inside Preview */
 .pv-home {
-  width:min(82%,282px); display:flex; flex-direction:column; align-items:center; gap:9px; z-index:1;
+  width:70%; margin:0 8% 20px 0; display:flex; flex-direction:column; align-items:center; gap:7px; z-index:1;
 }
 #scene {
-  font-family:var(--display); font-weight:600; font-size:clamp(16px,2.2vw,19.5px);
-  letter-spacing:.1em; color:var(--pv-ink); line-height:1.25; text-align:center;
-  text-shadow:var(--pv-text-shadow);
+  font-family:var(--display); font-weight:500; font-size:clamp(16px,2.2vw,19.5px);
+  letter-spacing:.05em; color:var(--pv-ink); line-height:1.25; align-self:stretch; text-align:start;
 }
-:lang(en) #scene { letter-spacing:.02em }
+:lang(en) #scene { font-size:clamp(13px,4.4cqw,18px); letter-spacing:.02em }
 .preview-composer {
-  width:100%; border-radius:11px; padding:7px 8px 6px 11px;
-  background:color-mix(in srgb,var(--pv-surface) 84%,transparent);
+  width:100%; border-radius:7px; padding:7px 8px 6px 11px;
+  background:var(--pv-composer);
   border:1px solid color-mix(in srgb,var(--pv-ink) 14%,transparent);
-  backdrop-filter:blur(16px) saturate(1.18);
   display:flex; flex-direction:column; gap:7px;
-  box-shadow:0 8px 22px rgba(6,16,22,.16),inset 0 1px 0 var(--pv-spec);
+  box-shadow:0 2px 6px rgba(0,0,0,.04);
 }
 .preview-composer-top { display:flex; align-items:center; justify-content:space-between; gap:8px }
 .preview-composer span { font-size:10px; color:color-mix(in srgb,var(--pv-ink) 56%,transparent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .preview-composer-foot { display:flex; align-items:center; justify-content:space-between; gap:6px }
 .pv-chip {
-  height:14px; padding:0 6px; border-radius:999px; font-size:8.5px; font-weight:520;
+  height:14px; font-size:8.5px; font-weight:520;
   color:color-mix(in srgb,var(--pv-ink) 64%,transparent);
-  border:1px solid color-mix(in srgb,var(--pv-ink) 13%,transparent);
   display:inline-flex; align-items:center;
 }
 .preview-composer i {
@@ -344,13 +382,11 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
   color:var(--pv-on-accent); display:grid; place-items:center; flex:none;
 }
 .preview-composer i svg { width:9.5px; height:9.5px; stroke:currentColor; stroke-width:2.3; fill:none; stroke-linecap:round; stroke-linejoin:round }
-.pv-actions {
-  width:100%; border-radius:10px; padding:5px 7px; display:flex; flex-direction:column; gap:4px;
-  background:color-mix(in srgb,var(--pv-surface) 58%,transparent);
-  border:1px solid color-mix(in srgb,var(--pv-ink) 11%,transparent);
-  backdrop-filter:blur(14px);
+.pv-actions { width:100%; padding:5px 0; display:flex; flex-direction:column; gap:4px }
+.pv-actions div {
+  display:flex; align-items:center; gap:6px; padding:2px 3px 5px;
+  border-bottom:1px solid color-mix(in srgb,var(--pv-ink) 11%,transparent)
 }
-.pv-actions div { display:flex; align-items:center; gap:6px; padding:2px 3px }
 .pv-actions div::before { content:""; width:4px; height:4px; border-radius:50%; background:var(--pv-accent); opacity:.78; flex:none }
 .pv-actions div i { display:block; height:4px; border-radius:99px; background:color-mix(in srgb,var(--pv-ink) 28%,transparent) }
 .pv-actions div:first-child i { width:72% }
@@ -364,16 +400,12 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 .pv-msgs { display:flex; flex-direction:column; gap:7px }
 .pv-msg-user {
   align-self:flex-end; width:56%; padding:6px 8px; border-radius:9px;
-  background:color-mix(in srgb,var(--pv-accent) 16%,var(--pv-surface));
-  border:1px solid color-mix(in srgb,var(--pv-accent) 24%,transparent);
+  background:color-mix(in srgb,var(--pv-ink) 5%,var(--pv-base));
   display:flex; flex-direction:column; gap:3.5px;
 }
 .pv-msg-user i { display:block; height:3.5px; border-radius:99px; background:var(--pv-ink); opacity:.58; width:82% }
 .pv-msg-ai {
-  align-self:flex-start; width:86%; padding:8px 9px; border-radius:10px;
-  background:color-mix(in srgb,var(--pv-surface) 82%,transparent);
-  border:1px solid color-mix(in srgb,var(--pv-ink) 11%,transparent);
-  backdrop-filter:blur(12px);
+  align-self:flex-start; width:86%; padding:8px 0;
   display:flex; flex-direction:column; gap:4.5px;
 }
 .pv-msg-ai i { display:block; height:3.5px; border-radius:99px; background:var(--pv-ink); opacity:.42 }
@@ -382,7 +414,7 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 .pv-msg-ai .pv-code {
   position:relative; overflow:hidden; height:13px; border-radius:4px; margin-top:2px;
   padding:4.5px 7px; display:flex; align-items:center;
-  background:color-mix(in srgb,var(--pv-accent) 12%,transparent);
+  background:var(--pv-surface);
 }
 .pv-msg-ai .pv-code::before { content:""; position:absolute; left:0; top:0; bottom:0; width:2.5px; background:var(--pv-accent) }
 .pv-msg-ai .pv-code::after { content:""; display:block; height:3px; width:52%; border-radius:99px; background:var(--pv-accent); opacity:.55 }
@@ -406,8 +438,8 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 .pv-sw-accent { background:var(--pv-accent) }
 .pv-sw-gold { background:var(--pv-gold) }
 
-/* Curated Gallery Triptych Theme Cards */
-.choices { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px }
+/* Curated Gallery Theme Cards (3x2 balanced grid) */
+.choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
 .choice {
   border:1px solid var(--line); flex-direction:column; align-items:stretch;
   padding:0; overflow:hidden; gap:0; font-size:12.5px; border-radius:13px;
@@ -416,12 +448,12 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 }
 .choice:hover:not(:disabled) { transform:translateY(-2px); background:var(--card); border-color:var(--line-strong); color:inherit }
 .choice .thumb { position:relative; overflow:hidden; height:68px; background:var(--tray) }
-.choice .thumb::after {
-  content:""; position:absolute; inset:auto 0 0 0; height:20px; pointer-events:none;
-  background:linear-gradient(180deg,transparent,rgba(8,16,22,.16));
+.choice img {
+  width:100%; height:100%; display:block; object-fit:cover;
+  object-position:right var(--c-y,32%); transform-origin:right var(--c-y,32%);
+  transform:scale(1.38); transition:transform .42s var(--ease);
 }
-.choice img { width:100%; height:100%; object-fit:cover; object-position:62% center; display:block; transition:transform .42s var(--ease) }
-.choice:hover img { transform:scale(1.045) }
+.choice:hover img { transform:scale(1.44) }
 .choice-meta { padding:7px 9px 8px; display:flex; flex-direction:column; gap:2.5px }
 .choice-head { display:flex; align-items:center; justify-content:space-between; gap:6px }
 .choice b { font-family:var(--display); font-size:14px; font-weight:600; color:var(--ink); line-height:1.2; letter-spacing:.04em }
@@ -432,29 +464,35 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 .choice-dots { display:inline-flex; align-items:center; flex:none }
 .choice-dots i { width:7.5px; height:7.5px; border-radius:50%; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 24%,transparent) }
 .choice-dots i+i { margin-left:-1.5px }
-.choice[data-theme-id=jade] { --c-ring:#1c6459; --c-on:#f5fcfb }
-.choice[data-theme-id=amber] { --c-ring:#945618; --c-on:#fffcf7 }
-.choice[data-theme-id=ink] { --c-ring:#246c78; --c-on:#f2fafb }
-.choice[data-theme-id=snow] { --c-ring:#34557a; --c-on:#f6f9fc }
-.choice[data-theme-id=apricot] { --c-ring:#9a3f4a; --c-on:#fff8f7 }
-:root[data-skin="ink"] .choice[data-theme-id=snow] { --c-ring:#9bb9d8; --c-on:#0f1b28 }
-:root[data-skin="ink"] .choice[data-theme-id=apricot] { --c-ring:#e39aa3; --c-on:#2a1216 }
-:root[data-skin="ink"] .choice[data-theme-id=jade] { --c-ring:#6bc4b2; --c-on:#0c211e }
-:root[data-skin="ink"] .choice[data-theme-id=amber] { --c-ring:#e6ad56; --c-on:#24160a }
-:root[data-skin="ink"] .choice[data-theme-id=ink] { --c-ring:#8bd0cf; --c-on:#0d2124 }
+.choice[data-theme-id=ruyao] { --c-ring:#376660; --c-on:#f7fcfa }
+.choice[data-theme-id=sunbeam] { --c-ring:#914d34; --c-on:#fffaf2 }
+.choice[data-theme-id=inkwash] { --c-y:63%; --c-ring:#405b74; --c-on:#fcfdff }
+.choice[data-theme-id=tenmoku] { --c-ring:#316473; --c-on:#f0fafc }
+.choice[data-theme-id=kintsugi] { --c-ring:#946e38; --c-on:#fff9ee }
+.choice[data-theme-id=dusk] { --c-y:60%; --c-ring:#7b5062; --c-on:#fcf5f8 }
+:root[data-tone="dark"] .choice[data-theme-id=ruyao] { --c-ring:#78c8c0; --c-on:#0b2120 }
+:root[data-tone="dark"] .choice[data-theme-id=sunbeam] { --c-ring:#dfb27e; --c-on:#24170c }
+:root[data-tone="dark"] .choice[data-theme-id=inkwash] { --c-ring:#9ab9d9; --c-on:#101c29 }
+:root[data-tone="dark"] .choice[data-theme-id=tenmoku] { --c-ring:#89b7ba; --c-on:#152629 }
+:root[data-tone="dark"] .choice[data-theme-id=kintsugi] { --c-ring:#c9a66b; --c-on:#251e16 }
+:root[data-tone="dark"] .choice[data-theme-id=dusk] { --c-ring:#d0a6ac; --c-on:#2b1c21 }
 .choice[aria-pressed=true] {
   border-color:var(--c-ring);
   box-shadow:0 0 0 1px var(--c-ring),0 8px 22px color-mix(in srgb,var(--c-ring) 18%,transparent);
 }
 .choice[aria-pressed=true] b { color:var(--ink) }
 .choice .badge-check {
-  position:absolute; top:7px; right:7px; width:19px; height:19px; border-radius:50%; z-index:2;
+  position:absolute; top:7px; left:7px; width:19px; height:19px; border-radius:50%; z-index:2;
   background:var(--c-ring); color:var(--c-on); display:grid; place-items:center;
   opacity:0; transform:scale(.72); transition:opacity .16s var(--ease),transform .2s var(--ease);
   box-shadow:0 2px 8px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.28);
 }
 .choice .badge-check svg { width:11px; height:11px; stroke-width:2.6 }
 .choice[aria-pressed=true] .badge-check { opacity:1; transform:scale(1) }
+[data-font-choice="sans"] { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif }
+[data-font-choice="song"] { font-family:"Iowan Old Style",Georgia,"Source Han Serif SC","Songti SC","STSong","SimSun",serif }
+[data-font-choice="kai"] { font-family:"LXGW WenKai","LXGW WenKai Screen","Iowan Old Style",Georgia,"Kaiti SC","STKaiti","KaiTi",serif }
+[data-font-choice="fangsong"] { font-family:"Iowan Old Style",Georgia,"STFangsong","FangSong","FangSong_GB2312","Songti SC",serif }
 
 /* Unified Calm Studio Controls Card */
 .studio-card {
@@ -588,7 +626,7 @@ main { padding-top:18px; padding-bottom:36px }
 .overview-folio {
   position:relative;
   background:var(--card); border:1px solid var(--line); border-radius:18px;
-  box-shadow:var(--card-shadow),inset 0 1px 0 var(--spec);
+  box-shadow:var(--card-shadow);
   margin-bottom:16px; overflow:hidden;
 }
 .overview-folio::after,.ledger::after {
@@ -828,13 +866,13 @@ main { padding-top:18px; padding-bottom:36px }
   display:flex; align-items:center; gap:8px; margin-bottom:14px;
   color:var(--muted); font-size:12.5px; flex-wrap:wrap;
 }
-.period-tabs { height:34px; padding:3px; border-radius:11px; box-shadow:inset 0 1px 0 var(--spec) }
+.period-tabs { height:34px; padding:3px; border-radius:11px }
 .period-tabs button { height:26px; padding:0 12px; font-size:12px }
 .filter {
   position:relative; display:inline-flex; align-items:center;
   height:34px; min-width:0; max-width:250px;
   background:color-mix(in srgb,var(--card) 92%,transparent); border:1px solid var(--line); border-radius:11px;
-  box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 4%,transparent),inset 0 1px 0 var(--spec);
+  box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 4%,transparent);
   color:var(--muted);
   transition:border-color .16s var(--ease),background .16s var(--ease),color .16s var(--ease),box-shadow .16s var(--ease);
 }
@@ -862,7 +900,7 @@ main { padding-top:18px; padding-bottom:36px }
   max-height:min(320px,56vh); overflow-y:auto; scrollbar-width:thin;
   padding:5px; border-radius:13px;
   border:1px solid var(--line); background:var(--card); color:var(--ink);
-  box-shadow:var(--shadow),inset 0 1px 0 var(--spec);
+  box-shadow:var(--shadow);
   animation:rise .15s var(--ease);
 }
 .filter-menu.is-right { left:auto; right:0 }
@@ -929,7 +967,7 @@ main { padding-top:18px; padding-bottom:36px }
 /* Porcelain / Inkstone Ledger Card */
 .ledger {
   position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px;
-  box-shadow:var(--card-shadow),inset 0 1px 0 var(--spec);
+  box-shadow:var(--card-shadow);
   overflow:clip;
 }
 #empty {
@@ -1531,6 +1569,7 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   .status { width:24px; justify-content:center; padding:0 }
   .pv-sidebar { display:none }
   .choice .thumb { height:64px }
+  :lang(en) .choice-dots { display:none }
   .choice-meta { padding:7px 8px }
   .kpi { padding:10px 10px }
   .kpi-val { font-size:15.5px }
@@ -1545,7 +1584,7 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
 }
 @media(max-width:365px) {
   :root { --edge:10px }
-  .choices { gap:6px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .choices { gap:6px; grid-template-columns:repeat(2,minmax(0,1fr)) }
   .choice { font-size:11.5px }
   .choice-dots { display:none }
   .tree-row>td { font-size:11.5px }
@@ -1629,11 +1668,14 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
         <div id="skin-menu" hidden>
           <strong data-t="panelTheme"></strong>
           <button data-skin-choice="auto"><svg class="ico auto-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M12 17v4M8 21h8"/></svg><span data-t="followHost"></span><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
-          <button data-skin-choice="apricot"><img alt=""><span data-t="apricot"></span><small data-t="spring"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
-          <button data-skin-choice="jade"><img alt=""><span data-t="jade"></span><small data-t="garden"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
-          <button data-skin-choice="amber"><img alt=""><span data-t="amber"></span><small data-t="autumn"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
-          <button data-skin-choice="snow"><img alt=""><span data-t="snow"></span><small data-t="winter"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
-          <button data-skin-choice="ink"><img alt=""><span data-t="ink"></span><small data-t="night"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
+          <span class="skin-group" data-t="dayGroup"></span>
+          <button data-skin-choice="ruyao"><img alt=""><span data-t="ruyao"></span><small data-t="ruyaoScene"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
+          <button data-skin-choice="sunbeam"><img alt=""><span data-t="sunbeam"></span><small data-t="sunbeamScene"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
+          <button data-skin-choice="inkwash"><img alt=""><span data-t="inkwash"></span><small data-t="inkwashScene"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
+          <span class="skin-group" data-t="nightGroup"></span>
+          <button data-skin-choice="tenmoku"><img alt=""><span data-t="tenmoku"></span><small data-t="tenmokuScene"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
+          <button data-skin-choice="kintsugi"><img alt=""><span data-t="kintsugi"></span><small data-t="kintsugiScene"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
+          <button data-skin-choice="dusk"><img alt=""><span data-t="dusk"></span><small data-t="duskScene"></small><svg class="ico check-ico" aria-hidden="true"><use href="#check"/></svg></button>
           <p id="skin-error" role="status" data-t="skinError" hidden></p>
         </div>
       </div>
@@ -1671,6 +1713,7 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
           </div>
           <div class="pv-home" id="pv-home">
             <strong id="scene"></strong>
+            <div class="pv-actions" aria-hidden="true"><div><i></i></div><div><i></i></div></div>
             <div class="preview-composer" aria-hidden="true">
               <div class="preview-composer-top"><span data-t="previewPrompt"></span></div>
               <div class="preview-composer-foot">
@@ -1678,7 +1721,6 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
                 <i><svg viewBox="0 0 16 16"><path d="M8 12.5V3.5M4.5 7 8 3.5 11.5 7"/></svg></i>
               </div>
             </div>
-            <div class="pv-actions" aria-hidden="true"><div><i></i></div><div><i></i></div></div>
           </div>
           <div class="pv-chat" id="pv-chat" hidden aria-hidden="true">
             <div class="pv-msgs">
@@ -1697,43 +1739,51 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
         </div>
       </div>
       <div class="choices">
-        <button class="choice" data-theme-id="apricot">
-          <div class="thumb"><img alt="" src="assets/apricot.webp"></div>
+        <button class="choice" data-theme-id="ruyao">
+          <div class="thumb"><img alt="" src="assets/ruyao.webp"></div>
           <div class="choice-meta">
-            <div class="choice-head"><b data-t="apricot"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#sun"/></svg></div>
-            <div class="choice-foot"><span data-t="spring"></span><span class="choice-dots" aria-hidden="true"><i style="background:#f7f1ef"></i><i style="background:#9a3f4a"></i><i style="background:#a8743a"></i></span></div>
+            <div class="choice-head"><b data-t="ruyao"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#sun"/></svg></div>
+            <div class="choice-foot"><span data-t="ruyaoScene"></span><span class="choice-dots" aria-hidden="true"><i style="background:#eff4f1"></i><i style="background:#376660"></i><i style="background:#866638"></i></span></div>
           </div>
           <span class="badge-check" aria-hidden="true"><svg class="ico"><use href="#check"/></svg></span>
         </button>
-        <button class="choice" data-theme-id="jade">
-          <div class="thumb"><img alt="" src="assets/jade.webp"></div>
+        <button class="choice" data-theme-id="sunbeam">
+          <div class="thumb"><img alt="" src="assets/sunbeam.webp"></div>
           <div class="choice-meta">
-            <div class="choice-head"><b data-t="jade"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#sun"/></svg></div>
-            <div class="choice-foot"><span data-t="garden"></span><span class="choice-dots" aria-hidden="true"><i style="background:#f0f4f2"></i><i style="background:#1c6459"></i><i style="background:#826938"></i></span></div>
+            <div class="choice-head"><b data-t="sunbeam"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#sun"/></svg></div>
+            <div class="choice-foot"><span data-t="sunbeamScene"></span><span class="choice-dots" aria-hidden="true"><i style="background:#f7f5ef"></i><i style="background:#914d34"></i><i style="background:#896332"></i></span></div>
           </div>
           <span class="badge-check" aria-hidden="true"><svg class="ico"><use href="#check"/></svg></span>
         </button>
-        <button class="choice" data-theme-id="amber">
-          <div class="thumb"><img alt="" src="assets/amber.webp"></div>
+        <button class="choice" data-theme-id="inkwash">
+          <div class="thumb"><img alt="" src="assets/inkwash.webp"></div>
           <div class="choice-meta">
-            <div class="choice-head"><b data-t="amber"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#sun"/></svg></div>
-            <div class="choice-foot"><span data-t="autumn"></span><span class="choice-dots" aria-hidden="true"><i style="background:#f8f3ea"></i><i style="background:#945618"></i><i style="background:#bd8028"></i></span></div>
+            <div class="choice-head"><b data-t="inkwash"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#sun"/></svg></div>
+            <div class="choice-foot"><span data-t="inkwashScene"></span><span class="choice-dots" aria-hidden="true"><i style="background:#f5f6f7"></i><i style="background:#405b74"></i><i style="background:#94584c"></i></span></div>
           </div>
           <span class="badge-check" aria-hidden="true"><svg class="ico"><use href="#check"/></svg></span>
         </button>
-        <button class="choice" data-theme-id="snow">
-          <div class="thumb"><img alt="" src="assets/snow.webp"></div>
+        <button class="choice" data-theme-id="tenmoku">
+          <div class="thumb"><img alt="" src="assets/tenmoku.webp"></div>
           <div class="choice-meta">
-            <div class="choice-head"><b data-t="snow"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#sun"/></svg></div>
-            <div class="choice-foot"><span data-t="winter"></span><span class="choice-dots" aria-hidden="true"><i style="background:#eef1f4"></i><i style="background:#34557a"></i><i style="background:#8f4a3c"></i></span></div>
+            <div class="choice-head"><b data-t="tenmoku"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#moon"/></svg></div>
+            <div class="choice-foot"><span data-t="tenmokuScene"></span><span class="choice-dots" aria-hidden="true"><i style="background:#191c1e"></i><i style="background:#89b7ba"></i><i style="background:#c9ac79"></i></span></div>
           </div>
           <span class="badge-check" aria-hidden="true"><svg class="ico"><use href="#check"/></svg></span>
         </button>
-        <button class="choice" data-theme-id="ink">
-          <div class="thumb"><img alt="" src="assets/ink.webp"></div>
+        <button class="choice" data-theme-id="kintsugi">
+          <div class="thumb"><img alt="" src="assets/kintsugi.webp"></div>
           <div class="choice-meta">
-            <div class="choice-head"><b data-t="ink"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#moon"/></svg></div>
-            <div class="choice-foot"><span data-t="night"></span><span class="choice-dots" aria-hidden="true"><i style="background:#101b24"></i><i style="background:#8bd0cf"></i><i style="background:#ebb566"></i></span></div>
+            <div class="choice-head"><b data-t="kintsugi"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#moon"/></svg></div>
+            <div class="choice-foot"><span data-t="kintsugiScene"></span><span class="choice-dots" aria-hidden="true"><i style="background:#1e1d1b"></i><i style="background:#c9a66b"></i><i style="background:#d8bd8e"></i></span></div>
+          </div>
+          <span class="badge-check" aria-hidden="true"><svg class="ico"><use href="#check"/></svg></span>
+        </button>
+        <button class="choice" data-theme-id="dusk">
+          <div class="thumb"><img alt="" src="assets/dusk.webp"></div>
+          <div class="choice-meta">
+            <div class="choice-head"><b data-t="dusk"></b><svg class="ico choice-tone" aria-hidden="true"><use href="#moon"/></svg></div>
+            <div class="choice-foot"><span data-t="duskScene"></span><span class="choice-dots" aria-hidden="true"><i style="background:#211f29"></i><i style="background:#d0a6ac"></i><i style="background:#d6b68e"></i></span></div>
           </div>
           <span class="badge-check" aria-hidden="true"><svg class="ico"><use href="#check"/></svg></span>
         </button>
@@ -1758,6 +1808,15 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
           <input type="range" min="0" max="100" id="opacity">
           <output id="strength" for="opacity"></output>
         </label>
+        <div class="studio-row fonts">
+          <span data-t="fontStyle"></span>
+          <div class="segments" role="group">
+            <button type="button" data-font-choice="sans" data-t="fontSans"></button>
+            <button type="button" data-font-choice="song" data-t="fontSong"></button>
+            <button type="button" data-font-choice="kai" data-t="fontKai"></button>
+            <button type="button" data-font-choice="fangsong" data-t="fontFangsong"></button>
+          </div>
+        </div>
         <div class="studio-row languages">
           <span class="lang-label"><span data-t="language"></span><span id="language-status" class="sync-pill"></span></span>
           <div class="segments">
@@ -1953,7 +2012,7 @@ const all = selector => document.querySelectorAll(selector)
 const words = {
   name:['知韫','Zhiyun'], subtitle:['用量监测','Usage monitor'], live:['实时更新','Live'], loading:['连接中','Connecting'],
   retry:['重新连接中','Reconnecting'], refresh:['立即刷新','Refresh now'], appearance:['Antigravity 主题与语言','Antigravity theme and language'],
-  lang:['切换到英文','Switch to 简体中文'], language:['界面语言','Language'], jade:['汝青','Celadon'], amber:['秋山','Autumn'], ink:['松烟','Pine ink'], snow:['雪霁','Snow'], apricot:['杏雨','Apricot'],
+  lang:['切换到英文','Switch to 简体中文'], language:['界面语言','Language'], ruyao:['汝窑','Ru Glaze'], sunbeam:['窗棂','Lattice'], inkwash:['烟岚','Ink Mist'], tenmoku:['建盏','Tenmoku'], kintsugi:['金缮','Kintsugi'], dusk:['暮岚','Dusk'],
   languageLinked:['已同步主窗口','Synced'],
   languageConnecting:['主窗口连接中','Connecting'],
   languageLocal:['仅面板','Panel only'],
@@ -1982,10 +2041,11 @@ const words = {
   updateFailed:['更新未能完成，请稍后重试或手动执行 git pull。','Update failed. Try again or run git pull manually.'],
   diagUnreachable:['CDP 端口暂不可达，等待 Antigravity 就绪后自动重连。','CDP port unreachable; will reconnect automatically.'],
   diagNoWindow:['未发现可挂载的主窗口，等待窗口就绪后自动重连。','No Antigravity window found yet; retrying automatically.'],
-  panelTheme:['知韫配色','Panel theme'], followHost:['跟随主窗口主题','Match app theme'], garden:['雨过天青','Morning mist'],
-  autumn:['秋山暮霭','Golden haze'], night:['松烟月色','Moonlit lake'], winter:['断桥残雪','Snowy bridge'], spring:['杏花春雨','Spring drizzle'], skinError:['配色未保存，请重试。','Could not save the theme. Try again.'],
+  panelTheme:['知韫配色','Panel theme'], followHost:['跟随主窗口主题','Match app theme'], dayGroup:['日间三境','Daylight'], nightGroup:['夜间三境','Nocturnal'],
+  ruyaoScene:['柳影游鱼','Willow & carp'], sunbeamScene:['竹影斜阳','Sunlit bamboo'], inkwashScene:['远山归舟','Lone skiff'], tenmokuScene:['松间明月','Moonlit pine'], kintsugiScene:['描金疏梅','Gilded plum'], duskScene:['荷塘晚照','Evening lotus'], skinError:['配色未保存，请重试。','Could not save the theme. Try again.'],
   hostTheme:['主窗口主题','App theme'], windowTitle:['Antigravity 主题','Antigravity theme'], close:['关闭','Close'],
   pvHome:['首页','Home'], pvChat:['对话','Chat'], modeLight:['浅色','Light'], modeDark:['深色','Dark'],
+  fontStyle:['字体风格','Typography'], fontSans:['无衬','Sans'], fontSong:['宋刻','Song'], fontKai:['楷韵','Kai'], fontFangsong:['仿宋','Fangsong'],
   previewPrompt:['有什么想问的？','Ask anything…'], background:['背景图','Wallpaper'], preset:['随主题','Theme'], choose:['自选图片','Custom'], none:['纯色','Solid'],
   opacity:['图片不透明度','Opacity'], scope:['应用于 Antigravity 首页与对话区，对话区背景会自动柔和淡化以护眼阅读。','Applies to Antigravity home and chat views; chat canvas gently softens for reading.'],
   scopeOffline:['当前仅同步配色；从「Antigravity (知韫)」启动后即可启用主窗口壁纸。','Colors only. Launch via Antigravity (Zhiyun) to enable main-window wallpapers.'],
@@ -2224,10 +2284,12 @@ document.addEventListener('keydown',event => {
 })
 function applySkin(settings) {
   const choice = settings.panel || 'auto'
-  const name = choice === 'auto' ? settings.theme : choice
+  const raw = choice === 'auto' ? settings.theme : choice
+  const name = Object.hasOwn(palettes, raw) ? raw : 'ruyao'
   for (const button of all('[data-skin-choice]')) button.setAttribute('aria-pressed',button.dataset.skinChoice === choice)
   $('skin-name').textContent = t(name)
   document.documentElement.dataset.skin = name
+  document.documentElement.dataset.tone = palettes[name].dark ? 'dark' : 'light'
 }
 
 let snapshot
@@ -2389,6 +2451,9 @@ function applySettings(settings) {
   }
   syncStaticDropdowns()
   applySkin(settings)
+  const font = ['sans', 'song', 'kai', 'fangsong'].includes(settings.font) ? settings.font : 'sans'
+  root.dataset.font = font
+  for (const button of all('[data-font-choice]')) button.setAttribute('aria-pressed', button.dataset.fontChoice === font)
   for (const button of all('[data-lang]')) button.setAttribute('aria-pressed', button.dataset.lang === language)
   const isConnecting = !settings.desktopConnected && settings.desktopStatus?.state === 'connecting'
   const hint = desktopHint(settings)
@@ -4101,7 +4166,7 @@ async function refresh({ manual = false } = {}) {
   try {
     if (!ready) {
       await rpc('ui/initialize', {
-        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.11.4' }, appCapabilities:{}
+        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.12.0' }, appCapabilities:{}
       })
       ready = true
       post({ method:'ui/notifications/initialized', params:{} })
@@ -4129,35 +4194,52 @@ async function refresh({ manual = false } = {}) {
 
 const settingsDialog = $('settings')
 const palettes = {
-  jade: {
-    base:'#f0f4f2', ink:'#162725', accent:'#1c6459', onAccent:'#f5fcfb', gold:'#826938',
-    surface:'#fafcfb', sidebar:'#e7efec', sky:'#d4e2dd', skyDark:'#1b3938', spec:'rgba(255,255,255,.8)',
-    studioLight:'#1c6459', studioDark:'#74cab8',
-    cta:'#1c6459', ctaInk:'#f5fcfb', ctaBorder:'transparent', dark:false, subKey:'garden'
+  ruyao: {
+    base:'#eff4f1', ink:'#1f302f', accent:'#376660', onAccent:'#f7fcfa', gold:'#866638',
+    surface:'#fafbf9', sidebar:'#e4ece8', sky:'#d2e3df', skyDark:'#193433',
+    composer:'linear-gradient(#b0cfc6, #b0cfc6) bottom / 100% 2px no-repeat, linear-gradient(175deg, #fcfefa 5%, #f2f8f5 87%, #e4efea)',
+    position:'calc(88% + var(--zy-offset) * .7) 42%', homeLight:'56% 82% at 94% 39%', chatLight:'36% 80% at 98% 42%', textVeil:46,
+    studioLight:'#376660', studioDark:'#78c8c0',
+    cta:'#376660', ctaInk:'#f7fcfa', ctaBorder:'transparent', dark:false, subKey:'ruyaoScene'
   },
-  amber: {
-    base:'#f8f3ea', ink:'#2c2017', accent:'#945618', onAccent:'#fffcf7', gold:'#bd8028',
-    surface:'#fffdf8', sidebar:'#f2eadc', sky:'#f0e1c4', skyDark:'#3a2918', spec:'rgba(255,252,245,.82)',
-    studioLight:'#945618', studioDark:'#eab35c',
-    cta:'#945618', ctaInk:'#fffcf7', ctaBorder:'transparent', dark:false, subKey:'autumn'
+  sunbeam: {
+    base:'#f7f5ef', ink:'#292720', accent:'#914d34', onAccent:'#fffaf2', gold:'#896332',
+    surface:'#fffefb', sidebar:'#edeae1', sky:'#ede5d9', skyDark:'#35271c',
+    position:'calc(83% + var(--zy-offset)) 30%', homeLight:'59% 85% at 97% 24%', chatLight:'37% 82% at 100% 32%', textVeil:52,
+    studioLight:'#914d34', studioDark:'#dfb27e',
+    cta:'#914d34', ctaInk:'#fffaf2', ctaBorder:'transparent', dark:false, subKey:'sunbeamScene'
   },
-  ink: {
-    base:'#101b24', ink:'#edf2f6', accent:'#8bd0cf', onAccent:'#0d2124', gold:'#ebb566',
-    surface:'#162430', sidebar:'#101c28', sky:'#cde0ea', skyDark:'#243c52', spec:'rgba(220,238,246,.09)',
-    studioLight:'#246c78', studioDark:'#8bd0cf',
-    cta:'#1e5c64', ctaInk:'#eef9fa', ctaBorder:'rgba(139,208,207,.32)', dark:true, subKey:'night'
+  inkwash: {
+    base:'#f5f6f7', ink:'#222c36', accent:'#405b74', onAccent:'#fcfdff', gold:'#94584c',
+    surface:'#fcfdfe', sidebar:'#eaeef1', sky:'#d8e1eb', skyDark:'#1f2f40',
+    position:'calc(80% + var(--zy-offset) * .6) 75%', homeLight:'59% 84% at 90% 75%', chatLight:'45% 78% at 95% 74%', textVeil:48,
+    studioLight:'#405b74', studioDark:'#9ab9d9',
+    cta:'#405b74', ctaInk:'#fcfdff', ctaBorder:'transparent', dark:false, subKey:'inkwashScene'
   },
-  snow: {
-    base:'#eef1f4', ink:'#1a2430', accent:'#34557a', onAccent:'#f6f9fc', gold:'#8f4a3c',
-    surface:'#fbfcfd', sidebar:'#e6ebf0', sky:'#d9e1ea', skyDark:'#1e2f42', spec:'rgba(255,255,255,.8)',
-    studioLight:'#34557a', studioDark:'#9bb9d8',
-    cta:'#34557a', ctaInk:'#f6f9fc', ctaBorder:'transparent', dark:false, subKey:'winter'
+  tenmoku: {
+    base:'#191c1e', ink:'#e3e4e0', accent:'#89b7ba', onAccent:'#152629', gold:'#c9ac79',
+    surface:'#222628', sidebar:'#141718', sky:'#cfe3ea', skyDark:'#1e2f3d',
+    veil:['#141718', '#171a1c', '#191c1e', '#121516'],
+    composer:'linear-gradient(90deg, transparent, #507b8366 36%, #87a6ab 56%, #b69a6f99 73%, transparent) center top / 88% 1px no-repeat',
+    position:'calc(86% + var(--zy-offset) * .7) 36%', homeLight:'60% 80% at 91% 39%', chatLight:'37% 78% at 96% 40%', textVeil:56,
+    studioLight:'#316473', studioDark:'#89b7ba',
+    cta:'#225b69', ctaInk:'#eef9fb', ctaBorder:'rgba(137,183,186,.34)', dark:true, subKey:'tenmokuScene'
   },
-  apricot: {
-    base:'#f7f1ef', ink:'#2b1e1f', accent:'#9a3f4a', onAccent:'#fff8f7', gold:'#a8743a',
-    surface:'#fffcfb', sidebar:'#f1e7e4', sky:'#efdcd8', skyDark:'#3a2226', spec:'rgba(255,252,251,.82)',
-    studioLight:'#9a3f4a', studioDark:'#e39aa3',
-    cta:'#9a3f4a', ctaInk:'#fff8f7', ctaBorder:'transparent', dark:false, subKey:'spring'
+  kintsugi: {
+    base:'#1e1d1b', ink:'#e6e2d9', accent:'#c9a66b', onAccent:'#251e16', gold:'#d8bd8e',
+    surface:'#282724', sidebar:'#181715', sky:'#ebe0ce', skyDark:'#332a1e',
+    veil:['#181715', '#1b1a18', '#1e1d1b', '#161513'],
+    position:'calc(83% + var(--zy-offset)) 28%', homeLight:'50% 78% at 93% 25%', chatLight:'34% 74% at 100% 30%', textVeil:65,
+    studioLight:'#946e38', studioDark:'#c9a66b',
+    cta:'#8c6835', ctaInk:'#fff9ee', ctaBorder:'rgba(201,166,107,.36)', dark:true, subKey:'kintsugiScene'
+  },
+  dusk: {
+    base:'#211f29', ink:'#e8e3e5', accent:'#d0a6ac', onAccent:'#2b1c21', gold:'#d6b68e',
+    surface:'#2b2833', sidebar:'#1c1a22', sky:'#e3d8eb', skyDark:'#2f263e',
+    veil:['#1c1a22', '#1e1c26', '#211f29', '#191720'],
+    position:'calc(86% + var(--zy-offset) * .9) 58%', homeLight:'61% 85% at 93% 58%', chatLight:'36% 82% at 97% 57%', textVeil:52,
+    studioLight:'#7b5062', studioDark:'#d0a6ac',
+    cta:'#734c5e', ctaInk:'#fcf5f8', ctaBorder:'rgba(208,166,172,.35)', dark:true, subKey:'duskScene'
   }
 }
 let draft
@@ -4171,8 +4253,8 @@ function previewTheme() {
   for (const button of all('[data-theme-id]')) button.setAttribute('aria-pressed', button.dataset.themeId === draft.theme)
   for (const button of all('[data-bg]')) button.setAttribute('aria-pressed', button.dataset.bg === draft.background)
   for (const button of all('[data-pv-mode]')) button.setAttribute('aria-pressed', button.dataset.pvMode === previewMode)
-  const p = palettes[draft.theme]
-  const modalDark = document.documentElement.dataset.skin === 'ink'
+  const p = palettes[draft.theme] || palettes.ruyao
+  const modalDark = document.documentElement.dataset.tone === 'dark'
   const studio = $('studio')
   studio.style.setProperty('--studio-accent', modalDark ? p.studioDark : p.studioLight)
   studio.style.setProperty('--studio-sky', modalDark ? p.skyDark : p.sky)
@@ -4183,6 +4265,7 @@ function previewTheme() {
   $('draft-badge').textContent = t(draft.theme) + ' · ' + t(p.dark ? 'modeDark' : 'modeLight')
 
   const preview = $('preview')
+  preview.dataset.theme = draft.theme
   preview.style.setProperty('--pv-base', p.base)
   preview.style.setProperty('--pv-ink', p.ink)
   preview.style.setProperty('--pv-accent', p.accent)
@@ -4190,10 +4273,7 @@ function previewTheme() {
   preview.style.setProperty('--pv-gold', p.gold)
   preview.style.setProperty('--pv-surface', p.surface)
   preview.style.setProperty('--pv-sidebar', p.sidebar)
-  preview.style.setProperty('--pv-spec', p.spec)
-  preview.style.setProperty('--pv-text-shadow', p.dark
-    ? '0 2px 18px rgba(8,16,24,.9), 0 1px 4px rgba(8,16,24,.7)'
-    : '0 1px 16px ' + p.base + ', 0 0 6px ' + p.base)
+  preview.style.setProperty('--pv-composer', p.composer ? p.composer + ', ' + p.surface : p.surface)
 
   $('scene').textContent = t(draft.theme) + ' · ' + t(p.subKey)
   $('pv-home').hidden = previewMode !== 'home'
@@ -4201,19 +4281,27 @@ function previewTheme() {
 
   const src = draft.background === 'custom' ? draft.image : presetImage(draft.theme)
   const hasPhoto = draft.background !== 'none' && !!src
+  const preset = draft.background === 'preset'
+  $('photo').style.objectPosition = preset ? p.position : 'center'
   $('photo').hidden = !hasPhoto
   if (src && $('photo').src !== src) $('photo').src = src
-  $('photo').style.opacity = '1'
 
   const s = draft.opacity
+  const [v0, v1, v2, v3] = p.veil || [p.base, p.base, p.base, p.base]
   const veil = (weight, floor = 0, color = p.base) =>
     `color-mix(in srgb, ${color} ${Math.max(floor, 100 - Math.round(s * weight))}%, transparent)`
-  $('pv-veil').style.background = !hasPhoto ? 'none' : previewMode === 'chat'
+  const { homeLight, chatLight, textVeil } = p
+  $('pv-veil').style.background = !hasPhoto ? 'none'
+    : preset ? (previewMode === 'chat'
+      ? `linear-gradient(90deg, color-mix(in srgb, var(--zy-base) ${textVeil}%, transparent) var(--zy-text-end), transparent min(100%, var(--zy-text-end) + 7%)),
+        radial-gradient(ellipse ${chatLight}, ${veil(1)} 20%, ${veil(.78)} 46%, ${veil(.18)} 72%, ${veil(0)} 93%)`
+      : `radial-gradient(ellipse ${homeLight}, ${veil(1)} 16%, ${veil(.67)} 52%, ${veil(0)} 93%)`)
+    : previewMode === 'chat'
     ? (p.dark
       ? `linear-gradient(90deg, ${veil(.64, 30)} 0%, ${veil(.26, 68)} 16%, ${veil(.14, 80)} 36%, ${veil(.10, 84)} 50%, ${veil(.14, 80)} 64%, ${veil(.26, 68)} 84%, ${veil(.64, 30)} 100%)`
       : `linear-gradient(90deg, ${veil(.54, 14)} 0%, ${veil(.20, 68)} 16%, ${veil(.08, 84)} 36%, ${veil(.06, 88)} 50%, ${veil(.08, 84)} 64%, ${veil(.20, 68)} 84%, ${veil(.54, 14)} 100%)`)
     : (p.dark
-      ? `radial-gradient(ellipse 48% 36% at 50% 41%, ${veil(.46, 46, '#0b151e')}, transparent 78%), linear-gradient(180deg, ${veil(.76, 20, '#0c1620')} 0%, ${veil(.84, 12, '#0d1822')} 58%, ${veil(.66, 22, '#0a131c')} 100%)`
+      ? `radial-gradient(ellipse 48% 36% at 50% 41%, ${veil(.46, 46, v0)}, transparent 78%), linear-gradient(180deg, ${veil(.76, 20, v1)} 0%, ${veil(.84, 12, v2)} 58%, ${veil(.66, 22, v3)} 100%)`
       : `radial-gradient(ellipse 46% 34% at 50% 41%, ${veil(.32, 24)}, transparent 78%), linear-gradient(180deg, ${veil(.92, 8)} 0%, ${veil(.84, 6)} 64%, ${veil(.66, 14)} 100%)`)
 
   $('pv-meta').textContent = hasPhoto ? s + '%' : t('none')
@@ -4229,7 +4317,7 @@ function editTheme(change) {
   previewTheme()
 }
 async function openTheme() {
-  const { theme, background, opacity } = snapshot?.settings || {theme:'jade',background:'preset',opacity:76}
+  const { theme, background, opacity } = snapshot?.settings || {theme:'ruyao',background:'preset',opacity:76}
   const editing = draft = { theme, background, opacity }
   $('feedback').hidden = true
   previewTheme()
@@ -4315,6 +4403,7 @@ async function save(action, value) {
     if (queued && !loading) { queued = false; refresh() }
   }
 }
+for (const button of all('[data-font-choice]')) button.onclick = () => save('font', button.dataset.fontChoice)
 for (const button of all('[data-lang]')) button.onclick = () => save('language',button.dataset.lang)
 $('lang').onclick = () => save('language', language === 'zh' ? 'en' : 'zh')
 $('apply').onclick = () => save('apply')

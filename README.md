@@ -20,10 +20,10 @@
 
 **知韫（Zhiyun）** 是一款纯本机、零外部依赖的 Antigravity 插件，无需任何 API 密钥即可提供：
 
-- **顶栏实时胶囊与宋式微面板（Live HUD）**：采用随当前宋式主题联动的深墨宣纸浮层（天青 / 藕荷 / 竹青 / 缃金），浅色宿主下自动适配柔和主题投影；顶栏以极简形式展示五色动态波形、运行计时（自动按 `s` / `m` / `h` 切换，仅生成中出现）、首字延迟（TTFT）与缓存命中率；点击展开微面板，速览本会话累计用量、命中进度条、**24px 趋势微曲线（`首字 / 命中` 切换）**、**子智能体家族实时费用条（含运行中脉冲状态）**、**上下文剩余轮次续航提醒（`/compact` 建议）**与**按轮次分组**的可点开活动流。
+- **顶栏实时胶囊与宋式微面板（Live HUD）** 显示动态波形、生成计时（自动切换秒、分、时）、首字延迟（TTFT）与缓存命中率。点击可查看本会话累计用量、命中进度条、**24px 趋势微曲线**（首字或命中）、**子智能体实时费用**、**上下文剩余轮次提醒**（含 `/compact` 建议）与按轮次分组的调用明细。
 - **输入框上下文容量环**：紧贴发送键以**按类别分色的弧段圆环**显示当前上下文占用率，达 80%/95% 切为单色预警；悬停查看各类上下文构成、剩余容量与**基于近期增速推算的约剩轮次**。
 - **宋式跨会话用量监测与诊断面板**：采用宣纸微纹通栏画卷与宋体层级排版，融合**平衡四栏 KPI 与昨日环比**、**水墨晕染全宽平滑贝塞尔趋势丝带（分时 / 7 日 / 30 日 + 金色均值参考线）**、**缓存断点雷达与工具/MCP/高频文件三栏诊断洞察**、**滚动吸顶表头**，以及支持**主会话 + 子智能体家族账单归因**的「**会话 → 子智能体 / 轮次 → 步骤**」多级树形展开；支持按缓存断点、工具异常、MCP、写入与耗时/费用/时间排序检索，统一对齐展示 `输入 / 思考 / 输出`（`k` / `M` 单位），不统计总 Token。
-- **宋式实景主题工作室与自愈挂载**：内置「杏雨」「汝青」「秋山」「雪霁」「松烟」五套配色与配套 16:9 实景壁纸，支持交互式「首页 / 对话」双视图预览、自选本机壁纸、背景不透明度调节、主窗口自愈重连与诊断提示、远程 SSH 窗口同步与一键还原原主题。
+- **主题工作室**提供六幅宋画小景，浅色有「汝窑」「窗棂」「烟岚」，深色有「建盏」「金缮」「暮岚」。可在「首页 / 对话」预览里调整壁纸和不透明度，顶栏 HUD 随主题变色。支持自选本机图片、远程 SSH 窗口同步和一键还原。可选**无衬、宋刻、楷韵、仿宋**四套本机字体预设，宋刻优先使用思源宋体，楷韵优先使用霞鹜文楷。代码块、编辑器和终端保留等宽字体。
 - **主窗口简体中文汉化**：覆盖侧栏、对话操作、权限、设置、插件管理与自动化等 3,250+ 界面词条，自动跳过正文、代码与终端输出；支持随时一键切回纯英文界面与英文品牌元数据（`Zhiyun`）。
 
 ---
@@ -50,50 +50,54 @@
       <sub><b>顶栏实时微面板（Live HUD）</b>：主题联动深墨宣纸浮层、时分秒计时、微曲线、子智能体实时条与轮次分组</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/theme-studio.webp" alt="知韫主题工作室弹窗（五套宋式实景主题）" />
+      <img src="docs/theme-studio.webp" alt="知韫主题工作室弹窗" />
       <br />
-      <sub><b>主题工作室弹窗（五套宋式实景主题）</b>：实时预览首页与对话区阅读淡化效果、自定义壁纸与不透明度</sub>
+      <sub><b>主题工作室弹窗</b>：实时预览首页与对话区阅读淡化效果、自定义壁纸、不透明度与宋韵字体</sub>
     </td>
   </tr>
 </table>
 
-### 五套宋式实景主题
+### 六幅宋画小景（3 浅 + 3 深）
 
 <table>
   <tr>
     <td align="center" width="33.3%">
-      <img src="assets/apricot.webp" alt="杏雨 · 杏花春雨" />
+      <img src="assets/ruyao.webp" alt="汝窑 · 柳影游鱼" />
       <br />
-      <b>杏雨 · 杏花春雨</b>（浅色）<br />
-      <sub>暖绯宣纸 <code>#f7f1ef</code> · <code>#9a3f4a</code> · <code>#a8743a</code></sub>
+      <b>汝窑 · 柳影游鱼</b>（浅色）<br />
+      <sub>天青瓷釉 <code>#eff4f1</code> · <code>#376660</code> · <code>#866638</code></sub>
     </td>
     <td align="center" width="33.3%">
-      <img src="assets/jade.webp" alt="汝青 · 雨过天青" />
+      <img src="assets/sunbeam.webp" alt="窗棂 · 竹影斜阳" />
       <br />
-      <b>汝青 · 雨过天青</b>（浅色）<br />
-      <sub>冷调青瓷 <code>#f0f4f2</code> · <code>#1c6459</code> · <code>#826938</code></sub>
+      <b>窗棂 · 竹影斜阳</b>（浅色）<br />
+      <sub>暖白纸色 <code>#f7f5ef</code> · <code>#914d34</code> · <code>#896332</code></sub>
     </td>
     <td align="center" width="33.3%">
-      <img src="assets/amber.webp" alt="秋山 · 秋山暮霭" />
+      <img src="assets/inkwash.webp" alt="烟岚 · 远山归舟" />
       <br />
-      <b>秋山 · 秋山暮霭</b>（浅色）<br />
-      <sub>暖宣纸米 <code>#f8f3ea</code> · <code>#945618</code> · <code>#bd8028</code></sub>
+      <b>烟岚 · 远山归舟</b>（浅色）<br />
+      <sub>棉宣花青 <code>#f5f6f7</code> · <code>#405b74</code> · <code>#94584c</code></sub>
     </td>
   </tr>
-</table>
-<table>
   <tr>
-    <td align="center" width="50%">
-      <img src="assets/snow.webp" alt="雪霁 · 断桥残雪" />
+    <td align="center" width="33.3%">
+      <img src="assets/tenmoku.webp" alt="建盏 · 松间明月" />
       <br />
-      <b>雪霁 · 断桥残雪</b>（浅色）<br />
-      <sub>清冷雪素 <code>#eef1f4</code> · <code>#34557a</code> · <code>#8f4a3c</code></sub>
+      <b>建盏 · 松间明月</b>（深色）<br />
+      <sub>玄黑曜变 <code>#191c1e</code> · <code>#89b7ba</code> · <code>#c9ac79</code></sub>
     </td>
-    <td align="center" width="50%">
-      <img src="assets/ink.webp" alt="松烟 · 松烟月色" />
+    <td align="center" width="33.3%">
+      <img src="assets/kintsugi.webp" alt="金缮 · 描金疏梅" />
       <br />
-      <b>松烟 · 松烟月色</b>（深色）<br />
-      <sub>普鲁士靛青 <code>#101b24</code> · <code>#8bd0cf</code> · <code>#ebb566</code></sub>
+      <b>金缮 · 描金疏梅</b>（深色）<br />
+      <sub>乌漆流金 <code>#1e1d1b</code> · <code>#c9a66b</code> · <code>#d8bd8e</code></sub>
+    </td>
+    <td align="center" width="33.3%">
+      <img src="assets/dusk.webp" alt="暮岚 · 荷塘晚照" />
+      <br />
+      <b>暮岚 · 荷塘晚照</b>（深色）<br />
+      <sub>暮紫藕荷 <code>#211f29</code> · <code>#d0a6ac</code> · <code>#d6b68e</code></sub>
     </td>
   </tr>
 </table>
@@ -155,9 +159,9 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 ## 功能详解
 
 ### 顶栏实时胶囊与宋式微面板（Live HUD）
-顶栏每秒检查当前会话，采用随当前宋式主题联动的**深墨宣纸色板**（天青 / 藕荷 / 竹青 / 缃金，浅色宿主下自动切换柔和主题染色投影），以紧凑胶囊呈现五色动态波形、仅生成期间出现的 `运行中` 计时（自动切换秒 / 分 / 时）、首字延迟（TTFT）与缓存命中率（超窄窗口下自动隐藏数值仅保留波形）。点击胶囊原地展开轻量微面板：
-- **核心概览与趋势微曲线**：顶部配细墨流光线、宋体标题、当前模型徽标、弱化单位字重的本会话累计 `输入 / 思考 / 输出` 三元组、缓存命中条与参考费用；下方内置 **24px Sparkline**，可一键切换近 14 步「首字延迟 / 缓存命中率」曲线并对照均值。
-- **子智能体实时家族条与上下文续航**：当主会话派生子智能体或 Swarm 任务时，自动呈现 `.hero-family` 实时家族条（含运行中呼吸绿点、角色分布、子智能体增量费用与家族总费用）；当上下文压力升高时自动浮现续航提醒条（`上下文 XX% · 约剩 N 轮 · 建议 /compact`）。
+顶栏每秒更新一次。六套主题的波形都使用当前主题的强调色，展开的微面板和输入框底色一致。顶栏显示生成计时、首字延迟（TTFT）与缓存命中率，超窄窗口只保留波形。点击可展开微面板。
+- **核心概览与趋势微曲线**：顶部显示宋体标题、当前模型徽标、弱化单位字重的本会话累计 `输入 / 思考 / 输出` 三元组、缓存命中条与参考费用；下方内置 **24px Sparkline**，可一键切换近 14 步「首字延迟 / 缓存命中率」曲线并对照均值。
+- **子智能体实时家族条与上下文续航**：当主会话派生子智能体或 Swarm 任务时，自动呈现 `.hero-family` 实时家族条（含运行状态指示点、角色分布、子智能体增量费用与家族总费用）；当上下文压力升高时自动浮现续航提醒条（`上下文 XX% · 约剩 N 轮 · 建议 /compact`）。
 - **轮次分组活动流与微详情**：以左侧细线按「第 N 轮」分组排列各步骤，点击任意步骤展开一行彩色微详情（耗时、首字延迟、速度、未缓存输入及工具/MCP 摘要），支持水墨骨架翻页、页脚朱砂「韫」印落款、按 `Esc` 或点空白收起。
 
 ### 会话上下文容量环
@@ -173,8 +177,8 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 
 ### 主窗口主题工作室与自愈挂载
 点击右上角「主窗口主题」（窄侧栏为山景图标）：
-1. 选择「杏雨 · 杏花春雨」、「汝青 · 雨过天青」、「秋山 · 秋山暮霭」、「雪霁 · 断桥残雪」或「松烟 · 松烟月色」，在顶部交互式预览中切换「首页 / 对话」视图。
-2. 背景图可选「随主题」、「纯色」或「自选图片」（支持本机 JPG/PNG/WebP，应用后转存至插件数据目录的 `wallpaper.webp`，不改动原图），拖动滑块实时调节不透明度。
+1. 选一幅日间或夜间小景，切换顶部的「首页」和「对话」查看效果。主景在右侧，对话页会淡化正文下方的笔墨。
+2. 背景图选「随主题」即可显示小景。也可以选「纯色」或「自选图片」（支持本机 JPG、PNG 和 WebP，应用时会在插件数据目录另存为 `wallpaper.webp`，原图不变）。拖动滑块调整不透明度。切换字体会同步到主窗口、面板和顶栏 HUD。
 3. 点击「应用到 Antigravity」立即生效；点「还原原主题」移除壁纸并恢复首次应用前的配置。
 4. 弹窗顶部实时展示主窗口连接状态（已连接 / 连接中 / 未连接），悬停可查看本机 CDP 端口、已挂载窗口数与自动自愈/重连计数；宿主热更新或界面重绘后自动检测并重新注入。
 
@@ -237,16 +241,16 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 | --- | --- |
 | `server.mjs` | MCP JSON-RPC 服务（含断点/家族洞察摘要）、`--diagnose` 结构化诊断、主题配置原子读写、主窗口 CSS 生成与可选远程 SSH 回环遥测桥 |
 | `usage.mjs` | 本机日志/账本/SQLite 解析、缓存断点雷达与热点分析、趋势/昨日环比、极光曲线与上下文续航估算、主会话+子智能体家族账单归因、`会话 → 子智能体 / 轮次 → 步骤` 多级树与有界 LRU/冷却缓存 |
-| `dashboard.html` | 单文件宋式通栏用量面板（宣纸微纹、平衡 KPI 轨、水墨趋势与均值线、三栏诊断洞察、吸顶表头多级家族树、自适应下拉与五主题工作室，全内联且兼容严格 CSP） |
+| `dashboard.html` | 单文件宋式通栏用量面板（宣纸微纹、平衡 KPI 轨、水墨趋势与均值线、三栏诊断洞察、吸顶表头多级家族树、自适应下拉与六主题工作室，全内联且兼容严格 CSP） |
 | `zh-cn.mjs` | 主窗口简体中文 3,250+ 条词典、DOM 翻译器与健康自检探针（零 Node 依赖） |
 | `widgets.mjs` | 顶栏紧凑实时胶囊、随主题联动的深墨宣纸 HUD 弹层（含 Sparkline、子智能体实时条、轮次分组与上下文续航提醒）及分段上下文容量环（零 Node 依赖） |
 | `desktop.mjs` | 本机 CDP 端口热发现（本地与远程 SSH 窗口）、状态机串行收敛、延迟窗口热晋升、隔离世界注入与 DOM 自动自愈桥 |
-| `usage.test.mjs` | 基于 `node:test` 的 34 项自动化测试，覆盖计价、思考拆分、缓存断点、趋势环比、子智能体家族归因、启动器安装、桌面自愈、配置回滚与配色/遮罩同步校验 |
+| `usage.test.mjs` | 基于 `node:test` 的 44 项自动化测试，覆盖计价、思考拆分、缓存断点、趋势环比、子智能体家族归因、启动器安装、桌面自愈、配置回滚、多深色与字体预设同步校验 |
 
 运行测试与语法检查：
 
 ```sh
-node --check server.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs usage.test.mjs
+node --check server.mjs updater.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs
 node --test usage.test.mjs
 ```
 
@@ -261,28 +265,34 @@ node --test usage.test.mjs
 - 开源协议：[MIT License](LICENSE)
 
 <details>
-<summary>五幅宋式实景壁纸的生成提示词</summary>
+<summary>六幅宋画小景的生成提示词</summary>
 
-五幅 16:9 宋式极简实景壁纸均采用同一套西湖亭榭风景摄影语法生成（中画幅自然光、中心 60%+ 低频留白、左枝右榭不对称构图），覆盖四季晨暮与夜色，以 WebP 随插件分发。
+每幅图使用下方的通用提示词，加上对应的画面描述。插件内的成图为 1664 × 936 的 WebP。
 
-**[杏雨 · 杏花春雨](assets/apricot.webp)**
+横幅 16∶9，南宋册页小景，绢本设色。用细笔和透明的淡彩描绘右侧三分之一的景物，左侧与中央大幅留白，只保留细微的绢纹。缩小后仍看得清主体。画面铺满，无题字、印章、边框或水印。
 
-Photorealistic desktop wallpaper of misty West Lake in Hangzhou in gentle spring rain, 16:9 landscape. On the right edge, a partially cropped traditional Chinese lakeside pavilion with wet dark-grey tiled upturned eaves, damp wooden pillars, and rain-darkened stone steps descending into the lake. A graceful apricot and peach blossom branch entering from the top-left corner with pale pink blossoms, buds, and damp spring leaves. Faint misty hills and hints of fresh pale-green weeping willow trees along the far horizon; calm lake water with tiny rain ripples across the lower half; open low-contrast warm-white sky with a faint blush tint (`#f7f1ef`) and muted rouge accents across the center.
+**[汝窑 · 柳影游鱼](assets/ruyao.webp)**
 
-**[汝青 · 雨过天青](assets/jade.webp)**
+天青色的池水上，细柳从右上角垂下。一尾朱红、一尾青灰，两尾小鱼在柳梢下游过，泛起几圈断续的银白水纹。
 
-Full-bleed fine-art architectural landscape photograph (Hasselblad 50mm f/2.8, Aman minimalism meets Hiroshi Sugimoto stillness) after spring rain at cool misty dawn in Jiangnan. True Ru-ware celadon palette (pale mineral blue-celadon mist, pearlescent porcelain-ivory fog, cool silvery sage-jade water, wet slate-grey stone, weathered ash-cedar wood). Open 60% unobstructed mirror-still celadon pond merging into pearlescent morning fog across the center; understated weathered Song tiled veranda corner with slender timber pillars over wet limestone steps along the right margin; one graceful dark blue-pine branch softly framing the upper-left corner.
+**[窗棂 · 竹影斜阳](assets/sunbeam.webp)**
 
-**[秋山 · 秋山暮霭](assets/amber.webp)**
+暖白宣纸上，几枝疏竹从右上角斜入。用橄榄色和赭墨分出叶片的浓淡，叶后透出斜阳和几道模糊的窗格影。
 
-Full-bleed fine-art golden-hour architectural landscape photograph from an open Southern Song hillside lake veranda near Hangzhou. Luminous sunlit rice-paper cream sky, warm champagne-gold mist, translucent backlit golden ginkgo leaves, warm honey-sandalwood timber, soft misty distant hills. Open 60% tranquil sunlit lake and layered receding hills across the center; slender weathered Song cedar column, minimalist veranda eave, and low wooden rail holding a single pale celadon tea cup along the right margin; airy backlit golden ginkgo branches softly framing the upper-left corner.
+**[烟岚 · 远山归舟](assets/inkwash.webp)**
 
-**[雪霁 · 断桥残雪](assets/snow.webp)**
+青灰色山峦从右侧退入薄雾。近处山石上点两株松树，山脚下一叶篷舟，舟下几笔短横画出倒影。水天在画面左侧相接。
 
-Photorealistic desktop wallpaper of misty West Lake in Hangzhou in winter just after snowfall, 16:9 landscape. On the right edge, a partially cropped traditional Chinese lakeside pavilion with grey tiled upturned eaves, wooden pillars, and stone steps topped with a fresh blanket of clean white snow. A slender dark winter plum branch entering from the top-left corner carrying light snow along the twigs and sparse small deep-red plum blossoms. Faint blue-grey snowy distant hills along the horizon; calm mirror-still pale grey lake water across the lower half; bright airy overcast winter light near `#eef1f3` with muted indigo-slate shadows across the open center.
+**[建盏 · 松间明月](assets/tenmoku.webp)**
 
-**[松烟 · 松烟月色](assets/ink.webp)**
+以近黑的绢色为底，苍松自右侧探入。松针之间露出一轮小小的银月，远山以青黛淡染，水面留几笔碎光。
 
-Full-bleed blue-hour long-exposure architectural landscape photograph of a serene Southern Song lakeside retreat under veiled moonlight after rain. Lifted velvety Prussian indigo-slate sky and deep steel-teal water midtones (never crushed black), ethereal silver-blue moonlit cloud mist, and a single warm ivory-amber silk lantern reflecting softly in broken vertical ripples. Wide unobstructed moonlit lake and misty ridges across the center; refined minimalist Song waterside wooden pavilion lit gently from within on the right third; a sculptural weathered pine branch entering softly from the upper-left edge.
+**[金缮 · 描金疏梅](assets/kintsugi.webp)**
+
+乌漆色底，一枝老梅从右上角伸入。以断续的细金线勾出枝干转折，疏落点染几朵五瓣梅花和小小的花苞。
+
+**[暮岚 · 荷塘晚照](assets/dusk.webp)**
+
+暮紫色的池塘右下方，一朵藕粉色荷花半开。墨色荷叶有浓淡之分，晚霞在水面映出几道淡淡的玫瑰金。
 
 </details>
