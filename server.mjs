@@ -251,13 +251,39 @@ function writeJson(file, data) {
   writeFile(file, JSON.stringify(data, null, 2) + '\n')
 }
 
-const RELAUNCH_SCRIPT = 'sleep 0.4; /usr/bin/osascript -e \'tell application "Antigravity" to quit\' >/dev/null 2>&1; i=0; while /usr/bin/pgrep -x Antigravity >/dev/null 2>&1 && [ "$i" -lt 40 ]; do /bin/sleep 0.3; i=$((i+1)); done; if ! /usr/bin/pgrep -x Antigravity >/dev/null 2>&1; then /usr/bin/open "$1" --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0; fi'
+// Double-fork into a HUP-immune background subshell and pass `-a` to pgrep so macOS
+// does not exclude ancestor processes (Antigravity -> language_server -> node -> sh).
+// Without `-a`, pgrep can falsely report Antigravity as exited while it is still
+// shutting down language_server, causing `open` to reactivate the dying Electron
+// instance into a blank white window that vanishes as soon as shutdown completes.
+const RELAUNCH_SCRIPT = `(
+  trap '' HUP
+  /bin/sleep 0.4
+  if /usr/bin/pgrep -a -x Antigravity >/dev/null 2>&1; then
+    /usr/bin/osascript -e 'tell application "Antigravity" to quit' >/dev/null 2>&1
+  fi
+  i=0
+  while /usr/bin/pgrep -a -x Antigravity >/dev/null 2>&1 && [ "$i" -lt 60 ]; do
+    /bin/sleep 0.3
+    i=$((i + 1))
+  done
+  if /usr/bin/pgrep -a -x Antigravity >/dev/null 2>&1; then
+    exit 0
+  fi
+  /bin/sleep 0.6
+  if ! /usr/bin/pgrep -a -x Antigravity >/dev/null 2>&1; then
+    /usr/bin/open "$1" --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0 >/dev/null 2>&1 || {
+      /bin/sleep 0.8
+      /usr/bin/pgrep -a -x Antigravity >/dev/null 2>&1 || /usr/bin/open "$1" --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0 >/dev/null 2>&1
+    }
+  fi
+) </dev/null >/dev/null 2>&1 &`
 const LAUNCHER_SCRIPT = `#!/bin/sh
 APP="/Applications/Antigravity.app"
 [ -d "$APP" ] || APP="$HOME/Applications/Antigravity.app"
 PORT_FILE="$HOME/Library/Application Support/Antigravity/DevToolsActivePort"
 
-if /usr/bin/pgrep -x Antigravity >/dev/null 2>&1; then
+if /usr/bin/pgrep -a -x Antigravity >/dev/null 2>&1; then
   PORT=""
   if [ -f "$PORT_FILE" ]; then
     PORT=$(/usr/bin/head -n 1 "$PORT_FILE" | /usr/bin/tr -dc '0-9')
@@ -267,16 +293,23 @@ if /usr/bin/pgrep -x Antigravity >/dev/null 2>&1; then
   fi
   /usr/bin/osascript -e 'tell application "Antigravity" to quit' >/dev/null 2>&1
   i=0
-  while /usr/bin/pgrep -x Antigravity >/dev/null 2>&1 && [ "$i" -lt 40 ]; do
+  while /usr/bin/pgrep -a -x Antigravity >/dev/null 2>&1 && [ "$i" -lt 60 ]; do
     /bin/sleep 0.3
     i=$((i + 1))
   done
-  if /usr/bin/pgrep -x Antigravity >/dev/null 2>&1; then
+  if /usr/bin/pgrep -a -x Antigravity >/dev/null 2>&1; then
+    exit 0
+  fi
+  /bin/sleep 0.6
+  if /usr/bin/pgrep -a -x Antigravity >/dev/null 2>&1; then
     exit 0
   fi
 fi
 
-exec /usr/bin/open "$APP" --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0
+/usr/bin/open "$APP" --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0 >/dev/null 2>&1 || {
+  /bin/sleep 0.8
+  /usr/bin/pgrep -a -x Antigravity >/dev/null 2>&1 || exec /usr/bin/open "$APP" --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=0
+}
 `
 const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
 const xmlEscape = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -713,10 +746,17 @@ function result(text, structuredContent) {
 }
 
 let writeQueue = Promise.resolve()
+let relaunchInFlightUntil = 0
 async function callTool(tool, args) {
   if (tool === 'set_appearance') {
     if (args.action === 'relaunch') {
-      return result('OK', { ...viewSettings(preferences()), ...relaunchDesktop() })
+      const now = Date.now()
+      if (now < relaunchInFlightUntil) {
+        return result('OK', { ...viewSettings(preferences()), relaunching: true })
+      }
+      const out = relaunchDesktop()
+      relaunchInFlightUntil = now + 15_000
+      return result('OK', { ...viewSettings(preferences()), ...out })
     }
     if (args.action === 'check_update') {
       await runUpdateCheck({ force: true, allowAutoUpdate: false })

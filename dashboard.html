@@ -4101,7 +4101,7 @@ async function refresh({ manual = false } = {}) {
   try {
     if (!ready) {
       await rpc('ui/initialize', {
-        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.11.3' }, appCapabilities:{}
+        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.11.4' }, appCapabilities:{}
       })
       ready = true
       post({ method:'ui/notifications/initialized', params:{} })
@@ -4326,6 +4326,7 @@ async function relaunchApp() {
   $('relaunch-studio').disabled = true
   $('relaunch-btn').textContent = t('relaunching')
   $('relaunch-studio').textContent = t('relaunching')
+  if (latestSettings) renderUpdateUi(latestSettings)
   try {
     await invoke('set_appearance', { action: 'relaunch' })
   } catch {
@@ -4334,6 +4335,7 @@ async function relaunchApp() {
     $('relaunch-studio').disabled = false
     $('relaunch-btn').textContent = t('relaunchBtn')
     $('relaunch-studio').textContent = t('relaunchBtn')
+    if (latestSettings) renderUpdateUi(latestSettings)
     if (settingsDialog.open) feedback('failed', true)
   }
 }

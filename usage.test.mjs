@@ -2176,9 +2176,31 @@ test('findAntigravityApp and relaunchDesktop validate macOS app bundle and spawn
   assert.equal(spawned.cmd, '/bin/sh')
   assert.equal(spawned.args[0], '-c')
   assert.match(spawned.args[1], /--remote-debugging-port=0/)
+  // Must include `-a` so macOS pgrep does not exclude ancestor Antigravity,
+  // double-fork out of the parent tree, and settle before calling `open`.
+  assert.match(spawned.args[1], /\/usr\/bin\/pgrep -a -x Antigravity/)
+  assert.doesNotMatch(spawned.args[1], /pgrep -x Antigravity/)
+  assert.match(spawned.args[1], /trap '' HUP/)
+  assert.match(spawned.args[1], /\/bin\/sleep 0\.6/)
+  if (process.platform !== 'win32') {
+    execFileSync('/bin/sh', ['-n', '-c', spawned.args[1]], { stdio: 'ignore' })
+  }
   assert.equal(spawned.args[3], '/Applications/Antigravity.app')
   assert.deepEqual(spawned.opts, { detached: true, stdio: 'ignore' })
   assert.equal(unreffed, true)
+
+  if (process.platform === 'darwin') {
+    const procName = execFileSync('/bin/ps', ['-p', String(process.pid), '-o', 'ucomm='], { encoding: 'utf8' }).trim()
+    const withAncestors = execFileSync('/usr/bin/pgrep', ['-a', '-x', procName], { encoding: 'utf8' })
+      .trim().split(/\s+/).filter(Boolean)
+    assert.equal(withAncestors.includes(String(process.pid)), true)
+    let withoutAncestors = []
+    try {
+      withoutAncestors = execFileSync('/usr/bin/pgrep', ['-x', procName], { encoding: 'utf8' })
+        .trim().split(/\s+/).filter(Boolean)
+    } catch {}
+    assert.equal(withoutAncestors.includes(String(process.pid)), false)
+  }
 })
 
 test('installMacLauncher copies real icon files, replaces stale symlinks, writes valid plist, and registers bundle', () => {
@@ -2228,6 +2250,12 @@ test('installMacLauncher copies real icon files, replaces stale symlinks, writes
     const launch = readFileSync(join(bundle, 'Contents', 'MacOS', 'launch'), 'utf8')
     assert.match(launch, /DevToolsActivePort/)
     assert.match(launch, /--remote-debugging-port=0/)
+    assert.match(launch, /\/usr\/bin\/pgrep -a -x Antigravity/)
+    assert.doesNotMatch(launch, /pgrep -x Antigravity/)
+    assert.match(launch, /\/bin\/sleep 0\.6/)
+    if (process.platform !== 'win32') {
+      execFileSync('/bin/sh', ['-n', join(bundle, 'Contents', 'MacOS', 'launch')], { stdio: 'ignore' })
+    }
     assert.equal((statSync(join(bundle, 'Contents', 'MacOS', 'launch')).mode & 0o111) !== 0, true)
 
     assert.equal(calls.length, 2)
