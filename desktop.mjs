@@ -59,9 +59,17 @@ export const verifyHub = `(() => {
 export function installTheme(css) {
   const id = 'zhiyun-window-theme'
   const current = document.getElementById(id)
+  const disposeGlass = () => {
+    if (typeof window !== 'undefined' && window.__zyGlassSpecular) {
+      try { window.__zyGlassSpecular.dispose() } catch {}
+      delete window.__zyGlassSpecular
+    }
+    document.body?.removeAttribute?.('data-zhiyun-material')
+  }
   if (!css) {
     current?.remove()
     document.body?.removeAttribute('data-zhiyun-theme')
+    disposeGlass()
   } else {
     if (!document.head || !document.body) return false
     const style = current || document.createElement('style')
@@ -70,6 +78,61 @@ export function installTheme(css) {
     if (!current) document.head.append(style)
     if (!style.sheet) return false
     document.body.setAttribute('data-zhiyun-theme', '')
+    const isGlass = css.includes('--zy-glass: 1')
+    if (isGlass) {
+      document.body.setAttribute?.('data-zhiyun-material', 'glass')
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !window.__zyGlassSpecular) {
+        const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        if (!reduced) {
+          const sel = '.surface-composer, .agy-sidebar-row, [data-testid^="suggested-action-row-"]'
+          let activeEl = null, raf = 0, lastX = 0, lastY = 0, lastTarget = null
+          const clearActive = () => {
+            if (activeEl?.style) {
+              activeEl.style.removeProperty('--zy-mo')
+              activeEl = null
+            }
+          }
+          const flush = () => {
+            raf = 0
+            const el = lastTarget && typeof lastTarget.closest === 'function' ? lastTarget.closest(sel) : null
+            if (el !== activeEl) clearActive()
+            if (el && el.style && typeof el.getBoundingClientRect === 'function') {
+              const r = el.getBoundingClientRect()
+              if (r.width > 0 && r.height > 0) {
+                el.style.setProperty('--zy-mx', Math.round(lastX - r.left) + 'px')
+                el.style.setProperty('--zy-my', Math.round(lastY - r.top) + 'px')
+                el.style.setProperty('--zy-mo', '1')
+                activeEl = el
+              }
+            }
+          }
+          const onMove = event => {
+            lastX = event.clientX
+            lastY = event.clientY
+            lastTarget = event.target
+            if (!raf && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(flush)
+          }
+          const onLeave = () => {
+            lastTarget = null
+            if (raf && typeof cancelAnimationFrame === 'function') { cancelAnimationFrame(raf); raf = 0 }
+            clearActive()
+          }
+          window.addEventListener('pointermove', onMove, { passive: true })
+          window.addEventListener('pointerleave', onLeave, { passive: true })
+          window.addEventListener('blur', onLeave, { passive: true })
+          window.__zyGlassSpecular = {
+            dispose() {
+              window.removeEventListener('pointermove', onMove)
+              window.removeEventListener('pointerleave', onLeave)
+              window.removeEventListener('blur', onLeave)
+              onLeave()
+            }
+          }
+        }
+      }
+    } else {
+      disposeGlass()
+    }
   }
   return true
 }

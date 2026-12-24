@@ -30,6 +30,8 @@ const normalizeEndpoint = entry => entry && typeof entry === 'object' && isBridg
 const resource = { uri: 'ui://zhiyun/usage.html', name, mimeType: 'text/html;profile=mcp-app' }
 const DEFAULT_THEME = 'ruyao'
 const DEFAULT_FONT = 'sans'
+const DEFAULT_MATERIAL = 'paper'
+const materials = { paper: true, glass: true }
 const fonts = {
   sans: {
     display: '"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Source Han Serif SC","Noto Serif CJK SC","Songti SC","STSong",serif',
@@ -91,6 +93,10 @@ const accents = {
     spec: 'rgba(255,255,255,.86)', glow: 'rgba(28,45,44,.11)',
     seal: ['#2d7a73', '#1d5d58', '#113f3c', '#f5fcfa', '#092321'],
     composer: 'linear-gradient(90deg, transparent, #7ca69c66 26%, #bfd9d1cc 52%, #9a7a4a55 76%, transparent) center top / 88% 1px no-repeat, linear-gradient(#a8cac0, #a8cac0) bottom / 100% 2px no-repeat, linear-gradient(176deg, #fcfefa 4%, #f2f8f5 86%, #e4efea)',
+    glass: {
+      orb1: 'rgba(104,196,182,.56)', orb2: 'rgba(222,184,114,.42)', orb3: 'rgba(138,212,216,.48)',
+      caustic: 'rgba(255,255,255,.38)', rimA: 'rgba(255,255,255,.96)', rimB: 'rgba(137,196,186,.62)', rimC: 'rgba(201,166,107,.44)'
+    },
     position: 'calc(80% + var(--zy-offset) * .7) 52%', homeLight: '60% 88% at 78% 52%', chatLight: '42% 84% at 88% 52%', textVeil: 44
   },
   sunbeam: {
@@ -98,6 +104,10 @@ const accents = {
     spec: 'rgba(255,252,244,.90)', glow: 'rgba(42,38,31,.11)',
     seal: ['#b46144', '#8f4a30', '#6d3621', '#fffaf3', '#442014'],
     composer: 'linear-gradient(90deg, transparent, #c99a5b66 24%, #b4614478 52%, #c99a5b55 78%, transparent) center top / 86% 1px no-repeat, linear-gradient(176deg, #fffefb 5%, #fbf7ee 87%, #f1e9db)',
+    glass: {
+      orb1: 'rgba(234,180,104,.54)', orb2: 'rgba(218,136,102,.40)', orb3: 'rgba(164,190,140,.44)',
+      caustic: 'rgba(255,252,242,.40)', rimA: 'rgba(255,253,247,.96)', rimB: 'rgba(222,178,122,.60)', rimC: 'rgba(200,126,96,.42)'
+    },
     position: 'calc(82% + var(--zy-offset) * .8) 54%', homeLight: '60% 88% at 76% 54%', chatLight: '42% 84% at 86% 54%', textVeil: 50
   },
   inkwash: {
@@ -105,6 +115,10 @@ const accents = {
     spec: 'rgba(255,255,255,.88)', glow: 'rgba(31,42,53,.11)',
     seal: ['#486e96', '#335275', '#213954', '#f6faff', '#101e2e'],
     composer: 'linear-gradient(90deg, transparent, #39567252 24%, #809db888 52%, #8c504252 76%, transparent) center top / 86% 1px no-repeat, linear-gradient(176deg, #fdfeff 5%, #f5f8fa 87%, #e9eff4)',
+    glass: {
+      orb1: 'rgba(120,166,208,.54)', orb2: 'rgba(170,198,226,.48)', orb3: 'rgba(202,142,126,.36)',
+      caustic: 'rgba(255,255,255,.38)', rimA: 'rgba(255,255,255,.96)', rimB: 'rgba(144,179,212,.60)', rimC: 'rgba(196,141,126,.40)'
+    },
     position: 'calc(78% + var(--zy-offset) * .6) 64%', homeLight: '66% 90% at 78% 62%', chatLight: '48% 84% at 88% 62%', textVeil: 46
   },
   tenmoku: {
@@ -113,6 +127,10 @@ const accents = {
     seal: ['#4a8a9a', '#316676', '#1d4452', '#f0fbfd', '#0b1e26'],
     lineBase: '#dcebf2', veil: ['#121518', '#15191c', '#171b1e', '#101316'],
     composer: 'linear-gradient(90deg, transparent, #4d879370 26%, #89bfc4b8 52%, #cfa97299 74%, transparent) center top / 88% 1px no-repeat, linear-gradient(180deg, #252b2f 0%, #1f2427 100%)',
+    glass: {
+      orb1: 'rgba(66,174,188,.38)', orb2: 'rgba(54,112,180,.32)', orb3: 'rgba(210,170,110,.26)',
+      caustic: 'rgba(182,232,238,.09)', rimA: 'rgba(210,246,250,.46)', rimB: 'rgba(122,198,206,.34)', rimC: 'rgba(210,170,110,.28)'
+    },
     position: 'calc(80% + var(--zy-offset) * .7) 50%', homeLight: '62% 88% at 76% 50%', chatLight: '44% 84% at 86% 50%', textVeil: 54
   },
   kintsugi: {
@@ -121,6 +139,10 @@ const accents = {
     seal: ['#c49852', '#9b7336', '#6e4e21', '#fffaf0', '#38240c'],
     lineBase: '#f3e7d2', veil: ['#151412', '#181614', '#1b1917', '#12110f'],
     composer: 'linear-gradient(90deg, transparent, #9b733666 22%, #e8cb8ed4 52%, #c9a05d88 76%, transparent) center top / 90% 1px no-repeat, linear-gradient(180deg, #2b2823 0%, #23211d 100%)',
+    glass: {
+      orb1: 'rgba(220,178,98,.36)', orb2: 'rgba(168,112,48,.30)', orb3: 'rgba(120,166,140,.25)',
+      caustic: 'rgba(248,224,174,.09)', rimA: 'rgba(255,238,196,.48)', rimB: 'rgba(216,174,104,.34)', rimC: 'rgba(146,184,160,.26)'
+    },
     position: 'calc(80% + var(--zy-offset) * .8) 48%', homeLight: '60% 88% at 76% 48%', chatLight: '42% 84% at 86% 48%', textVeil: 54
   },
   dusk: {
@@ -129,6 +151,10 @@ const accents = {
     seal: ['#a66f84', '#815165', '#5a3547', '#fdf5f8', '#2d1722'],
     lineBase: '#ede0f6', veil: ['#181620', '#1b1823', '#1e1b26', '#15131c'],
     composer: 'linear-gradient(90deg, transparent, #7da3b066 26%, #dfb0b7bd 52%, #ddb98a88 76%, transparent) center top / 88% 1px no-repeat, linear-gradient(180deg, #2e293a 0%, #262230 100%)',
+    glass: {
+      orb1: 'rgba(214,142,164,.36)', orb2: 'rgba(128,102,188,.32)', orb3: 'rgba(224,186,138,.26)',
+      caustic: 'rgba(246,214,228,.09)', rimA: 'rgba(252,226,238,.46)', rimB: 'rgba(216,166,174,.34)', rimC: 'rgba(224,186,138,.26)'
+    },
     position: 'calc(82% + var(--zy-offset) * .8) 50%', homeLight: '62% 88% at 78% 48%', chatLight: '44% 84% at 88% 48%', textVeil: 50
   }
 }
@@ -216,14 +242,193 @@ function windowFontCss(fontKey) {
     }`
 }
 
+function windowGlassCss({ key, hasTheme, hasPhoto }) {
+  const tone = accents[key] || accents[DEFAULT_THEME]
+  const g = tone.glass
+  const isDark = Boolean(tone.dark)
+  const orb1 = hasTheme ? g.orb1 : 'color-mix(in srgb, var(--primary, #2e6059) 24%, transparent)'
+  const orb2 = hasTheme ? g.orb2 : 'color-mix(in srgb, var(--accent, #825e2c) 18%, transparent)'
+  const orb3 = hasTheme ? g.orb3 : 'color-mix(in srgb, var(--foreground, #888) 10%, transparent)'
+  const caustic = hasTheme ? g.caustic : 'color-mix(in srgb, var(--foreground, #fff) 6%, transparent)'
+  const rimA = hasTheme ? g.rimA : 'rgba(255,255,255,.42)'
+  const rimB = hasTheme ? g.rimB : 'color-mix(in srgb, var(--primary, #2e6059) 34%, transparent)'
+  const rimC = hasTheme ? g.rimC : 'color-mix(in srgb, var(--foreground, #fff) 20%, transparent)'
+  const surfVar = hasTheme ? 'var(--zy-surface)' : 'var(--card, Canvas)'
+  const accentVar = hasTheme ? 'var(--zy-accent)' : 'var(--primary, #2e6059)'
+  const lineVar = hasTheme ? 'var(--zy-line)' : 'var(--border, rgba(128,128,128,.16))'
+  const glow = hasTheme ? tone.glow : 'rgba(8,16,24,.18)'
+  const bodyAlpha = hasTheme ? (isDark ? '54%' : '58%') : '62%'
+  const sidebarAlpha = hasTheme ? (isDark ? '64%' : '62%') : '66%'
+  const topSpec = hasTheme ? (isDark ? 'rgba(255,255,255,.24)' : 'rgba(255,255,255,.94)') : 'rgba(255,255,255,.42)'
+  const botSpec = hasTheme ? (isDark ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.42)') : 'rgba(255,255,255,.12)'
+  const sheenTint = hasTheme ? (isDark ? '#ffffff' : '#ffffff') : '#ffffff'
+  const sheenStrength = hasTheme ? (isDark ? 15 : 54) : 20
+  const glassVeil = hasTheme
+    ? (isDark
+      ? 'linear-gradient(156deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.015) 44%, rgba(255,255,255,.055) 100%)'
+      : 'linear-gradient(156deg, rgba(255,255,255,.68) 0%, rgba(255,255,255,.14) 44%, rgba(255,255,255,.34) 100%)')
+    : 'linear-gradient(156deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.03) 44%, rgba(255,255,255,.08) 100%)'
+  const ambientOpacity = hasPhoto ? (isDark ? '.78' : '.72') : '1'
+  const chatAmbientOpacity = hasPhoto ? (isDark ? '.58' : '.52') : (isDark ? '.76' : '.74')
+  const blurFilter = hasTheme
+    ? (isDark ? 'blur(30px) saturate(1.75) contrast(1.04)' : 'blur(26px) saturate(1.92) brightness(1.03)')
+    : 'blur(26px) saturate(1.75)'
+  const rimOutline = hasTheme
+    ? (isDark ? `color-mix(in srgb, ${rimA} 44%, ${lineVar})` : `color-mix(in srgb, #ffffff 74%, ${lineVar})`)
+    : `color-mix(in srgb, rgba(255,255,255,.46) 40%, ${lineVar})`
+  return `
+    @property --zy-gx1 { syntax: '<percentage>'; inherits: false; initial-value: 16%; }
+    @property --zy-gy1 { syntax: '<percentage>'; inherits: false; initial-value: 18%; }
+    @property --zy-gx2 { syntax: '<percentage>'; inherits: false; initial-value: 82%; }
+    @property --zy-gy2 { syntax: '<percentage>'; inherits: false; initial-value: 74%; }
+    @property --zy-gx3 { syntax: '<percentage>'; inherits: false; initial-value: 58%; }
+    @property --zy-gy3 { syntax: '<percentage>'; inherits: false; initial-value: 28%; }
+    @property --zy-ga  { syntax: '<angle>';      inherits: false; initial-value: 126deg; }
+    @keyframes zyOrbA {
+      0%   { --zy-gx1: 12%; --zy-gy1: 16%; }
+      50%  { --zy-gx1: 36%; --zy-gy1: 72%; }
+      100% { --zy-gx1: 78%; --zy-gy1: 24%; }
+    }
+    @keyframes zyOrbB {
+      0%   { --zy-gx2: 86%; --zy-gy2: 76%; }
+      50%  { --zy-gx2: 64%; --zy-gy2: 20%; }
+      100% { --zy-gx2: 22%; --zy-gy2: 68%; }
+    }
+    @keyframes zyOrbC {
+      0%   { --zy-gx3: 56%; --zy-gy3: 24%; --zy-ga: 122deg; }
+      50%  { --zy-gx3: 32%; --zy-gy3: 64%; --zy-ga: 152deg; }
+      100% { --zy-gx3: 74%; --zy-gy3: 48%; --zy-ga: 136deg; }
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) {
+      --zy-glass: 1;
+      --zy-orb-1: ${orb1};
+      --zy-orb-2: ${orb2};
+      --zy-orb-3: ${orb3};
+      --zy-caustic: ${caustic};
+      --zy-rim-a: ${rimA};
+      --zy-rim-b: ${rimB};
+      --zy-rim-c: ${rimC};
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) :is(.agy-shell,.agy-inset-shell,.agy-sheet) {
+      ${hasTheme ? `--sidebar: color-mix(in srgb, ${tone.sidebar} ${sidebarAlpha}, transparent);` : ''}
+      --card: color-mix(in srgb, ${surfVar} ${isDark ? '64%' : '68%'}, transparent);
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home,
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"] {
+      position: relative;
+      isolation: isolate;
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home::before,
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background:
+        radial-gradient(ellipse 56% 52% at var(--zy-gx1) var(--zy-gy1), var(--zy-orb-1), transparent 72%),
+        radial-gradient(ellipse 52% 48% at var(--zy-gx2) var(--zy-gy2), var(--zy-orb-2), transparent 72%),
+        radial-gradient(ellipse 46% 52% at var(--zy-gx3) var(--zy-gy3), var(--zy-orb-3), transparent 74%),
+        linear-gradient(var(--zy-ga), transparent 24%, var(--zy-caustic) 50%, transparent 76%);
+      opacity: ${ambientOpacity};
+      animation:
+        zyOrbA 29s ease-in-out infinite alternate,
+        zyOrbB 37s ease-in-out infinite alternate,
+        zyOrbC 47s ease-in-out infinite alternate;
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::before {
+      opacity: ${chatAmbientOpacity};
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer {
+      background:
+        radial-gradient(280px circle at var(--zy-mx, 50%) var(--zy-my, 0%), color-mix(in srgb, ${sheenTint} calc(var(--zy-mo, 0) * ${sheenStrength}%), transparent), transparent 68%),
+        linear-gradient(90deg, transparent 4%, ${rimB} 26%, ${rimA} 50%, ${rimC} 74%, transparent 96%) center top / 92% 1px no-repeat,
+        ${glassVeil},
+        color-mix(in srgb, ${surfVar} ${bodyAlpha}, transparent);
+      backdrop-filter: ${blurFilter};
+      -webkit-backdrop-filter: ${blurFilter};
+      border-radius: 16px;
+      outline: 1px solid ${rimOutline};
+      box-shadow:
+        0 1px 2px ${glow},
+        0 14px 36px -12px ${glow},
+        0 28px 64px -26px color-mix(in srgb, ${accentVar} ${isDark ? '24%' : '18%'}, transparent),
+        inset 0 1px 0 0 ${topSpec},
+        inset 1px 0 0 0 ${isDark ? 'rgba(255,255,255,.11)' : 'rgba(255,255,255,.52)'},
+        inset -1px 0 0 0 ${isDark ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.26)'},
+        inset 0 -1px 0 0 ${botSpec};
+      transition: outline-color .24s cubic-bezier(.22,1,.36,1), box-shadow .28s cubic-bezier(.22,1,.36,1), background-color .22s ease;
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer:focus-within {
+      outline-color: color-mix(in srgb, ${accentVar} ${isDark ? '74%' : '70%'}, ${isDark ? 'rgba(255,255,255,.45)' : '#ffffff'});
+      box-shadow:
+        0 0 0 3.5px color-mix(in srgb, ${accentVar} ${isDark ? '18%' : '13%'}, transparent),
+        0 18px 46px -12px color-mix(in srgb, ${accentVar} ${isDark ? '32%' : '22%'}, ${glow}),
+        0 2px 6px ${glow},
+        inset 0 1px 0 0 ${isDark ? 'rgba(255,255,255,.32)' : 'rgba(255,255,255,.98)'},
+        inset 0 -1px 0 0 color-mix(in srgb, var(--zy-gold, ${accentVar}) ${isDark ? '24%' : '28%'}, transparent);
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home .surface-composer > .surface-composer-card {
+      border-radius: 0 0 16px 16px;
+      border-top: 1px solid color-mix(in srgb, ${rimA} ${isDark ? '18%' : '56%'}, ${lineVar});
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row {
+      border-radius: 9px;
+      transition: background .18s cubic-bezier(.22,1,.36,1), color .16s ease, box-shadow .2s ease;
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row:hover {
+      background:
+        radial-gradient(150px circle at var(--zy-mx, 50%) var(--zy-my, 50%), color-mix(in srgb, ${sheenTint} calc(var(--zy-mo, 0) * ${isDark ? 12 : 46}%), transparent), transparent 72%),
+        color-mix(in srgb, ${surfVar} ${isDark ? '34%' : '46%'}, transparent);
+      backdrop-filter: blur(14px) saturate(1.45);
+      box-shadow: inset 0 1px 0 ${isDark ? 'rgba(255,255,255,.11)' : 'rgba(255,255,255,.68)'};
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row:is([aria-current="page"],[data-active="true"]) {
+      background:
+        linear-gradient(90deg, ${accentVar} 0 2.5px, transparent 2.5px),
+        linear-gradient(145deg, ${isDark ? 'rgba(255,255,255,.10)' : 'rgba(255,255,255,.62)'}, transparent 70%),
+        color-mix(in srgb, ${accentVar} ${isDark ? '16%' : '11%'}, color-mix(in srgb, ${surfVar} ${isDark ? '42%' : '54%'}, transparent));
+      backdrop-filter: blur(16px) saturate(1.55);
+      box-shadow:
+        0 4px 14px -8px ${glow},
+        inset 0 1px 0 ${isDark ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.82)'},
+        inset 0 0 0 1px color-mix(in srgb, ${accentVar} ${isDark ? '24%' : '18%'}, transparent);
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"] {
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: background .2s cubic-bezier(.22,1,.36,1), color .18s ease, box-shadow .22s ease, transform .18s cubic-bezier(.22,1,.36,1);
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"]:hover {
+      background:
+        radial-gradient(200px circle at var(--zy-mx, 50%) var(--zy-my, 50%), color-mix(in srgb, ${sheenTint} calc(var(--zy-mo, 0) * ${isDark ? 14 : 52}%), transparent), transparent 72%),
+        color-mix(in srgb, ${surfVar} ${isDark ? '48%' : '56%'}, transparent);
+      backdrop-filter: blur(18px) saturate(1.65);
+      box-shadow:
+        0 6px 20px -10px ${glow},
+        inset 0 1px 0 ${topSpec},
+        inset 0 0 0 1px ${rimOutline};
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home::before,
+      body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::before {
+        animation: none !important;
+      }
+    }`
+}
+
 // Antigravity draws the home and conversation canvases separately. Keep
 // the text column quiet while retaining the corner motif at the margins.
 function windowTheme(prefs, paths = defaultPaths) {
   const fontKey = Object.hasOwn(fonts, prefs.font) ? prefs.font : DEFAULT_FONT
-  if (!prefs.previous) {
-    return fontKey === DEFAULT_FONT ? '' : windowFontCss(fontKey)
-  }
+  const materialKey = prefs.material === 'glass' ? 'glass' : DEFAULT_MATERIAL
   const key = resolveThemeKey(prefs.theme) ?? DEFAULT_THEME
+  if (!prefs.previous) {
+    let out = ''
+    if (materialKey === 'glass') out += windowGlassCss({ key, hasTheme: false, hasPhoto: false })
+    if (fontKey !== DEFAULT_FONT) out += windowFontCss(fontKey)
+    return out
+  }
   const theme = themes[key]
   const tone = accents[key]
   const isDark = Boolean(tone.dark)
@@ -377,7 +582,7 @@ function windowTheme(prefs, paths = defaultPaths) {
       object-position: -9999px -9999px !important;
       background: url("${sealUrl}") center / contain no-repeat !important;
       background-clip: content-box !important;
-    }` + windowFontCss(fontKey)
+    }` + (materialKey === 'glass' ? windowGlassCss({ key, hasTheme: true, hasPhoto: Boolean(photo) }) : '') + windowFontCss(fontKey)
 }
 
 function normalizePrefs(raw) {
@@ -391,6 +596,8 @@ function normalizePrefs(raw) {
   }
   if (Object.hasOwn(fonts, prefs.font) && prefs.font !== DEFAULT_FONT) prefs.font = prefs.font
   else delete prefs.font
+  if (prefs.material === 'glass') prefs.material = 'glass'
+  else delete prefs.material
   if (!['preset', 'custom', 'none'].includes(prefs.background)) delete prefs.background
   if (!Number.isInteger(prefs.opacity) || prefs.opacity < 0 || prefs.opacity > 100) delete prefs.opacity
   if (prefs.previous && typeof prefs.previous !== 'object') delete prefs.previous
@@ -760,7 +967,7 @@ function scheduleAutoUpdateChecks() {
 function viewSettings(prefs) {
   const diag = desktop?.diagnostics
   return {
-    theme: prefs.theme, panel: prefs.panel ?? 'auto', font: prefs.font ?? DEFAULT_FONT, background: prefs.background ?? 'preset', opacity: prefs.opacity ?? 76,
+    theme: prefs.theme, panel: prefs.panel ?? 'auto', font: prefs.font ?? DEFAULT_FONT, material: prefs.material ?? DEFAULT_MATERIAL, background: prefs.background ?? 'preset', opacity: prefs.opacity ?? 76,
     lang: prefs.lang, canRestore: !!prefs.previous, desktopConnected: !!desktop?.connected,
     canRelaunch: !!findAntigravityApp(),
     update: {
@@ -815,6 +1022,10 @@ function configure({ action, value, background, opacity, image, autoCheck, autoU
   else if (action === 'font' && Object.hasOwn(fonts, value)) {
     if (value === DEFAULT_FONT) delete prefs.font
     else prefs.font = value
+  }
+  else if (action === 'material' && Object.hasOwn(materials, value)) {
+    if (value === DEFAULT_MATERIAL) delete prefs.material
+    else prefs.material = value
   }
   else if (action === 'apply' || (action === 'restore' && prefs.previous)) {
     const readConfig = () => statSync(paths.configPath, { throwIfNoEntry: false })
@@ -920,8 +1131,8 @@ const tools = [
   {
     name: 'set_appearance', description: 'Configure Zhiyun panel theme, typography preset, toggle UI language, preview wallpapers, check/apply plugin updates, and apply or restore Antigravity main-window themes.', _meta: appOnly,
     inputSchema: { type: 'object', properties: {
-      action: { type: 'string', enum: ['panel', 'font', 'language', 'preview', 'apply', 'restore', 'relaunch', 'check_update', 'update', 'restart_plugin', 'update_prefs'] },
-      value: { type: 'string', enum: ['zh', 'en', 'auto', ...Object.keys(themes), ...Object.keys(fonts)] },
+      action: { type: 'string', enum: ['panel', 'font', 'material', 'language', 'preview', 'apply', 'restore', 'relaunch', 'check_update', 'update', 'restart_plugin', 'update_prefs'] },
+      value: { type: 'string', enum: ['zh', 'en', 'auto', ...Object.keys(themes), ...Object.keys(fonts), ...Object.keys(materials)] },
       background: { type: 'string', enum: ['preset', 'custom', 'none'] },
       opacity: { type: 'integer', minimum: 0, maximum: 100 },
       image: { type: 'string', maxLength: 2000000 },
@@ -1377,7 +1588,7 @@ function createSupervisor({
   return { shutdown, get gen() { return gen } }
 }
 
-export { themes, accents, fonts, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge, findAntigravityApp, relaunchDesktop, installMacLauncher, createSupervisor }
+export { themes, accents, fonts, materials, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge, findAntigravityApp, relaunchDesktop, installMacLauncher, createSupervisor }
 
 async function runCli(args) {
   const cmd = args[0]

@@ -33,8 +33,9 @@ export function installMeter(initialLang = 'zh') {
         --gold:var(--zy-gold,#825e2c);
         --soft:color-mix(in srgb,var(--ink) 68%,transparent);
         --line:var(--zy-line,color-mix(in srgb,var(--ink) 12%,transparent));
+        --grain:${GRAIN};
         position:fixed; inset:auto; margin:0; box-sizing:border-box; width:min(348px,calc(100vw - 20px));
-        background:${GRAIN},color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 96%,transparent);
+        background:var(--grain),color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 96%,transparent);
         backdrop-filter:blur(22px) saturate(1.16); color:var(--ink);
         border:1px solid var(--line); border-radius:16px; overflow:hidden;
         padding:14px 16px 13px;
@@ -75,6 +76,32 @@ export function installMeter(initialLang = 'zh') {
       footer .compact-tip { font-size:11px; font-weight:600; white-space:nowrap; color:var(--tint) }
       footer .compact-tip::before { content:"·"; margin-right:6px; color:var(--soft); font-weight:400 }
       footer > .foot-r { color:var(--ink); font-weight:550; white-space:nowrap; margin-left:auto }
+      @container style(--zy-glass: 1) {
+        section {
+          color-scheme:var(--zy-scheme, light dark);
+          background:
+            var(--grain),
+            radial-gradient(220px 110px at 14% 0%,var(--zy-orb-1,transparent),transparent 74%),
+            radial-gradient(200px 110px at 90% 100%,var(--zy-orb-2,transparent),transparent 74%),
+            linear-gradient(156deg,light-dark(rgba(255,255,255,.58),rgba(255,255,255,.10)),transparent 46%,light-dark(rgba(255,255,255,.26),rgba(255,255,255,.04))),
+            color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 62%,transparent);
+          backdrop-filter:blur(32px) saturate(1.92);
+          -webkit-backdrop-filter:blur(32px) saturate(1.92);
+          border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.52)) 24%,var(--line));
+          border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.68)) 58%,var(--line));
+          border-bottom-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.2)) 12%,var(--line));
+          border-radius:18px;
+          box-shadow:
+            0 22px 58px -12px light-dark(rgba(18,32,36,.20),rgba(0,0,0,.52)),
+            0 4px 14px light-dark(rgba(18,32,36,.08),rgba(0,0,0,.26)),
+            inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.72)),
+            inset 0 -1px 0 light-dark(rgba(255,255,255,.36),rgba(255,255,255,.07))
+        }
+        section::before {
+          opacity:.88;
+          background:linear-gradient(90deg,transparent 4%,var(--zy-rim-b,var(--accent)) 28%,var(--zy-rim-a,rgba(255,255,255,.85)) 50%,var(--zy-rim-c,var(--gold)) 74%,transparent 96%)
+        }
+      }
       @media (prefers-reduced-motion:reduce) { #arc,#segs circle,.bar i,section:popover-open { animation:none; transition:none } }
     </style>
     <button type="button" aria-expanded="false" aria-controls="usage">
@@ -224,8 +251,9 @@ export function installMeter(initialLang = 'zh') {
         section {
           color:var(--hud-ink);
           color-scheme:dark;
+          --grain:${GRAIN};
           background:
-            ${GRAIN},
+            var(--grain),
             radial-gradient(240px 120px at 8% 0%,var(--hud-glow-a),transparent 70%),
             radial-gradient(240px 130px at 94% 4%,var(--hud-glow-b),transparent 72%),
             var(--hud-bg);
@@ -529,6 +557,63 @@ export function installMeter(initialLang = 'zh') {
           #calls .spark-tabs { background:var(--zy-base) }
           #calls .turn-head i { background:var(--hud-bg) }
           #calls #live-pill i,#calls .fam-dot { box-shadow:none }
+        }
+        @container style(--zy-glass: 1) {
+          #live,#live.running,#live.changed {
+            border-radius:999px;
+            background:
+              linear-gradient(158deg,light-dark(rgba(255,255,255,.62),rgba(255,255,255,.11)),transparent 56%),
+              color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 54%,transparent);
+            backdrop-filter:blur(18px) saturate(1.85);
+            -webkit-backdrop-filter:blur(18px) saturate(1.85);
+            border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.52)) 22%,var(--line));
+            border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.72)) 56%,var(--line));
+            border-bottom-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.18)) 10%,var(--line));
+            box-shadow:
+              0 2px 12px -4px light-dark(rgba(20,36,40,.14),rgba(0,0,0,.38)),
+              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.68))
+          }
+          #live.running {
+            border-color:color-mix(in srgb,var(--accent) 44%,var(--zy-rim-a,rgba(255,255,255,.45)));
+            box-shadow:
+              0 3px 16px -4px color-mix(in srgb,var(--accent) 26%,transparent),
+              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.78))
+          }
+          #live:hover,#live[aria-expanded=true] {
+            background:
+              linear-gradient(158deg,light-dark(rgba(255,255,255,.74),rgba(255,255,255,.16)),transparent 58%),
+              color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 68%,transparent);
+            border-color:color-mix(in srgb,var(--accent) 42%,var(--zy-rim-a,rgba(255,255,255,.62)));
+            box-shadow:
+              0 4px 16px -4px color-mix(in srgb,var(--accent) 20%,light-dark(rgba(20,36,40,.12),rgba(0,0,0,.42))),
+              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.82))
+          }
+          #calls {
+            color-scheme:var(--zy-scheme, light dark);
+            background:
+              var(--grain),
+              radial-gradient(280px 140px at 10% 0%,var(--zy-orb-1,var(--hud-glow-a)),transparent 72%),
+              radial-gradient(260px 140px at 92% 100%,var(--zy-orb-2,var(--hud-glow-b)),transparent 74%),
+              linear-gradient(156deg,light-dark(rgba(255,255,255,.54),rgba(255,255,255,.09)),transparent 46%,light-dark(rgba(255,255,255,.22),rgba(255,255,255,.03))),
+              color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 62%,transparent);
+            backdrop-filter:blur(36px) saturate(1.95);
+            -webkit-backdrop-filter:blur(36px) saturate(1.95);
+            border-radius:18px;
+            border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.55)) 24%,var(--line));
+            border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.74)) 60%,var(--line));
+            border-bottom-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.18)) 12%,var(--line));
+            box-shadow:
+              0 24px 64px -14px light-dark(rgba(18,34,38,.22),rgba(0,0,0,.56)),
+              0 4px 16px light-dark(rgba(18,34,38,.08),rgba(0,0,0,.28)),
+              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.72)),
+              inset 0 -1px 0 light-dark(rgba(255,255,255,.34),rgba(255,255,255,.06))
+          }
+          #calls::before {
+            opacity:.9;
+            background:linear-gradient(90deg,transparent 4%,var(--zy-rim-b,var(--accent)) 26%,var(--zy-rim-a,rgba(255,255,255,.88)) 50%,var(--zy-rim-c,var(--gold)) 74%,transparent 96%)
+          }
+          #calls .spark-tabs { background:color-mix(in srgb,var(--zy-base,var(--hud-bg)) 48%,transparent); border:1px solid var(--line) }
+          #calls .turn-head i { background:color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 82%,transparent) }
         }
         @media(max-width:520px) { #live .seg { display:none } }
         @media(max-width:480px) {
@@ -1101,7 +1186,8 @@ export function installMeter(initialLang = 'zh') {
         section#q-pop {
           position:fixed; inset:auto; margin:0; box-sizing:border-box;
           width:min(360px,calc(100vw - 24px)); max-height:min(540px,calc(100vh - 24px));
-          background:${GRAIN},color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 96%,transparent);
+          --grain:${GRAIN};
+          background:var(--grain),color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 96%,transparent);
           backdrop-filter:blur(22px) saturate(1.18); color:var(--ink);
           border:1px solid var(--line); border-radius:16px; padding:0; overflow:hidden;
           box-shadow:0 16px 46px rgba(6,20,24,.24),0 2px 8px rgba(6,20,24,.09),inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.12));
@@ -1206,6 +1292,37 @@ export function installMeter(initialLang = 'zh') {
           font-size:10px; font-weight:600; padding:1px 6px; border-radius:999px; margin-left:5px;
           color:var(--accent); background:color-mix(in srgb,var(--accent) 13%,transparent);
           border:1px solid color-mix(in srgb,var(--accent) 26%,transparent)
+        }
+        @container style(--zy-glass: 1) {
+          section#q-pop {
+            color-scheme:var(--zy-scheme, light dark);
+            background:
+              var(--grain),
+              radial-gradient(240px 120px at 14% 0%,var(--zy-orb-1,transparent),transparent 74%),
+              radial-gradient(220px 120px at 90% 100%,var(--zy-orb-2,transparent),transparent 74%),
+              linear-gradient(156deg,light-dark(rgba(255,255,255,.56),rgba(255,255,255,.09)),transparent 46%,light-dark(rgba(255,255,255,.24),rgba(255,255,255,.04))),
+              color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 62%,transparent);
+            backdrop-filter:blur(34px) saturate(1.95);
+            -webkit-backdrop-filter:blur(34px) saturate(1.95);
+            border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.55)) 24%,var(--line));
+            border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.74)) 60%,var(--line));
+            border-bottom-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.18)) 12%,var(--line));
+            border-radius:18px;
+            box-shadow:
+              0 22px 60px -12px light-dark(rgba(18,34,38,.22),rgba(0,0,0,.54)),
+              0 4px 14px light-dark(rgba(18,34,38,.08),rgba(0,0,0,.26)),
+              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.72)),
+              inset 0 -1px 0 light-dark(rgba(255,255,255,.34),rgba(255,255,255,.07))
+          }
+          section#q-pop::before {
+            opacity:.9;
+            background:linear-gradient(90deg,transparent 4%,var(--zy-rim-b,var(--accent)) 28%,var(--zy-rim-a,rgba(255,255,255,.88)) 50%,var(--zy-rim-c,var(--gold)) 74%,transparent 96%)
+          }
+          #q-hero,#q-groups {
+            background:color-mix(in srgb,var(--zy-surface,Canvas) 36%,transparent);
+            border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.45)) 32%,var(--line));
+            box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.54),rgba(255,255,255,.08))
+          }
         }
         @media (prefers-reduced-motion:reduce) {
           .q-fill,.q-bolt-fill,.q-bar i,section#q-pop:popover-open,#q-refresh.is-spinning svg { animation:none; transition:none }

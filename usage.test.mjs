@@ -24,7 +24,7 @@ import {
   splitOutput,
   usage
 } from './usage.mjs'
-import { accents, addRemote, configure, createSupervisor, disableBridge, findAntigravityApp, fonts, initBridge, installMacLauncher, preferences, relaunchDesktop, startBridge, themes, windowTheme } from './server.mjs'
+import { accents, addRemote, configure, createSupervisor, disableBridge, findAntigravityApp, fonts, initBridge, installMacLauncher, materials, preferences, relaunchDesktop, startBridge, themes, windowTheme } from './server.mjs'
 import { applyUpdate, checkForUpdate, compareSemver } from './updater.mjs'
 import { bumpVersion, checkVersion, isRuntimeCodeFile, nextSemver } from './scripts/version.mjs'
 import { installMeter } from './widgets.mjs'
@@ -225,6 +225,7 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
     assert.ok(p.spec && p.spec !== 'transparent')
     assert.ok(p.composer && p.composer.includes('linear-gradient('))
     assert.equal(p.composer, accents[key].composer)
+    assert.deepEqual(p.glass, accents[key].glass)
     assert.equal(p.position, accents[key].position)
     assert.equal(p.homeLight, accents[key].homeLight)
     assert.equal(p.chatLight, accents[key].chatLight)
@@ -288,6 +289,29 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
   assert.ok(combinedCss.includes('STFangsong'))
   assert.ok(combinedCss.includes('--zy-hud-bg: ' + accents.kintsugi.surface))
 
+  // Liuli Liquid Glass material presets stay synced across server.mjs, dashboard.html, and widgets.mjs.
+  assert.deepEqual(Object.keys(materials), ['paper', 'glass'])
+  assert.ok(html.includes('data-material-choice="paper"'))
+  assert.ok(html.includes('data-material-choice="glass"'))
+  assert.ok(html.includes('class="glass-stage"'))
+  assert.ok(html.includes('class="pv-glass-stage"'))
+  const widgetsSrc = readFileSync(new URL('widgets.mjs', import.meta.url), 'utf8')
+  assert.equal((widgetsSrc.match(/@container style\(--zy-glass: 1\)/g) || []).length, 3)
+
+  const standaloneGlass = windowTheme({ theme: 'ruyao', material: 'glass' })
+  assert.ok(standaloneGlass.includes('--zy-glass: 1'))
+  assert.ok(standaloneGlass.includes('@property --zy-gx1'))
+  assert.ok(standaloneGlass.includes('backdrop-filter:'))
+  assert.ok(standaloneGlass.includes('prefers-reduced-motion: reduce'))
+  for (const key of Object.keys(themes)) {
+    const themedGlass = windowTheme({ theme: key, material: 'glass', background: 'none', previous: { themeMode: null } })
+    assert.ok(themedGlass.includes('--zy-glass: 1'))
+    assert.ok(themedGlass.includes(accents[key].glass.orb1))
+    assert.ok(themedGlass.includes(accents[key].glass.rimA))
+    assert.ok(themedGlass.includes('zyOrbA'))
+    assert.ok(themedGlass.includes('backdrop-filter:'))
+  }
+
   const appVersion = html.match(/appInfo:\{\s*name:'Zhiyun',\s*version:'([^']+)'/)?.[1]
   assert.equal(appVersion, manifest.version)
   assert.equal(manifest.displayName, 'Zhiyun')
@@ -347,6 +371,16 @@ test('preferences recovers from corrupt JSON, unknown theme names, and migrates 
     const sansView = configure({ action: 'font', value: 'sans' }, paths)
     assert.equal(sansView.font, 'sans')
     assert.equal(preferences(paths).font, undefined)
+
+    // Material preset persists cleanly, strips invalid values, and omits default 'paper'.
+    writeFileSync(paths.prefsPath, JSON.stringify({ theme: 'ruyao', material: 'plastic', lang: 'zh' }))
+    assert.equal(preferences(paths).material, undefined)
+    const glassView = configure({ action: 'material', value: 'glass' }, paths)
+    assert.equal(glassView.material, 'glass')
+    assert.equal(preferences(paths).material, 'glass')
+    const paperView = configure({ action: 'material', value: 'paper' }, paths)
+    assert.equal(paperView.material, 'paper')
+    assert.equal(preferences(paths).material, undefined)
   } finally {
     cleanup()
   }
@@ -500,6 +534,37 @@ test('desktop SSH discovery parses loopback origins, verifies Hub DOM read-only,
   assert.equal(runInNewContext(themeCall + '("")', sshB.ctx), true)
   assert.equal(sshB.attrs.has('data-zhiyun-theme'), false)
   assert.equal(sshB.getStyle(), null)
+
+  // installTheme mounts and cleanly disposes the glass pointer-specular runtime.
+  const listeners = new Map()
+  const composerProps = new Map()
+  const fakeComposer = {
+    closest: sel => (sel.includes('.surface-composer') ? fakeComposer : null),
+    getBoundingClientRect: () => ({ left: 100, top: 200, width: 400, height: 80 }),
+    style: {
+      setProperty: (k, v) => composerProps.set(k, v),
+      removeProperty: k => composerProps.delete(k)
+    }
+  }
+  const glassEnv = makeEnv({ hasShell: true })
+  glassEnv.ctx.window = {
+    addEventListener: (ev, fn) => listeners.set(ev, fn),
+    removeEventListener: ev => listeners.delete(ev),
+    matchMedia: () => ({ matches: false })
+  }
+  glassEnv.ctx.requestAnimationFrame = fn => { fn(); return 1 }
+  glassEnv.ctx.cancelAnimationFrame = () => {}
+  assert.equal(runInNewContext(themeCall + '("body{--zy-glass: 1;}")', glassEnv.ctx), true)
+  assert.equal(glassEnv.attrs.get('data-zhiyun-material'), 'glass')
+  assert.ok(listeners.has('pointermove'))
+  listeners.get('pointermove')({ clientX: 240, clientY: 235, target: fakeComposer })
+  assert.equal(composerProps.get('--zy-mx'), '140px')
+  assert.equal(composerProps.get('--zy-my'), '35px')
+  assert.equal(composerProps.get('--zy-mo'), '1')
+  assert.equal(runInNewContext(themeCall + '("body{color:red}")', glassEnv.ctx), true)
+  assert.equal(glassEnv.attrs.has('data-zhiyun-material'), false)
+  assert.equal(listeners.size, 0)
+  assert.equal(composerProps.has('--zy-mo'), false)
 })
 
 test('configure initializes missing config.json on fresh remote hosts and restores cleanly', () => {
