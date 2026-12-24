@@ -849,6 +849,16 @@ test('dashboard.html inline script parses cleanly', () => {
   assert.match(html, /id="panel-calls" role="tabpanel"/)
   assert.match(html, /id="panel-trend" role="tabpanel"/)
   assert.match(html, /id="panel-insights" role="tabpanel"/)
+  // Project Git repository link sits in header .tools strictly between #appearance and #lang.
+  const manifest = JSON.parse(readFileSync(new URL('plugin.json', import.meta.url), 'utf8'))
+  const appearanceIdx = html.indexOf('id="appearance"')
+  const repoIdx = html.indexOf('id="repo"')
+  const langIdx = html.indexOf('id="lang"')
+  assert.ok(appearanceIdx > 0 && repoIdx > appearanceIdx && langIdx > repoIdx)
+  assert.match(html, new RegExp(`<a class="icon-btn" id="repo" href="${manifest.repository.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" target="_blank" rel="noopener noreferrer" data-label="repo">`))
+  assert.match(match[1], /\brepo:\['[^']+',\s*'[^']+'\]/)
+  assert.match(match[1], /rpc\('ui\/open-link',\s*\{\s*url\s*\}\)/)
+  assert.match(match[1], /window\.open\(url,\s*'_blank',\s*'noopener,noreferrer'\)/)
 })
 
 test('pageLiveUsage computes full-session summary and per-turn totals across pages', () => {
