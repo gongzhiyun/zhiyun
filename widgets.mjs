@@ -1982,7 +1982,8 @@ export function installMeter(initialLang = 'zh') {
         const fmtN = n => Number(n).toLocaleString('en-US')
         if (qData.credits) {
           const c = qData.credits
-          if (c.available != null) {
+          const showBalance = c.available != null && (c.available > 0 || c.overageEnabled === true || Boolean(qData.plan?.isWorkspace))
+          if (showBalance) {
             hasExtra = true
             const row = qAdd(extrasEl, 'div', '', 'q-extra-row')
             const lbl = qAdd(row, 'span', txt('AI 点数', 'AI credits'))

@@ -2268,11 +2268,16 @@ test('normalizeQuotaSummary parses 5h/weekly buckets, proto3 zero omission, fall
         email: 'secret-user@example.com',
         name: 'Private Real Name',
         userId: 'uid-99999',
-        userTier: { id: 'g1-pro-tier', name: 'Google AI Pro', upgradeSubscriptionUri: 'https://secret.example/pay' },
+        userTier: {
+          id: 'g1-pro-tier',
+          name: 'Google AI Pro',
+          upgradeSubscriptionUri: 'https://secret.example/pay',
+          availableCredits: [{ creditType: 'GOOGLE_ONE_AI', creditAmount: '420', minimumCreditAmountForUsage: '50' }]
+        },
         planStatus: {
-          availablePromptCredits: 420,
+          availablePromptCredits: 500,
           overageEnabled: true,
-          planInfo: { planName: 'Pro', monthlyPromptCredits: 5000 }
+          planInfo: { planName: 'Pro', monthlyPromptCredits: 50000 }
         },
         bankedResets: { available: 2 }
       }
@@ -2294,13 +2299,42 @@ test('normalizeQuotaSummary parses 5h/weekly buckets, proto3 zero omission, fall
   assert.equal(merged.summary.long.group, 'Gemini Models')
   assert.equal(merged.summary.binding, 0.5)
   assert.equal(merged.summary.exhausted, false)
-  assert.deepEqual(merged.credits, { available: 420, monthly: 5000, overageEnabled: true })
+  assert.deepEqual(merged.credits, { available: 420, monthly: null, overageEnabled: true })
   assert.equal(merged.bankedResets, 2)
   // Zero PII leaks
   const serialized = JSON.stringify(merged)
   for (const forbidden of ['secret-user@example.com', 'Private Real Name', 'uid-99999', 'secret.example']) {
     assert.equal(serialized.includes(forbidden), false)
   }
+
+  // 1a. Legacy Codeium/Windsurf prompt credit placeholders (500 / 50,000) are ignored;
+  // proto3 zero-omitted GOOGLE_ONE_AI entries normalize to available: 0 without a monthly denominator.
+  const legacyOnly = normalizeQuotaSummary(null, {
+    userStatus: {
+      userTier: { id: 'g1-pro-tier', name: 'Google AI Pro' },
+      planStatus: {
+        availablePromptCredits: 500,
+        planInfo: { planName: 'Pro', monthlyPromptCredits: 50000 }
+      }
+    }
+  }, null, fixedNow)
+  assert.equal(legacyOnly.credits, null)
+  assert.equal(legacyOnly.summary.binding, null)
+
+  const protoZeroCredits = normalizeQuotaSummary(null, {
+    userStatus: {
+      userTier: {
+        id: 'g1-pro-tier',
+        name: 'Google AI Pro',
+        availableCredits: [{ creditType: 'GOOGLE_ONE_AI', minimumCreditAmountForUsage: '50' }]
+      },
+      planStatus: {
+        availablePromptCredits: 500,
+        planInfo: { planName: 'Pro', monthlyPromptCredits: 50000 }
+      }
+    }
+  }, null, fixedNow)
+  assert.deepEqual(protoZeroCredits.credits, { available: 0, monthly: null, overageEnabled: null })
 
   // 1b. Binding stays pinned to Gemini weekly (1.0) even when Gemini 5h (0.79) or Claude weekly (0.65) is lower
   const geminiWeeklyPinned = normalizeQuotaSummary({
@@ -2956,6 +2990,24 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
     assert.equal(qBtn.classList.contains('is-hot'), true)
     assert.equal(qTitle.textContent, 'Model quota')
     assert.equal(qNum.textContent, '0')
+
+    // Zero personal AI credits stay hidden when overages are not enabled, and show cleanly when overages are on
+    win.zhiyunMeter.updateQuota({
+      ...sampleQuota,
+      credits: { available: 0, monthly: null, overageEnabled: null },
+      bankedResets: 0
+    }, 'zh')
+    assert.equal(qExtras.hidden, true)
+    assert.equal(qExtras.children.length, 0)
+
+    win.zhiyunMeter.updateQuota({
+      ...sampleQuota,
+      credits: { available: 0, monthly: null, overageEnabled: true },
+      bankedResets: 0
+    }, 'zh')
+    assert.equal(qExtras.hidden, false)
+    assert.equal(qExtras.children.length, 1)
+    assert.equal(qExtras.children[0].children[1].textContent, '0')
 
     // Narrow sidebar switches cleanly into compact icon-only mode
     zhiyunRow._width = 140

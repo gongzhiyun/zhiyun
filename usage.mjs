@@ -769,6 +769,83 @@ function extractModelConfigGroups(configs) {
   return groups
 }
 
+function parseCreditEntryAmount(entry) {
+  if (!entry || typeof entry !== 'object') return null
+  const amount = finiteNumber(
+    entry.creditAmount ?? entry.credit_amount ??
+    entry.remainingCredits ?? entry.remaining_credits ??
+    entry.availableCredits ?? entry.available_credits ??
+    entry.amount ?? entry.balance ?? entry.remaining ?? entry.available
+  )
+  if (amount != null) return Math.max(0, amount)
+  // Proto3 omits 0 for int64 creditAmount when a typed credit bucket exists with zero balance.
+  if (entry.creditType || entry.credit_type ||
+      entry.minimumCreditAmountForUsage != null || entry.minimum_credit_amount_for_usage != null) {
+    return 0
+  }
+  return null
+}
+
+function parseCreditBalance(raw) {
+  if (raw == null) return null
+  if (Array.isArray(raw)) {
+    if (!raw.length) return null
+    let total = 0
+    let found = false
+    for (const item of raw) {
+      if (!item || typeof item !== 'object') continue
+      const type = String(item.creditType || item.credit_type || '').toUpperCase()
+      if (/PROMPT|FLOW/.test(type)) continue
+      const amount = parseCreditEntryAmount(item)
+      if (amount == null) continue
+      total += amount
+      found = true
+    }
+    return found ? total : null
+  }
+  const direct = finiteNumber(raw)
+  if (direct != null) return Math.max(0, direct)
+  if (typeof raw === 'object') return parseCreditEntryAmount(raw)
+  return null
+}
+
+function extractCredits(quotaRoot, userStatus, userTier, planStatus, planInfo) {
+  // Ignore legacy Codeium/Windsurf planStatus.availablePromptCredits and
+  // planInfo.monthlyPromptCredits placeholders (e.g. 500 / 50,000), which do not
+  // represent actual Google One / Antigravity AI credits.
+  const tierCredits = parseCreditBalance(userTier.availableCredits ?? userTier.available_credits)
+  const quotaCredits =
+    parseCreditBalance(userStatus.availableCredits ?? userStatus.available_credits) ??
+    parseCreditBalance(quotaRoot.availableAiCredits ?? quotaRoot.available_ai_credits) ??
+    parseCreditBalance(quotaRoot.availableCredits ?? quotaRoot.available_credits) ??
+    parseCreditBalance(quotaRoot.creditBalance ?? quotaRoot.credit_balance ?? quotaRoot.aiCredits ?? quotaRoot.ai_credits)
+  const planCredits =
+    parseCreditBalance(planStatus.availableAiCredits ?? planStatus.available_ai_credits) ??
+    parseCreditBalance(planStatus.availableCredits ?? planStatus.available_credits)
+  const availCredits = tierCredits ?? quotaCredits ?? planCredits
+  const monthlyCredits = (tierCredits == null && quotaCredits == null && planCredits != null)
+    ? finiteNumber(
+      planInfo.monthlyAiCredits ?? planInfo.monthly_ai_credits ??
+      planInfo.monthlyCredits ?? planInfo.monthly_credits
+    )
+    : null
+  const overageRaw =
+    userStatus.overageEnabled ?? userStatus.overage_enabled ??
+    userStatus.enableAiCreditOverages ?? userStatus.enable_ai_credit_overages ??
+    userTier.overageEnabled ?? userTier.overage_enabled ??
+    planStatus.overageEnabled ?? planStatus.overage_enabled ??
+    planStatus.enableAiCreditOverages ?? planStatus.enable_ai_credit_overages ??
+    quotaRoot.overageEnabled ?? quotaRoot.overage_enabled ??
+    quotaRoot.enableAiCreditOverages ?? quotaRoot.enable_ai_credit_overages
+  const overageEnabled = typeof overageRaw === 'boolean' ? overageRaw : null
+  if (availCredits == null && overageEnabled == null) return null
+  return {
+    available: availCredits != null ? Math.max(0, Math.round(availCredits)) : null,
+    monthly: monthlyCredits != null && monthlyCredits > 0 ? Math.round(monthlyCredits) : null,
+    overageEnabled
+  }
+}
+
 function extractBankedResets(quotaRoot, userStatus) {
   const candidates = [
     quotaRoot?.bankedResets, quotaRoot?.banked_resets, quotaRoot?.availableBankedResets,
@@ -820,26 +897,7 @@ function normalizeQuotaParts(quotaRes = null, statusRes = null, configsRes = nul
   )
   let plan = (planName || tierId) ? { name: planName || tierId, tierId, isWorkspace } : null
 
-  const availPrompt = finiteNumber(
-    planStatus.availableAiCredits ?? planStatus.available_ai_credits ??
-    planStatus.availableCredits ?? planStatus.available_credits ??
-    planStatus.availablePromptCredits ?? planStatus.available_prompt_credits ??
-    quotaRoot.availableCredits ?? quotaRoot.available_credits ?? quotaRoot.creditBalance ?? quotaRoot.aiCredits
-  )
-  const monthlyPrompt = finiteNumber(
-    planInfo.monthlyAiCredits ?? planInfo.monthly_ai_credits ??
-    planInfo.monthlyPromptCredits ?? planInfo.monthly_prompt_credits ??
-    planInfo.monthlyCredits ?? planInfo.monthly_credits
-  )
-  const overageRaw = planStatus.overageEnabled ?? planStatus.enableAiCreditOverages ?? quotaRoot.overageEnabled ?? quotaRoot.enableAiCreditOverages
-  const overageEnabled = typeof overageRaw === 'boolean' ? overageRaw : null
-  let credits = (availPrompt != null || overageEnabled != null)
-    ? {
-      available: availPrompt != null ? Math.max(0, Math.round(availPrompt)) : null,
-      monthly: monthlyPrompt != null && monthlyPrompt > 0 ? Math.round(monthlyPrompt) : null,
-      overageEnabled
-    }
-    : null
+  let credits = extractCredits(quotaRoot, userStatus, userTier, planStatus, planInfo)
 
   let bankedResets = extractBankedResets(quotaRoot, userStatus)
 
