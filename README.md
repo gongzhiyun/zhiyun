@@ -64,19 +64,19 @@
       <img src="assets/ruyao.webp" alt="汝窑 · 天青开片" />
       <br />
       <b>汝窑 · 天青开片</b>（浅色）<br />
-      <sub>天青瓷釉 <code>#eff4f1</code> · <code>#376660</code> · <code>#866638</code></sub>
+      <sub>天青瓷釉 <code>#eef3f0</code> · <code>#2e6059</code> · <code>#825e2c</code></sub>
     </td>
     <td align="center" width="33.3%">
       <img src="assets/sunbeam.webp" alt="窗棂 · 竹影斜阳" />
       <br />
       <b>窗棂 · 竹影斜阳</b>（浅色）<br />
-      <sub>暖白纸色 <code>#f7f5ef</code> · <code>#914d34</code> · <code>#896332</code></sub>
+      <sub>暖白宣纸 <code>#f6f3eb</code> · <code>#8f4a30</code> · <code>#865c26</code></sub>
     </td>
     <td align="center" width="33.3%">
       <img src="assets/inkwash.webp" alt="烟岚 · 远山归舟" />
       <br />
       <b>烟岚 · 远山归舟</b>（浅色）<br />
-      <sub>棉宣花青 <code>#f5f6f7</code> · <code>#405b74</code> · <code>#94584c</code></sub>
+      <sub>棉宣花青 <code>#f3f5f7</code> · <code>#395672</code> · <code>#8c5042</code></sub>
     </td>
   </tr>
   <tr>
@@ -84,19 +84,19 @@
       <img src="assets/tenmoku.webp" alt="建盏 · 曜变兔毫" />
       <br />
       <b>建盏 · 曜变兔毫</b>（深色）<br />
-      <sub>玄黑曜变 <code>#191c1e</code> · <code>#89b7ba</code> · <code>#c9ac79</code></sub>
+      <sub>玄黑曜变 <code>#171b1e</code> · <code>#86bcc2</code> · <code>#cfa972</code></sub>
     </td>
     <td align="center" width="33.3%">
       <img src="assets/kintsugi.webp" alt="金缮 · 乌漆流金" />
       <br />
       <b>金缮 · 乌漆流金</b>（深色）<br />
-      <sub>乌漆流金 <code>#1e1d1b</code> · <code>#c9a66b</code> · <code>#d8bd8e</code></sub>
+      <sub>乌漆流金 <code>#1b1917</code> · <code>#d4ad6a</code> · <code>#e2c388</code></sub>
     </td>
     <td align="center" width="33.3%">
       <img src="assets/dusk.webp" alt="暮岚 · 荷塘晚照" />
       <br />
       <b>暮岚 · 荷塘晚照</b>（深色）<br />
-      <sub>暮紫藕荷 <code>#211f29</code> · <code>#d0a6ac</code> · <code>#d6b68e</code></sub>
+      <sub>暮紫藕荷 <code>#1e1b26</code> · <code>#d8a6ae</code> · <code>#ddb98a</code></sub>
     </td>
   </tr>
 </table>
@@ -266,26 +266,26 @@ node --test usage.test.mjs
 
 **[汝窑 · 天青开片](assets/ruyao.webp)**
 
-北宋汝窑天青瓷釉平面微距，柔光满幅无器皿边缘。左半为温润素净的雨过天青玉釉，右侧自然透出多层蝉翼冰裂开片，几缕极细古铜金丝随釉层起伏隐现。
+北宋汝窑天青釉莲瓣温碗博物馆级微距特写。左半为素净柔润的雨过天青雾光留白，右侧舒展出温润如玉的莲花口沿与微露香灰胎边，积釉深处透出清透蝉翼冰裂纹与一缕游丝香槟金丝。
 
 **[窗棂 · 竹影斜阳](assets/sunbeam.webp)**
 
-暖白手工宣纸纤维底色，午后斜阳自右上洒入。宋式菱格窗棂淡影与挺拔竹节、利落竹叶虚实相生，近实远虚，在纸面上投下温润沉静的赭墨竹影。
+手工暖白桑皮宣纸纤维底色，午后斜阳自右上洒入。宋式步步锦木构窗棂光影柔焦铺展，与多层虚实相生的疏竹清影在暖金光池中错落交叠。
 
 **[烟岚 · 远山归舟](assets/inkwash.webp)**
 
-南宋马夏边角山水，淡青灰素绢设色。右侧山峦以斧劈皴淡墨层层退入云岚，磐石双松苍劲挺拔，一叶戴笠孤舟缓行于平静水面，水天在左侧融为大面积留白。
+南宋马夏边角水墨山水，素绢冷雾设色。右侧远山以花青淡墨破墨退入云岚，苍松危石轻笼雾霭，一叶淡赭蓬舟与戴笠渔翁独行于大面积静水留白之中。
 
 **[建盏 · 曜变兔毫](assets/tenmoku.webp)**
 
-南宋建窑黑釉平面微距，左半为温润哑光铁黑釉面与细微棕眼，右侧顺窑变流势倾泻出克制的银蓝与古铜铁锈兔毫结晶丝纹，点缀微弱油滴结晶光泽。
+南宋建窑曜变天目黑釉微距，取「碗中宇宙」之意境。左半为镜面般沉静的玄黑铁釉，右侧釉层深处流淌出孔雀天青、窑变靛蓝与古铜金星云般的曜变流光。
 
 **[金缮 · 乌漆流金](assets/kintsugi.webp)**
 
-深沉温润的手工黑大漆（推光乌漆）平面微距，左半完整静谧。右侧一道舒展修长的自然裂脉以古法哑光本金消粉平嵌修补，向边缘生出两三道渐细的 Y 形金丝支脉。
+古法推光乌漆（黑大漆）微距，左半温润静谧。右侧一道优雅曲折的自然裂脉以哑光消粉泥金平嵌修补，向边缘生出游丝细金支脉，主脉旁轻撒微茫梨地金粉雾。
 
 **[暮岚 · 荷塘晚照](assets/dusk.webp)**
 
-深暮紫老绢工笔设色。右侧荷叶以沉稳石青石绿矿彩与细金叶脉清晰托底，一朵半开藕荷莲、高挑花苞与青铜莲蓬亭亭立于暮色微光中，水面几笔极简玫瑰金细纹。
+深暮紫老绢没骨荷影。右侧一朵温润微光的白粉玉荷与高挑花苞静立暮色，石青石绿没骨荷叶边缘融于暮绢并勾以泥金细脉，水底仅以两缕极简玫瑰金细涟承托晚照余韵。
 
 </details>

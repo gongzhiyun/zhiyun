@@ -8,7 +8,7 @@ export function installMeter(initialLang = 'zh') {
   // Song-style serif for headings, theme-reactive body font, and faint paper grain under popovers.
   const SERIF = `var(--zy-font-display,"Iowan Old Style",Georgia,"Source Han Serif SC","Songti SC","STSong","Noto Serif CJK SC",serif)`
   const SANS = `var(--zy-font-body,-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif)`
-  const GRAIN = `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .07 0'/></filter><rect width='160' height='160' filter='url(%23g)'/></svg>") 0 0/160px 160px`
+  const GRAIN = `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .09 0'/></filter><rect width='160' height='160' filter='url(%23g)'/></svg>") 0 0/160px 160px`
   root.innerHTML = `
     <style>
       :host { display:inline-flex; flex:none; align-items:center; align-self:center; vertical-align:middle; -webkit-app-region:no-drag }
@@ -29,16 +29,23 @@ export function installMeter(initialLang = 'zh') {
       #segs circle { stroke-linecap:butt; transition:stroke-dasharray .4s cubic-bezier(.22,1,.36,1),stroke-dashoffset .4s cubic-bezier(.22,1,.36,1) }
       section {
         --ink:var(--zy-ink,var(--foreground,CanvasText));
+        --accent:var(--zy-accent,var(--primary,#2e6059));
+        --gold:var(--zy-gold,#825e2c);
         --soft:color-mix(in srgb,var(--ink) 68%,transparent);
         --line:var(--zy-line,color-mix(in srgb,var(--ink) 12%,transparent));
         position:fixed; inset:auto; margin:0; box-sizing:border-box; width:min(348px,calc(100vw - 20px));
-        background:${GRAIN},color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 95%,transparent);
-        backdrop-filter:blur(20px) saturate(1.15); color:var(--ink);
-        border:1px solid var(--line); border-radius:16px;
+        background:${GRAIN},color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 96%,transparent);
+        backdrop-filter:blur(22px) saturate(1.16); color:var(--ink);
+        border:1px solid var(--line); border-radius:16px; overflow:hidden;
         padding:14px 16px 13px;
-        box-shadow:0 14px 42px rgba(6,20,24,.20),0 2px 6px rgba(6,20,24,.07),inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.12));
+        box-shadow:0 16px 46px rgba(6,20,24,.22),0 2px 8px rgba(6,20,24,.08),inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.16));
         font:12.5px/1.45 ${SANS};
         font-variant-numeric:tabular-nums; text-align:left; white-space:normal
+      }
+      section::before {
+        content:""; position:absolute; left:0; right:0; top:0; height:1.5px; pointer-events:none;
+        background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 66%,transparent) 26%,var(--gold) 52%,color-mix(in srgb,var(--accent) 66%,transparent) 76%,transparent);
+        opacity:.52
       }
       section:popover-open { animation:capIn .15s cubic-bezier(.22,1,.36,1) }
       @keyframes capIn { from { opacity:.6; transform:translateY(4px) scale(.985) } to { opacity:1; transform:none } }
@@ -135,21 +142,21 @@ export function installMeter(initialLang = 'zh') {
           --hover:color-mix(in srgb,var(--accent) 8%,transparent);
           --folio:color-mix(in srgb,var(--accent) 6%,transparent);
           --err:#c44536;
-          /* Default palette when no Zhiyun window theme is active. */
-          --hud-bg:var(--zy-hud-bg,color-mix(in srgb,var(--accent) 8%,rgba(13,19,24,.95)));
-          --hud-ink:#edf1ee;                                         /* 月白 */
-          --hud-muted:#c6cfcb;
-          --hud-sub:#8e9b98;
-          --hud-line:rgba(206,224,218,.13);
-          --hud-in:color-mix(in srgb,var(--celadon) 45%,#c2e1dc);     /* 天青 · input / TTFT */
-          --hud-think:#c3a7c6;                                       /* 藕荷 · thinking */
-          --hud-good:#a9c98f;                                        /* 竹青 · cache hit / speed */
-          --hud-aux:#a0abcf;                                         /* 黛蓝 · auxiliary */
-          --hud-gold:color-mix(in srgb,var(--gold) 45%,#f1dcae);     /* 缃金 · cost */
-          --hud-low:#dc9b63;                                         /* 橘 · low */
-          --hud-hot:#e3876f;                                         /* 朱砂 · error / hot */
-          --hud-glow-a:color-mix(in srgb,var(--hud-in) 15%,transparent);
-          --hud-glow-b:color-mix(in srgb,var(--hud-gold) 11%,transparent);
+          /* Default Song mineral palette when no Zhiyun window theme is active. */
+          --hud-bg:var(--zy-hud-bg,color-mix(in srgb,var(--accent) 7%,rgba(15,20,24,.95)));
+          --hud-ink:#eceee9;                                         /* 月白 */
+          --hud-muted:#c4cdc9;
+          --hud-sub:#8c9a97;
+          --hud-line:rgba(206,224,218,.12);
+          --hud-in:color-mix(in srgb,var(--celadon) 48%,#b4d9d5);     /* 天青 · input / TTFT */
+          --hud-think:#b9a4c2;                                       /* 素藕荷 · thinking */
+          --hud-good:#95be9e;                                        /* 竹青 · cache hit / speed */
+          --hud-aux:#98a9cb;                                         /* 黛蓝 · auxiliary */
+          --hud-gold:color-mix(in srgb,var(--gold) 52%,#e4cb97);     /* 泥金 · cost */
+          --hud-low:#d89a5c;                                         /* 秋橘 · low */
+          --hud-hot:#df7e6b;                                         /* 朱砂 · error / hot */
+          --hud-glow-a:color-mix(in srgb,var(--hud-in) 13%,transparent);
+          --hud-glow-b:color-mix(in srgb,var(--hud-gold) 10%,transparent);
           font:12px/1.4 ${SANS};
           color:var(--ink); font-variant-numeric:tabular-nums
         }
@@ -317,13 +324,13 @@ export function installMeter(initialLang = 'zh') {
         }
         @keyframes glide { from { transform:translateX(-110%) } to { transform:translateX(290%) } }
 
-        /* Sparkline & context pace strip */
+        /* Sparkline & context pace strip — airy hairline dividers instead of nested boxes */
         .hero-spark {
           display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:9px;
-          padding:5.5px 9px; border-radius:9px;
-          background:rgba(4,8,12,.26); border:1px solid var(--hud-line)
+          padding:7px 2px 1px; margin-top:1px; border-radius:0;
+          background:transparent; border:0; border-top:1px solid var(--hud-line)
         }
-        .spark-tabs { display:inline-flex; gap:2px; padding:2px; border-radius:6px; background:rgba(4,8,12,.32); border:1px solid var(--hud-line) }
+        .spark-tabs { display:inline-flex; gap:2px; padding:2px; border-radius:6px; background:color-mix(in srgb,var(--hud-ink) 6%,transparent); border:1px solid var(--hud-line) }
         .spark-tab {
           height:18px; padding:0 6px; border-radius:4.5px; font-size:10px; font-weight:560; color:var(--hud-sub);
           transition:background .14s ease,color .14s ease
@@ -336,20 +343,20 @@ export function installMeter(initialLang = 'zh') {
         .spark-stat.is-hit b { color:var(--hud-good) }
         .hero-pace {
           display:flex; align-items:center; justify-content:space-between; gap:8px;
-          padding:4px 9px; border-radius:8px; font-size:10.5px; color:var(--hud-muted);
-          background:color-mix(in srgb,var(--hud-in) 8%,transparent); border:1px solid color-mix(in srgb,var(--hud-in) 20%,transparent)
+          padding:4.5px 9px; border-radius:0 7px 7px 0; font-size:10.5px; color:var(--hud-muted);
+          background:color-mix(in srgb,var(--hud-in) 7%,transparent); border:0; border-left:2px solid color-mix(in srgb,var(--hud-in) 58%,transparent)
         }
         .hero-pace b { font-weight:620; color:var(--hud-in) }
-        .hero-pace.is-warn { background:color-mix(in srgb,var(--hud-gold) 10%,transparent); border-color:color-mix(in srgb,var(--hud-gold) 30%,transparent); color:color-mix(in srgb,var(--hud-gold) 45%,var(--hud-ink)) }
+        .hero-pace.is-warn { background:color-mix(in srgb,var(--hud-gold) 9%,transparent); border-left-color:var(--hud-gold); color:color-mix(in srgb,var(--hud-gold) 45%,var(--hud-ink)) }
         .hero-pace.is-warn b,.hero-pace.is-warn .pace-hint { color:var(--hud-gold) }
-        .hero-pace.is-hot { background:color-mix(in srgb,var(--hud-hot) 11%,transparent); border-color:color-mix(in srgb,var(--hud-hot) 34%,transparent); color:color-mix(in srgb,var(--hud-hot) 40%,var(--hud-ink)) }
+        .hero-pace.is-hot { background:color-mix(in srgb,var(--hud-hot) 10%,transparent); border-left-color:var(--hud-hot); color:color-mix(in srgb,var(--hud-hot) 40%,var(--hud-ink)) }
         .hero-pace.is-hot b,.hero-pace.is-hot .pace-hint { color:var(--hud-hot) }
         .pace-hint { font-size:10.5px; font-weight:600; white-space:nowrap; letter-spacing:.01em }
         .hero-family {
           display:flex; align-items:center; justify-content:space-between; gap:8px;
-          padding:4.5px 9px; border-radius:8px; font-size:10.5px; color:color-mix(in srgb,var(--hud-think) 55%,var(--hud-ink));
-          background:color-mix(in srgb,var(--hud-think) 9%,transparent);
-          border:1px solid color-mix(in srgb,var(--hud-think) 24%,transparent)
+          padding:4.5px 9px; border-radius:0 7px 7px 0; font-size:10.5px; color:color-mix(in srgb,var(--hud-think) 55%,var(--hud-ink));
+          background:color-mix(in srgb,var(--hud-think) 7.5%,transparent);
+          border:0; border-left:2px solid color-mix(in srgb,var(--hud-think) 58%,transparent)
         }
         .hero-family .fam-left { display:inline-flex; align-items:center; gap:5px; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
         .hero-family .fam-dot { width:5.5px; height:5.5px; border-radius:50%; background:var(--hud-think); flex:none }
@@ -437,9 +444,9 @@ export function installMeter(initialLang = 'zh') {
         }
         .tools-list { display:flex; flex-wrap:wrap; gap:4.5px }
         .tool-chip {
-          display:inline-flex; align-items:center; gap:4px; padding:2px 6.5px; border-radius:6px;
-          background:color-mix(in srgb,var(--hud-ink) 6%,transparent);
-          border:1px solid color-mix(in srgb,var(--hud-aux) 24%,transparent); font-size:10.5px; color:var(--hud-ink); max-width:100%; overflow-wrap:anywhere
+          display:inline-flex; align-items:center; gap:4px; padding:1.5px 6px; border-radius:5px;
+          background:color-mix(in srgb,var(--hud-ink) 5.5%,transparent);
+          border:1px solid color-mix(in srgb,var(--hud-ink) 9%,transparent); font-size:10.5px; color:var(--hud-ink); max-width:100%; overflow-wrap:anywhere
         }
         .tool-chip.is-err { color:var(--hud-hot); background:color-mix(in srgb,var(--hud-hot) 12%,transparent); border-color:color-mix(in srgb,var(--hud-hot) 36%,transparent) }
         .tool-chip .mcp-tag { font-size:9.5px; font-weight:650; color:var(--hud-in) }
@@ -487,29 +494,38 @@ export function installMeter(initialLang = 'zh') {
           #live,#calls {
             --hud-ink:var(--ink);
             --hud-muted:color-mix(in srgb,var(--ink) 78%,var(--hud-bg));
-            --hud-sub:color-mix(in srgb,var(--ink) 69%,var(--hud-bg));
+            --hud-sub:color-mix(in srgb,var(--ink) 64%,var(--hud-bg));
             --hud-line:var(--line);
             --hud-in:var(--accent);
             --hud-good:var(--accent);
             --hud-think:var(--hud-muted);
             --hud-aux:var(--hud-sub);
             --hud-gold:var(--gold);
-            --hud-low:light-dark(#885513,#dc9b63);
-            --hud-hot:light-dark(#a3332a,#ef9586);
+            --hud-low:light-dark(#865314,#dc9b63);
+            --hud-hot:light-dark(#a13228,#ef9586);
+            --hud-glow-a:color-mix(in srgb,var(--accent) 7%,transparent);
+            --hud-glow-b:color-mix(in srgb,var(--gold) 5%,transparent);
             color-scheme:var(--zy-scheme);
           }
           #live,#live.running,#live.changed {
-            border-color:transparent; border-radius:7px; background:transparent; box-shadow:none; animation:none
+            border-color:transparent; border-radius:8px; background:transparent; box-shadow:none; animation:none
           }
-          #live:hover,#live[aria-expanded=true] { background:var(--hover); box-shadow:none }
+          #live:hover,#live[aria-expanded=true] {
+            background:var(--hover); border-color:color-mix(in srgb,var(--accent) 22%,transparent); box-shadow:none
+          }
           #live .beat i,#calls .head-beat i { background:var(--accent) }
+          #live .beat i:last-child,#calls .head-beat i:last-child { background:var(--gold) }
           #live .ttft b,#live .rate:not(.is-low) b { color:var(--hud-muted); font-weight:520 }
           #calls {
-            background:var(--hud-bg); backdrop-filter:none; border-color:var(--line); border-radius:12px;
-            box-shadow:0 8px 26px light-dark(rgba(41,39,32,.10),rgba(0,0,0,.28)),0 2px 6px light-dark(rgba(41,39,32,.04),rgba(0,0,0,.12))
+            backdrop-filter:none; border-color:var(--line); border-radius:14px;
+            box-shadow:0 16px 42px light-dark(rgba(28,45,44,.14),rgba(0,0,0,.42)),0 2px 8px light-dark(rgba(28,45,44,.06),rgba(0,0,0,.20)),inset 0 1px 0 var(--zy-spec,transparent)
           }
-          #calls::before,#calls .hero-bar::after { content:none }
-          #calls .hero-spark,#calls .hero-family,#calls .hero-model { background:transparent; border-color:var(--line) }
+          #calls::before {
+            opacity:.62;
+            background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 70%,transparent) 26%,var(--gold) 52%,color-mix(in srgb,var(--accent) 70%,transparent) 76%,transparent)
+          }
+          #calls .hero-bar::after { content:none }
+          #calls .hero-model { background:color-mix(in srgb,var(--accent) 7%,transparent); border-color:color-mix(in srgb,var(--accent) 18%,transparent); color:var(--accent) }
           #calls .spark-tabs { background:var(--zy-base) }
           #calls .turn-head i { background:var(--hud-bg) }
           #calls #live-pill i,#calls .fam-dot { box-shadow:none }
@@ -973,7 +989,11 @@ export function installMeter(initialLang = 'zh') {
       if (sum) {
         countEl.title = [countText, sum.duration != null ? seconds(sum.duration) : '', sum.logged ? txt('工具 ','Tools ') + sum.tools : ''].filter(Boolean).join(' · ')
       }
+      const singlePage = data.pages <= 1 && page === 0
       get('#page').textContent = (page + 1) + ' / ' + data.pages
+      get('#page').hidden = singlePage
+      get('#prev').hidden = singlePage
+      get('#next').hidden = singlePage
       get('#prev').disabled = !page
       get('#prev').title = txt('上一页','Previous page')
       get('#next').disabled = page >= data.pages - 1
@@ -2123,7 +2143,7 @@ export function installMeter(initialLang = 'zh') {
     const title = zh ? '上下文容量' : 'Context window'
     host.style.setProperty('--tint', ratio >= .95 ? '#c4473a' : ratio >= .8 ? '#c98a2b' : 'var(--zy-accent, var(--primary, #2e8b7a))')
     button.setAttribute('aria-label', (zh ? '知韫 · ' : 'Zhiyun · ') + title + ' ' + pct(ratio))
-    const colors = ['#2f8a78','#4c7fa3','#c88d32','#7d6ea6','#c46849','#5ca39d','#968262','#869599']
+    const colors = ['#357a70','#4b7396','#ba8636','#7a6b9e','#b86144','#56968f','#8f7a58','#7d8d91']
     const parts = groups.length ? groups : [{ tokens:used }]
     // Calm: the ring mirrors the category bar. Under pressure: one warning arc.
     const pressed = ratio >= .8

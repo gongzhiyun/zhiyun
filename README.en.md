@@ -64,19 +64,19 @@
       <img src="assets/ruyao.webp" alt="Ru Glaze · Celadon crackle" />
       <br />
       <b>Ru Glaze · Celadon crackle</b> (Light)<br />
-      <sub>Celadon porcelain <code>#eff4f1</code> · <code>#376660</code> · <code>#866638</code></sub>
+      <sub>Celadon porcelain <code>#eef3f0</code> · <code>#2e6059</code> · <code>#825e2c</code></sub>
     </td>
     <td align="center" width="33.3%">
       <img src="assets/sunbeam.webp" alt="Lattice · Sunlit bamboo" />
       <br />
       <b>Lattice · Sunlit bamboo</b> (Light)<br />
-      <sub>Warm paper <code>#f7f5ef</code> · <code>#914d34</code> · <code>#896332</code></sub>
+      <sub>Warm Xuan paper <code>#f6f3eb</code> · <code>#8f4a30</code> · <code>#865c26</code></sub>
     </td>
     <td align="center" width="33.3%">
       <img src="assets/inkwash.webp" alt="Ink Mist · Lone skiff" />
       <br />
       <b>Ink Mist · Lone skiff</b> (Light)<br />
-      <sub>Cotton-paper mist <code>#f5f6f7</code> · <code>#405b74</code> · <code>#94584c</code></sub>
+      <sub>Cotton-silk mist <code>#f3f5f7</code> · <code>#395672</code> · <code>#8c5042</code></sub>
     </td>
   </tr>
   <tr>
@@ -84,19 +84,19 @@
       <img src="assets/tenmoku.webp" alt="Tenmoku · Hare's-fur glaze" />
       <br />
       <b>Tenmoku · Hare's-fur glaze</b> (Dark)<br />
-      <sub>Yohen black glaze <code>#191c1e</code> · <code>#89b7ba</code> · <code>#c9ac79</code></sub>
+      <sub>Yohen black glaze <code>#171b1e</code> · <code>#86bcc2</code> · <code>#cfa972</code></sub>
     </td>
     <td align="center" width="33.3%">
       <img src="assets/kintsugi.webp" alt="Kintsugi · Gilded seams" />
       <br />
       <b>Kintsugi · Gilded seams</b> (Dark)<br />
-      <sub>Lacquer &amp; gold <code>#1e1d1b</code> · <code>#c9a66b</code> · <code>#d8bd8e</code></sub>
+      <sub>Urushi lacquer &amp; gold <code>#1b1917</code> · <code>#d4ad6a</code> · <code>#e2c388</code></sub>
     </td>
     <td align="center" width="33.3%">
       <img src="assets/dusk.webp" alt="Dusk · Evening lotus" />
       <br />
       <b>Dusk · Evening lotus</b> (Dark)<br />
-      <sub>Twilight lotus <code>#211f29</code> · <code>#d0a6ac</code> · <code>#d6b68e</code></sub>
+      <sub>Twilight silk lotus <code>#1e1b26</code> · <code>#d8a6ae</code> · <code>#ddb98a</code></sub>
     </td>
   </tr>
 </table>
@@ -266,26 +266,26 @@ Three craft themes (Ru Glaze, Tenmoku, Kintsugi) use straight-on museum macro ma
 
 **[Ru Glaze · Celadon crackle](assets/ruyao.webp)**
 
-Flat overhead museum macro of Northern Song Ru-ware pale sky-celadon porcelain glaze in soft diffused skylight. Serene uncracked glaze across the left plane gives way to multi-layered translucent ice-crackle (cicada-wing crazing) with whisper-thin antique sesame-bronze mineral veins on the right.
+Minimalist museum macro of a Northern Song Ru-ware celadon lotus-petal bowl emerging from uninterrupted misty sky-celadon gallery light on the left. Its sculpted scalloped rim and luminous milky-jade interior reveal sub-surface cicada-wing ice-crackle and a single gossamer champagne-gold jinsi filament.
 
 **[Lattice · Sunlit bamboo](assets/sunbeam.webp)**
 
-Tactile warm cream handmade xuan paper bathed in late-afternoon honey sunlight from the upper right. Geometric Song diamond-lattice window shadows layer behind crisp segmented bamboo culms and sharp tapered leaf clusters.
+Architectural still-life on warm handmade mulberry xuan paper. Late-afternoon honey sunlight streams diagonally through a Song Dynasty bubujin timber lattice window on the right, casting soft-penumbra golden light pools layered with calligraphic translucent bamboo shadows.
 
 **[Ink Mist · Lone skiff](assets/inkwash.webp)**
 
-Southern Song Ma-Xia one-corner landscape on fine pale woven silk. Receding mineral slate-indigo peaks painted with axe-cut brushwork rise out of mist beside a rocky pine cape, while a tiny covered wooden skiff and boatman glide across calm water merging into open silk on the left.
+Southern Song Ma-Xia one-corner ink-wash landscape on cool silver-mist silk. Translucent slate-indigo peaks dissolve into rolling mountain mist beside a mist-veiled crag and windswept pine, while a solitary sage in a pale-ochre covered skiff drifts across expansive open water on the left.
 
 **[Tenmoku · Hare's-fur glaze](assets/tenmoku.webp)**
 
-Straight-on museum macro of Southern Song Jian-ware dark iron-black stoneware glaze. Velvet-matte iron black with fine kiln pores on the left transitions into gravity-drawn silver-teal and oxidized bronze hare's-fur crystal striations and a delicate oil-spot fleck on the right.
+Museum macro inspired by National Treasure Yohen Tenmoku ("universe in a tea bowl"). Mirror-smooth iron-black ceramic glaze on the left sweeps into a luminous sub-surface galaxy of peacock-celadon, kiln sapphire, and spun antique gold-bronze stardust on the right.
 
 **[Kintsugi · Gilded seams](assets/kintsugi.webp)**
 
-Straight-on museum macro of hand-rubbed velvety obsidian black urushi lacquer. An unbroken calm left field balances one sinuous organic ceramic fracture on the right, flush-inlaid with softly burnished matte antique 24k gold powder splitting into tapering Y-junction hairlines.
+Museum macro of hand-rubbed satin-gloss black urushi lacquer. An unbroken warm obsidian left plane balances a calligraphic S-curved antique matte 24k gold-dust seam on the right, splitting into spider-silk hairline tributaries accompanied by a whisper-faint nashiji gold-dust halo.
 
 **[Dusk · Evening lotus](assets/dusk.webp)**
 
-Song-dynasty fine-brush gongbi lotus nocturne on deep smoked twilight-plum silk. Cool mineral-slate lotus pads with fine antique-gold veins separate crisply from the dark ground, framing a luminous half-open dusty-rose lotus, a rising pointed bud, a bronze seedpod, and sparse rose-gold water glints.
+Southern Song boneless mogu lotus study on deep twilight plum-indigo aged silk. A luminous alabaster-blush half-open lotus and poised bud rise above mist-softened malachite-teal leaves traced with hairline antique-gold veins, grounded by two quiet rose-gold twilight ripples.
 
 </details>

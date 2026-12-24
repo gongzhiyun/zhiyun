@@ -78,48 +78,58 @@ const LEGACY_THEMES = {
   indigo: 'tenmoku'
 }
 const themes = {
-  ruyao:    { background: '#eff4f1', foregroundOverride: '#1f302f', primary: '#376660', primaryForegroundOverride: '#f7fcfa', codeForegroundOverride: '#325951' },
-  sunbeam:  { background: '#f7f5ef', foregroundOverride: '#292720', primary: '#914d34', primaryForegroundOverride: '#fffaf2', codeForegroundOverride: '#77402c' },
-  inkwash:  { background: '#f5f6f7', foregroundOverride: '#222c36', primary: '#405b74', primaryForegroundOverride: '#fcfdff', codeForegroundOverride: '#354f66' },
-  tenmoku:  { background: '#191c1e', foregroundOverride: '#e3e4e0', primary: '#89b7ba', primaryForegroundOverride: '#152629', codeForegroundOverride: '#a8c9c6' },
-  kintsugi: { background: '#1e1d1b', foregroundOverride: '#e6e2d9', primary: '#c9a66b', primaryForegroundOverride: '#251e16', codeForegroundOverride: '#dbc298' },
-  dusk:     { background: '#211f29', foregroundOverride: '#e8e3e5', primary: '#d0a6ac', primaryForegroundOverride: '#2b1c21', codeForegroundOverride: '#ddbfc5' }
+  ruyao:    { background: '#eef3f0', foregroundOverride: '#1c2d2c', primary: '#2e6059', primaryForegroundOverride: '#f7fcfa', codeForegroundOverride: '#27524c' },
+  sunbeam:  { background: '#f6f3eb', foregroundOverride: '#2a261f', primary: '#8f4a30', primaryForegroundOverride: '#fffaf3', codeForegroundOverride: '#733c27' },
+  inkwash:  { background: '#f3f5f7', foregroundOverride: '#1f2a35', primary: '#395672', primaryForegroundOverride: '#fafdff', codeForegroundOverride: '#2e4760' },
+  tenmoku:  { background: '#171b1e', foregroundOverride: '#e6e7e3', primary: '#86bcc2', primaryForegroundOverride: '#102226', codeForegroundOverride: '#a4d0cf' },
+  kintsugi: { background: '#1b1917', foregroundOverride: '#ebe5da', primary: '#d4ad6a', primaryForegroundOverride: '#21190f', codeForegroundOverride: '#e3c999' },
+  dusk:     { background: '#1e1b26', foregroundOverride: '#ece5e8', primary: '#d8a6ae', primaryForegroundOverride: '#281820', codeForegroundOverride: '#e4c2c8' }
 }
 const accents = {
   ruyao: {
-    dark: false, gold: '#866638', celadon: '#85aba3', surface: '#fafbf9', sidebar: '#e4ece8',
-    glow: 'rgba(31,48,47,.08)', seal: ['#2c7d78', '#1d615d', '#124240', '#f4fbfa', '#092423'],
-    composer: 'linear-gradient(#b0cfc6, #b0cfc6) bottom / 100% 2px no-repeat, linear-gradient(175deg, #fcfefa 5%, #f2f8f5 87%, #e4efea)',
-    position: 'calc(88% + var(--zy-offset) * .7) 50%', homeLight: '56% 84% at 92% 50%', chatLight: '38% 80% at 97% 50%', textVeil: 46
+    dark: false, gold: '#825e2c', celadon: '#7ca69c', surface: '#fafcf9', sidebar: '#e3ebe6',
+    spec: 'rgba(255,255,255,.86)', glow: 'rgba(28,45,44,.11)',
+    seal: ['#2d7a73', '#1d5d58', '#113f3c', '#f5fcfa', '#092321'],
+    composer: 'linear-gradient(90deg, transparent, #7ca69c66 26%, #bfd9d1cc 52%, #9a7a4a55 76%, transparent) center top / 88% 1px no-repeat, linear-gradient(#a8cac0, #a8cac0) bottom / 100% 2px no-repeat, linear-gradient(176deg, #fcfefa 4%, #f2f8f5 86%, #e4efea)',
+    position: 'calc(80% + var(--zy-offset) * .7) 52%', homeLight: '60% 88% at 78% 52%', chatLight: '42% 84% at 88% 52%', textVeil: 44
   },
   sunbeam: {
-    dark: false, gold: '#896332', celadon: '#878b76', surface: '#fffefb', sidebar: '#edeae1',
-    glow: 'rgba(41,39,32,.08)', seal: ['#b56548', '#914d34', '#713923', '#fffaf2', '#462419'],
-    position: 'calc(85% + var(--zy-offset) * .85) 45%', homeLight: '58% 85% at 93% 44%', chatLight: '38% 82% at 98% 45%', textVeil: 52
+    dark: false, gold: '#865c26', celadon: '#7e886f', surface: '#fffdf8', sidebar: '#ece7dc',
+    spec: 'rgba(255,252,244,.90)', glow: 'rgba(42,38,31,.11)',
+    seal: ['#b46144', '#8f4a30', '#6d3621', '#fffaf3', '#442014'],
+    composer: 'linear-gradient(90deg, transparent, #c99a5b66 24%, #b4614478 52%, #c99a5b55 78%, transparent) center top / 86% 1px no-repeat, linear-gradient(176deg, #fffefb 5%, #fbf7ee 87%, #f1e9db)',
+    position: 'calc(82% + var(--zy-offset) * .8) 54%', homeLight: '60% 88% at 76% 54%', chatLight: '42% 84% at 86% 54%', textVeil: 50
   },
   inkwash: {
-    dark: false, gold: '#94584c', celadon: '#8aa4be', surface: '#fcfdfe', sidebar: '#eaeef1',
-    glow: 'rgba(34,44,54,.08)', seal: ['#4c7199', '#375678', '#243c57', '#f6f9fd', '#122030'],
-    position: 'calc(80% + var(--zy-offset) * .6) 66%', homeLight: '62% 86% at 88% 66%', chatLight: '46% 80% at 94% 66%', textVeil: 48
+    dark: false, gold: '#8c5042', celadon: '#809db8', surface: '#fcfdfe', sidebar: '#e7ecf0',
+    spec: 'rgba(255,255,255,.88)', glow: 'rgba(31,42,53,.11)',
+    seal: ['#486e96', '#335275', '#213954', '#f6faff', '#101e2e'],
+    composer: 'linear-gradient(90deg, transparent, #39567252 24%, #809db888 52%, #8c504252 76%, transparent) center top / 86% 1px no-repeat, linear-gradient(176deg, #fdfeff 5%, #f5f8fa 87%, #e9eff4)',
+    position: 'calc(78% + var(--zy-offset) * .6) 64%', homeLight: '66% 90% at 78% 62%', chatLight: '48% 84% at 88% 62%', textVeil: 46
   },
   tenmoku: {
-    dark: true, gold: '#c9ac79', celadon: '#579096', surface: '#222628', sidebar: '#141718',
-    glow: 'rgba(4,7,12,.24)', seal: ['#478494', '#316473', '#1f4452', '#f0fafc', '#0c2029'],
-    lineBase: '#dce9f2', veil: ['#141718', '#171a1c', '#191c1e', '#121516'],
-    composer: 'linear-gradient(90deg, transparent, #507b8366 36%, #87a6ab 56%, #b69a6f99 73%, transparent) center top / 88% 1px no-repeat',
-    position: 'calc(88% + var(--zy-offset) * .7) 46%', homeLight: '58% 84% at 92% 48%', chatLight: '38% 80% at 97% 48%', textVeil: 56
+    dark: true, gold: '#cfa972', celadon: '#579299', surface: '#202528', sidebar: '#121518',
+    spec: 'rgba(190,228,234,.13)', glow: 'rgba(3,7,12,.38)',
+    seal: ['#4a8a9a', '#316676', '#1d4452', '#f0fbfd', '#0b1e26'],
+    lineBase: '#dcebf2', veil: ['#121518', '#15191c', '#171b1e', '#101316'],
+    composer: 'linear-gradient(90deg, transparent, #4d879370 26%, #89bfc4b8 52%, #cfa97299 74%, transparent) center top / 88% 1px no-repeat, linear-gradient(180deg, #252b2f 0%, #1f2427 100%)',
+    position: 'calc(80% + var(--zy-offset) * .7) 50%', homeLight: '62% 88% at 76% 50%', chatLight: '44% 84% at 86% 50%', textVeil: 54
   },
   kintsugi: {
-    dark: true, gold: '#d8bd8e', celadon: '#8ba693', surface: '#282724', sidebar: '#181715',
-    glow: 'rgba(6,5,4,.24)', seal: ['#b88f50', '#946e38', '#6b4d24', '#fff9ee', '#38250e'],
-    lineBase: '#f0e6d6', veil: ['#181715', '#1b1a18', '#1e1d1b', '#161513'],
-    position: 'calc(84% + var(--zy-offset) * .85) 44%', homeLight: '54% 84% at 90% 44%', chatLight: '36% 80% at 96% 44%', textVeil: 58
+    dark: true, gold: '#e2c388', celadon: '#88a691', surface: '#25231f', sidebar: '#151412',
+    spec: 'rgba(242,216,162,.15)', glow: 'rgba(5,4,3,.40)',
+    seal: ['#c49852', '#9b7336', '#6e4e21', '#fffaf0', '#38240c'],
+    lineBase: '#f3e7d2', veil: ['#151412', '#181614', '#1b1917', '#12110f'],
+    composer: 'linear-gradient(90deg, transparent, #9b733666 22%, #e8cb8ed4 52%, #c9a05d88 76%, transparent) center top / 90% 1px no-repeat, linear-gradient(180deg, #2b2823 0%, #23211d 100%)',
+    position: 'calc(80% + var(--zy-offset) * .8) 48%', homeLight: '60% 88% at 76% 48%', chatLight: '42% 84% at 86% 48%', textVeil: 54
   },
   dusk: {
-    dark: true, gold: '#d6b68e', celadon: '#779ba8', surface: '#2b2833', sidebar: '#1c1a22',
-    glow: 'rgba(8,6,14,.24)', seal: ['#9e6d80', '#7b5062', '#573545', '#fcf5f8', '#2d1822'],
-    lineBase: '#eae0f4', veil: ['#1c1a22', '#1e1c26', '#211f29', '#191720'],
-    position: 'calc(84% + var(--zy-offset) * .85) 48%', homeLight: '60% 86% at 88% 48%', chatLight: '38% 82% at 95% 46%', textVeil: 52
+    dark: true, gold: '#ddb98a', celadon: '#7da3b0', surface: '#282433', sidebar: '#181620',
+    spec: 'rgba(240,206,216,.13)', glow: 'rgba(7,5,14,.38)',
+    seal: ['#a66f84', '#815165', '#5a3547', '#fdf5f8', '#2d1722'],
+    lineBase: '#ede0f6', veil: ['#181620', '#1b1823', '#1e1b26', '#15131c'],
+    composer: 'linear-gradient(90deg, transparent, #7da3b066 26%, #dfb0b7bd 52%, #ddb98a88 76%, transparent) center top / 88% 1px no-repeat, linear-gradient(180deg, #2e293a 0%, #262230 100%)',
+    position: 'calc(82% + var(--zy-offset) * .8) 50%', homeLight: '62% 88% at 78% 48%', chatLight: '44% 84% at 88% 48%', textVeil: 50
   }
 }
 const resolveThemeKey = value => {
@@ -143,6 +153,7 @@ function sealSvgDataUrl([c1, c2, c3, ink, shadow]) {
     `</defs>` +
     `<rect x="6" y="6" width="116" height="116" rx="13" fill="url(#g)"/>` +
     `<rect x="6" y="6" width="116" height="116" rx="13" fill="url(#s)"/>` +
+    `<rect x="7" y="7" width="114" height="114" rx="12" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="1.2"/>` +
     `<path fill="none" stroke="${ink}" stroke-opacity=".82" stroke-width="3.1" stroke-linecap="butt" stroke-linejoin="round" d="M 21 15.5 H 96 M 104 15.5 H 107 Q 112.5 15.5 112.5 21 V 107 Q 112.5 112.5 107 112.5 H 34 M 26 112.5 H 21 Q 15.5 112.5 15.5 107 V 21 Q 15.5 15.5 21 15.5"/>` +
     `<g transform="translate(0 1.4)" fill="none" stroke="${shadow}" stroke-opacity=".28" stroke-linecap="square" stroke-linejoin="round">` +
     `<g stroke-width="6.5"><path d="M 31 35.5 H 50 M 26.5 49.5 H 54 M 27.5 64 H 52.5 V 80.5 H 49 M 39.5 28.5 V 97.5"/><path d="M 68 30 H 98 V 56.5 H 68 Z M 69 43.2 H 97"/><path d="M 67 96 V 70 H 99 V 96 M 62.5 96 H 103.5"/></g>` +
@@ -252,16 +263,17 @@ function windowTheme(prefs, paths = defaultPaths) {
       --zy-gold: ${tone.gold};
       --zy-celadon: ${tone.celadon};
       --zy-surface: ${tone.surface};
-      --zy-spec: transparent;
+      --zy-spec: ${tone.spec};
       --zy-hud-bg: ${tone.surface};
       --zy-line: color-mix(in srgb, ${isDark ? tone.lineBase : 'var(--zy-ink)'} ${isDark ? '12%' : '11%'}, transparent);
       --zy-seal-1: ${seal1};
       --zy-seal-2: ${seal2};
       --zy-seal-3: ${seal3};
       --zy-seal-ink: ${sealInk};
+      scrollbar-color: color-mix(in srgb, var(--zy-ink) ${isDark ? '24%' : '20%'}, transparent) transparent;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) ::selection {
-      background: color-mix(in srgb, var(--zy-accent) ${isDark ? '26%' : '20%'}, transparent);
+      background: color-mix(in srgb, var(--zy-accent) ${isDark ? '28%' : '20%'}, transparent);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) :is(.agy-shell,.agy-inset-shell,.agy-sheet) {
       --shell-canvas: ${tone.sidebar};
@@ -296,10 +308,10 @@ function windowTheme(prefs, paths = defaultPaths) {
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="home-greeting"] :is(h1,h2) {
       font-family: var(--zy-font-display, "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","STSong","Noto Serif CJK SC",serif);
       font-weight: 500;
-      letter-spacing: .045em;
+      letter-spacing: .052em;
       text-wrap: balance;
       color: var(--zy-ink);
-      text-shadow: none;
+      text-shadow: ${isDark ? '0 1px 12px rgba(0,0,0,.22)' : '0 1px 1px rgba(255,255,255,.5)'};
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home [data-testid="home-greeting"] {
       width: min(100%, 48rem);
@@ -315,21 +327,22 @@ function windowTheme(prefs, paths = defaultPaths) {
       gap: 0;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"] {
-      border-radius: 6px;
-      padding: 10px 6px;
-      background: linear-gradient(var(--zy-line), var(--zy-line)) center bottom / calc(100% - 12px) 1px no-repeat;
-      color: color-mix(in srgb, var(--zy-ink) 76%, var(--zy-base));
-      transition: background-color .16s ease;
+      border-radius: 7px;
+      padding: 10px 8px;
+      background: linear-gradient(90deg, var(--zy-line) 0%, var(--zy-line) 76%, transparent 100%) left bottom / 100% 1px no-repeat;
+      color: color-mix(in srgb, var(--zy-ink) 78%, var(--zy-base));
+      transition: background-color .18s ease, color .18s ease, padding-inline-start .18s ease;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer {
       background: ${tone.composer ? tone.composer + ', ' : ''}var(--zy-surface);
-      border-radius: 12px;
-      outline: 1px solid color-mix(in srgb, var(--zy-ink) 17%, transparent);
-      box-shadow: 0 3px 10px -5px ${tone.glow};
-      transition: outline-color .18s ease;
+      border-radius: 13px;
+      outline: 1px solid color-mix(in srgb, ${isDark ? tone.lineBase : 'var(--zy-ink)'} ${isDark ? '15%' : '14%'}, transparent);
+      box-shadow: 0 1px 2px ${tone.glow}, 0 10px 28px -12px ${tone.glow}, inset 0 1px 0 var(--zy-spec);
+      transition: outline-color .2s ease, box-shadow .22s ease;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer:focus-within {
-      outline-color: color-mix(in srgb, var(--zy-accent) 72%, var(--zy-surface));
+      outline-color: color-mix(in srgb, var(--zy-accent) ${isDark ? '64%' : '68%'}, var(--zy-surface));
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--zy-accent) ${isDark ? '14%' : '10%'}, transparent), 0 12px 32px -10px ${tone.glow}, inset 0 1px 0 var(--zy-spec);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .surface-composer > .surface-composer-card {
       border-radius: inherit;
@@ -339,21 +352,22 @@ function windowTheme(prefs, paths = defaultPaths) {
       backdrop-filter: none;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home .surface-composer > .surface-composer-card {
-      border-radius: 0 0 12px 12px;
+      border-radius: 0 0 13px 13px;
       border-top: 1px solid var(--zy-line);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row:is([aria-current="page"],[data-active="true"]) {
-      background: color-mix(in srgb, var(--zy-ink) 6%, transparent);
-      box-shadow: ${key === 'kintsugi' ? 'inset 2px 0 0 var(--zy-accent)' : 'none'};
+      background: linear-gradient(90deg, var(--zy-accent) 0 2.5px, color-mix(in srgb, var(--zy-accent) ${isDark ? '15%' : '9.5%'}, transparent) 2.5px, color-mix(in srgb, var(--zy-accent) ${isDark ? '4.5%' : '2.5%'}, transparent) 78%, transparent);
+      box-shadow: none;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid^="suggested-action-row-"]:hover {
-      background-color: color-mix(in srgb, var(--zy-accent) ${isDark ? '12%' : '8%'}, transparent);
+      background-color: color-mix(in srgb, var(--zy-accent) ${isDark ? '12%' : '7.5%'}, transparent);
+      color: var(--zy-ink);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row {
-      transition: background-color .14s ease, color .14s ease;
+      transition: background-color .15s ease, color .15s ease, box-shadow .18s ease;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-sidebar-row:hover {
-      background-color: color-mix(in srgb, var(--zy-accent) ${isDark ? '12%' : '8.5%'}, transparent);
+      background-color: color-mix(in srgb, var(--zy-accent) ${isDark ? '12%' : '8%'}, transparent);
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) :is(
       img[data-zhiyun-seal-icon],
