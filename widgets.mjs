@@ -2077,9 +2077,16 @@ export function installMeter(initialLang = 'zh') {
       }
       break
     }
-    // Keep voice controls paired: place the ring to the left of an adjacent icon-only mic button.
-    const prev = prevVisibleSibling(anchor)
-    if (prev && isCompactIconControl(prev)) anchor = prev
+    // Keep voice/stop action icons grouped on the right: place the ring to the left
+    // of all adjacent compact icon-only buttons (e.g. mic + voice + stop while running).
+    for (let steps = 0; steps < 4; steps++) {
+      const prev = prevVisibleSibling(anchor)
+      if (!prev || !isCompactIconControl(prev)) break
+      const prevRect = prev.getBoundingClientRect?.()
+      const anchorRect = anchor.getBoundingClientRect?.()
+      if (prevRect && anchorRect && Number.isFinite(prevRect.right) && Number.isFinite(anchorRect.left) && anchorRect.left - prevRect.right > 40) break
+      anchor = prev
+    }
     return anchor
   }
   function update(id, view, lang) {

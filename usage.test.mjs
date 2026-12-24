@@ -3146,6 +3146,12 @@ test('installMeter mounts capacity ring outside painted pill wrappers and intera
     win.zhiyunMeter.update(sid, view, 'zh')
     assert.deepEqual(rightTools.children, [modeBtn, hostEl, micBtn, sendBtn])
 
+    // While running, Stop button appears beside Voice pill (mic + voice + stop): ring still stays left of mic
+    const stopBtn = new DomStub('button', { 'data-testid': 'stop-button' }, { backgroundColor: 'rgb(52, 50, 60)' }, 32)
+    rightTools.replaceChildren(modeBtn, micBtn, voicePill, stopBtn)
+    win.zhiyunMeter.update(sid, view, 'zh')
+    assert.deepEqual(rightTools.children, [modeBtn, hostEl, micBtn, voicePill, stopBtn])
+
     // If mic is absent (e.g. only modeBtn + sendBtn), ring stays to the right of wide modeBtn and left of sendBtn
     rightTools.replaceChildren(modeBtn, sendBtn)
     win.zhiyunMeter.update(sid, view, 'zh')
