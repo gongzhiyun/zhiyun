@@ -23,7 +23,7 @@
 - **Titlebar Capsule & Song-Style Live HUD** shows a live waveform, elapsed time while generating (`s` / `m` / `h`), time to first token (TTFT), and cache hit rate. Click to see session totals, cache progress, a **24px sparkline** for TTFT or hit rate, **live subagent costs**, **context runway** with a `/compact` hint, and expandable calls grouped by turn.
 - **Segmented Context Window Ring**: Sits beside the send button as a **category-colored segmented ring** when calm and shifts to a solid amber (80%) or vermilion (95%) warning arc under pressure; hover or click to inspect token breakdown, free capacity, and **estimated remaining turns**.
 - **Song-Scroll Usage & Diagnostics Dashboard**: Combines xuan-paper card grain and Song serif section hierarchy with **balanced 4-column KPIs & yesterday deltas**, an **ink-wash Bézier trend ribbon (hourly / 7d / 30d + dashed gold mean line)**, a **3-column Cache Breakpoint Radar & Tool/MCP/File Hotspots panel**, **sticky table headers**, and a **Session → Subagent / Turn → Step** tree with **Parent + Subagent Family Bill Attribution**. Filter by cache breaks, tool errors, MCP calls, or file writes, with column-aligned `Input / Think / Output` in `k` / `M` units (intentionally omitting misleading total token sums).
-- **Theme Studio** curates six Song-aesthetic themes—three craft glazes/lacquers and three Song paintings—across three light themes (Ru Glaze, Lattice, Ink Mist) and three dark themes (Tenmoku, Kintsugi, Dusk). Preview the artwork in **Home** and **Chat**, adjust its opacity, or choose a local image. The Live HUD follows the theme, and you can sync Remote SSH windows or restore your original theme in one click. The four presets **Sans, Song, Kai, and Fangsong** use local fonts such as Source Han Serif SC and LXGW WenKai while keeping code blocks, editors, and terminals monospaced.
+- **Theme Studio** curates seven Song-aesthetic themes—three craft glazes/lacquers, three Song paintings, and a **living dynamic handscroll theme (*Qingming · Bian River scroll*)**—spanning Ru Glaze, Lattice, Ink Mist, Tenmoku, Kintsugi, Dusk, and the seamlessly gliding *Along the River During the Qingming Festival* scroll (with parallax morning mist, drifting wooden river barges, water shimmer, and ink spring swallows, compatible with Oriental Liuli Liquid Glass). Preview the artwork in **Home** and **Chat**, adjust its opacity, or choose a local image. The Live HUD follows the theme, and you can sync Remote SSH windows or restore your original theme in one click. The four presets **Sans, Song, Kai, and Fangsong** use local fonts such as Source Han Serif SC and LXGW WenKai while keeping code blocks, editors, and terminals monospaced.
 
 ---
 
@@ -56,7 +56,7 @@
   </tr>
 </table>
 
-### Six Song-aesthetic themes (three craft glazes & lacquers, three Song paintings)
+### Seven Song-aesthetic themes (three craft glazes & lacquers, three Song paintings, and a living handscroll)
 
 <table>
   <tr>
@@ -97,6 +97,14 @@
       <br />
       <b>Dusk · Evening lotus</b> (Dark)<br />
       <sub>Twilight silk lotus <code>#1e1b26</code> · <code>#d8a6ae</code> · <code>#ddb98a</code></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="3">
+      <img src="assets/qingming.webp" alt="Qingming · Bian River scroll (Dynamic)" />
+      <br />
+      <b>Qingming · Bian River scroll</b> (Light · Living Scroll)<br />
+      <sub>Antique silk &amp; willow-ochre <code>#f4efe2</code> · <code>#355f4e</code> · <code>#845822</code> · seal <code>#963125</code></sub>
     </td>
   </tr>
 </table>
@@ -260,9 +268,9 @@ See the [GitHub Wiki](https://github.com/gongzhiyun/zhiyun/wiki) (macOS launcher
 - License: [MIT License](LICENSE)
 
 <details>
-<summary>Visual direction &amp; prompts for the six Song-aesthetic wallpapers</summary>
+<summary>Visual direction &amp; sources for the seven Song-aesthetic wallpapers</summary>
 
-Three craft themes (Ru Glaze, Tenmoku, Kintsugi) use straight-on museum macro materiality, while three scenic themes (Lattice, Ink Mist, Dusk) use handmade xuan-paper shadow play and Southern Song silk album painting. All six reserve an uncluttered left and center plane for text readability, concentrate the motif in the right third, and ship as crisp 1664 × 936 WebP files with no inscriptions, seals, borders, or watermarks.
+Three craft themes (Ru Glaze, Tenmoku, Kintsugi) use straight-on museum macro materiality, three scenic themes (Lattice, Ink Mist, Dusk) use handmade xuan-paper shadow play and Southern Song silk album painting, and the seventh theme (*Qingming · Bian River scroll*) adapts an unbroken public-domain Rainbow Bridge & Bian River section of Northern Song master Zhang Zeduan's *Along the River During the Qingming Festival*. Static themes ship as 1664 × 936 WebP files, while the living handscroll ships as a seamlessly tileable 2808 × 936 (exact 3:1) WebP panorama.
 
 **[Ru Glaze · Celadon crackle](assets/ruyao.webp)**
 
@@ -287,5 +295,9 @@ Museum macro of hand-rubbed satin-gloss black urushi lacquer. An unbroken warm o
 **[Dusk · Evening lotus](assets/dusk.webp)**
 
 Southern Song boneless mogu lotus study on deep twilight plum-indigo aged silk. A luminous alabaster-blush half-open lotus and poised bud rise above mist-softened malachite-teal leaves traced with hairline antique-gold veins, grounded by two quiet rose-gold twilight ripples.
+
+**[Qingming · Bian River scroll (Living Scroll)](assets/qingming.webp)**
+
+Adapted from an unbroken Rainbow Bridge and Bian River cargo-fleet segment of Northern Song painter Zhang Zeduan's *Along the River During the Qingming Festival* (Palace Museum, Beijing; public-domain source: [Wikimedia Commons — Alongtheriver QingMing.jpg](https://commons.wikimedia.org/wiki/File:Alongtheriver_QingMing.jpg)). Restored to luminous `#f4efe2` antique raw silk with organic Song cloud-mist upper feathering and a seamless 2808 × 936 (3:1) wraparound mist bridge, layered with parallax morning mist, drifting wooden river barges, golden water glints, and calligraphic spring swallows (fully honoring `prefers-reduced-motion`).
 
 </details>

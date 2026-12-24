@@ -85,7 +85,8 @@ const themes = {
   inkwash:  { background: '#f3f5f7', foregroundOverride: '#1f2a35', primary: '#395672', primaryForegroundOverride: '#fafdff', codeForegroundOverride: '#2e4760' },
   tenmoku:  { background: '#171b1e', foregroundOverride: '#e6e7e3', primary: '#86bcc2', primaryForegroundOverride: '#102226', codeForegroundOverride: '#a4d0cf' },
   kintsugi: { background: '#1b1917', foregroundOverride: '#ebe5da', primary: '#d4ad6a', primaryForegroundOverride: '#21190f', codeForegroundOverride: '#e3c999' },
-  dusk:     { background: '#1e1b26', foregroundOverride: '#ece5e8', primary: '#d8a6ae', primaryForegroundOverride: '#281820', codeForegroundOverride: '#e4c2c8' }
+  dusk:     { background: '#1e1b26', foregroundOverride: '#ece5e8', primary: '#d8a6ae', primaryForegroundOverride: '#281820', codeForegroundOverride: '#e4c2c8' },
+  qingming: { background: '#f4efe2', foregroundOverride: '#262119', primary: '#355f4e', primaryForegroundOverride: '#f8fcf9', codeForegroundOverride: '#2c5041' }
 }
 const accents = {
   ruyao: {
@@ -156,6 +157,17 @@ const accents = {
       caustic: 'rgba(246,214,228,.09)', rimA: 'rgba(252,226,238,.46)', rimB: 'rgba(216,166,174,.34)', rimC: 'rgba(224,186,138,.26)'
     },
     position: 'calc(82% + var(--zy-offset) * .8) 50%', homeLight: '62% 88% at 78% 48%', chatLight: '44% 84% at 88% 48%', textVeil: 50
+  },
+  qingming: {
+    dark: false, dynamic: true, gold: '#845822', celadon: '#7c9b7e', surface: '#fdfbf4', sidebar: '#e8e1cf',
+    spec: 'rgba(255,253,245,.90)', glow: 'rgba(38,33,25,.11)',
+    seal: ['#b84333', '#963125', '#6e2118', '#fffaf3', '#42120c'],
+    composer: 'linear-gradient(90deg, transparent, #7c9b7e66 22%, #c99f5e88 50%, #96312552 78%, transparent) center top / 88% 1px no-repeat, linear-gradient(176deg, #fefcf6 5%, #f9f4e7 87%, #efe6d2)',
+    glass: {
+      orb1: 'rgba(136,184,152,.50)', orb2: 'rgba(226,186,118,.48)', orb3: 'rgba(202,134,112,.34)',
+      caustic: 'rgba(255,250,238,.42)', rimA: 'rgba(255,252,244,.96)', rimB: 'rgba(156,196,166,.58)', rimC: 'rgba(214,172,108,.50)'
+    },
+    position: 'calc(76% + var(--zy-offset) * .6) 100%', homeLight: '78% 72% at 62% 76%', chatLight: '54% 72% at 82% 76%', textVeil: 48
   }
 }
 const resolveThemeKey = value => {
@@ -191,6 +203,181 @@ function sealSvgDataUrl([c1, c2, c3, ink, shadow]) {
     `</g>` +
     `</svg>`
   return 'data:image/svg+xml,' + encodeURIComponent(svg)
+}
+const svgDataUrl = svg => 'data:image/svg+xml,' + encodeURIComponent(svg)
+// Hand-crafted Northern Song ink-and-silk ambient layers for the living Qingming handscroll theme.
+const qmMistUrl = svgDataUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180" width="640" height="180">` +
+  `<defs>` +
+  `<radialGradient id="m1" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#f4efe2" stop-opacity=".72"/><stop offset="56%" stop-color="#f4efe2" stop-opacity=".28"/><stop offset="100%" stop-color="#f4efe2" stop-opacity="0"/></radialGradient>` +
+  `<radialGradient id="m2" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#faf6eb" stop-opacity=".56"/><stop offset="60%" stop-color="#f4efe2" stop-opacity=".18"/><stop offset="100%" stop-color="#f4efe2" stop-opacity="0"/></radialGradient>` +
+  `</defs>` +
+  `<ellipse cx="0" cy="86" rx="190" ry="52" fill="url(#m1)"/>` +
+  `<ellipse cx="640" cy="86" rx="190" ry="52" fill="url(#m1)"/>` +
+  `<ellipse cx="215" cy="112" rx="175" ry="44" fill="url(#m2)"/>` +
+  `<ellipse cx="430" cy="70" rx="195" ry="48" fill="url(#m1)"/>` +
+  `<ellipse cx="320" cy="134" rx="150" ry="34" fill="url(#m2)"/>` +
+  `</svg>`
+)
+const qmBoatUrl = svgDataUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 64" width="160" height="64">` +
+  `<g fill="none" stroke-linecap="round" stroke-linejoin="round">` +
+  `<path d="M18 46 Q52 44 86 46 T146 45" stroke="#8a7452" stroke-opacity=".26" stroke-width="1.2"/>` +
+  `<path d="M98 51 Q124 49 154 51" stroke="#8a7452" stroke-opacity=".20" stroke-width="1"/>` +
+  `<path d="M26 39 C40 44 106 44 128 36 C122 39 116 42 104 43 L44 43 C34 42 29 41 26 39 Z" fill="#8b6b42" fill-opacity=".46" stroke="#4c3b28" stroke-opacity=".62" stroke-width="1.25"/>` +
+  `<path d="M20 35 C27 39 40 41 64 41 L108 40 C122 39 131 35 137 30 C131 37 121 43 106 44 L44 44 C31 44 23 40 20 35 Z" fill="#6f5538" fill-opacity=".38" stroke="#443424" stroke-opacity=".66" stroke-width="1.3"/>` +
+  `<path d="M46 39 C48 25 60 22 76 22 C92 22 100 25 102 39 Z" fill="#a88a5b" fill-opacity=".42" stroke="#4e3d2b" stroke-opacity=".62" stroke-width="1.2"/>` +
+  `<path d="M58 23 C59 29 59 34 59 39 M74 22 C74 29 74 34 74 39 M90 23 C90 29 90 34 90 39" stroke="#4e3d2b" stroke-opacity=".42" stroke-width=".95"/>` +
+  `<path d="M62 22 L62 11 M62 13 L94 24" stroke="#5a4732" stroke-opacity=".48" stroke-width="1"/>` +
+  `<circle cx="116" cy="29" r="2.2" fill="#463625" fill-opacity=".62"/>` +
+  `<path d="M116 31 L115 39 M114 33 L127 45" stroke="#463625" stroke-opacity=".62" stroke-width="1.2"/>` +
+  `</g></svg>`
+)
+const qmSkiffUrl = svgDataUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 44" width="112" height="44">` +
+  `<g fill="none" stroke-linecap="round" stroke-linejoin="round">` +
+  `<path d="M8 33 Q36 31 64 33 T104 32" stroke="#8a7452" stroke-opacity=".22" stroke-width="1"/>` +
+  `<path d="M22 26 C32 30 78 30 92 24 C86 29 78 32 66 32 L36 32 C28 31 24 29 22 26 Z" fill="#7f6544" fill-opacity=".34" stroke="#5a4835" stroke-opacity=".50" stroke-width="1.1"/>` +
+  `<path d="M40 28 C42 20 50 18 60 18 C70 18 75 20 76 28 Z" fill="#a88c5f" fill-opacity=".34" stroke="#5a4835" stroke-opacity=".48" stroke-width="1"/>` +
+  `<circle cx="31" cy="21" r="1.7" fill="#5a4835" fill-opacity=".50"/>` +
+  `<path d="M31 23 L32 28 M32 24 L21 33" stroke="#5a4835" stroke-opacity=".48" stroke-width="1"/>` +
+  `</g></svg>`
+)
+const qmSwallowsUrl = svgDataUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 76" width="180" height="76">` +
+  `<g fill="#4c4032" fill-opacity=".42">` +
+  `<path d="M44 28 C37 22 28 21 21 24 C29 24 35 27 40 31 C45 27 52 24 61 23 C54 20 47 23 44 28 Z"/>` +
+  `<path d="M41 30 L47 35 L43 32 L45 36 Z"/>` +
+  `<path d="M118 46 C112 41 105 40 99 43 C106 43 111 45 115 48 C119 45 125 43 132 42 C126 39 121 42 118 46 Z" fill-opacity=".34"/>` +
+  `<path d="M115 47 L120 51 L117 49 L118 52 Z" fill-opacity=".34"/>` +
+  `</g></svg>`
+)
+const qmShimmerUrl = svgDataUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 160" width="520" height="160">` +
+  `<g fill="none" stroke="#b9904c" stroke-linecap="round">` +
+  `<path d="M22 126 Q56 123 90 126" stroke-opacity=".28" stroke-width="1.3"/>` +
+  `<path d="M148 138 Q194 135 240 138" stroke-opacity=".22" stroke-width="1.1"/>` +
+  `<path d="M294 122 Q332 119 370 122" stroke-opacity=".26" stroke-width="1.2"/>` +
+  `<path d="M416 144 Q456 141 496 144" stroke-opacity=".20" stroke-width="1.1"/>` +
+  `<path d="M84 148 Q112 146 140 148" stroke-opacity=".18" stroke-width="1"/>` +
+  `</g>` +
+  `<g fill="#d2b478">` +
+  `<ellipse cx="68" cy="34" rx="2.4" ry="1.1" transform="rotate(-18 68 34)" fill-opacity=".34"/>` +
+  `<ellipse cx="212" cy="58" rx="2.1" ry="1" transform="rotate(14 212 58)" fill-opacity=".28"/>` +
+  `<ellipse cx="356" cy="24" rx="2.6" ry="1.1" transform="rotate(-24 356 24)" fill-opacity=".32"/>` +
+  `<ellipse cx="462" cy="68" rx="1.9" ry=".9" transform="rotate(20 462 68)" fill-opacity=".26"/>` +
+  `<ellipse cx="144" cy="88" rx="2.2" ry="1" transform="rotate(-12 144 88)" fill-opacity=".24"/>` +
+  `</g></svg>`
+)
+
+function windowQingmingCss({ strength }) {
+  const s = Math.max(0, Math.min(100, Number(strength) || 0))
+  const homeAtmoOpacity = (s / 100 * 0.88).toFixed(3)
+  const chatAtmoOpacity = (s / 100 * 0.50).toFixed(3)
+  return `
+    @property --zy-qm-mist  { syntax: '<length>';     inherits: false; initial-value: 0px; }
+    @property --zy-qm-boat  { syntax: '<percentage>'; inherits: false; initial-value: 108%; }
+    @property --zy-qm-bob   { syntax: '<percentage>'; inherits: false; initial-value: 92%; }
+    @property --zy-qm-skiff { syntax: '<percentage>'; inherits: false; initial-value: -10%; }
+    @property --zy-qm-bird  { syntax: '<percentage>'; inherits: false; initial-value: 106%; }
+    @property --zy-qm-shim  { syntax: '<length>';     inherits: false; initial-value: 0px; }
+    @keyframes zyQmScrollHome {
+      from { background-position: center, 0vh 100%; }
+      to   { background-position: center, -300vh 100%; }
+    }
+    @keyframes zyQmScrollChat {
+      from { background-position: center, center, 0vh 100%; }
+      to   { background-position: center, center, -300vh 100%; }
+    }
+    @keyframes zyQmMist {
+      from { --zy-qm-mist: 0px; }
+      to   { --zy-qm-mist: 640px; }
+    }
+    @keyframes zyQmBoat {
+      from { --zy-qm-boat: 112%; }
+      to   { --zy-qm-boat: -16%; }
+    }
+    @keyframes zyQmBob {
+      from { --zy-qm-bob: 91.4%; }
+      to   { --zy-qm-bob: 92.8%; }
+    }
+    @keyframes zyQmSkiff {
+      from { --zy-qm-skiff: -14%; }
+      to   { --zy-qm-skiff: 112%; }
+    }
+    @keyframes zyQmSwallow {
+      from { --zy-qm-bird: 108%; }
+      to   { --zy-qm-bird: -18%; }
+    }
+    @keyframes zyQmShimmer {
+      from { --zy-qm-shim: 0px; }
+      to   { --zy-qm-shim: -520px; }
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) {
+      --zy-scene: qingming;
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home,
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"] {
+      position: relative;
+      isolation: isolate;
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home {
+      background-size: cover, 300vh 100vh;
+      background-repeat: no-repeat, repeat-x;
+      background-position: center, 0vh 100%;
+      animation: zyQmScrollHome 128s linear infinite;
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"] {
+      background-size: cover, cover, 300vh 100vh;
+      background-repeat: no-repeat, no-repeat, repeat-x;
+      background-position: center, center, 0vh 100%;
+      animation: zyQmScrollChat 172s linear infinite;
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home::after,
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      opacity: ${homeAtmoOpacity};
+      background-image:
+        url("${qmMistUrl}"),
+        url("${qmBoatUrl}"),
+        url("${qmSkiffUrl}"),
+        url("${qmSwallowsUrl}"),
+        url("${qmShimmerUrl}");
+      background-repeat: repeat-x, no-repeat, no-repeat, no-repeat, repeat-x;
+      background-size: 640px 180px, 148px 59px, 100px 39px, 152px 64px, 520px 160px;
+      background-position:
+        var(--zy-qm-mist) 52%,
+        var(--zy-qm-boat) var(--zy-qm-bob),
+        var(--zy-qm-skiff) 74%,
+        var(--zy-qm-bird) 22%,
+        var(--zy-qm-shim) 98%;
+      -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(0,0,0,.48) 38%, rgba(0,0,0,1) 70%);
+      mask-image: linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(0,0,0,.48) 38%, rgba(0,0,0,1) 70%);
+      animation:
+        zyQmMist 47s linear infinite,
+        zyQmBoat 61s linear infinite,
+        zyQmBob 5.4s ease-in-out infinite alternate,
+        zyQmSkiff 79s linear infinite,
+        zyQmSwallow 43s linear infinite,
+        zyQmShimmer 37s linear infinite;
+    }
+    body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::after {
+      opacity: ${chatAtmoOpacity};
+      -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.08) 0%, rgba(0,0,0,.18) var(--zy-text-end), rgba(0,0,0,.92) min(100%, var(--zy-text-end) + 9%));
+      mask-image: linear-gradient(90deg, rgba(0,0,0,.08) 0%, rgba(0,0,0,.18) var(--zy-text-end), rgba(0,0,0,.92) min(100%, var(--zy-text-end) + 9%));
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home,
+      body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"],
+      body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home::after,
+      body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::after {
+        animation: none !important;
+      }
+    }`
 }
 function wallpaper({ theme, background = 'preset' }, paths = defaultPaths) {
   if (background === 'none') return ''
@@ -582,7 +769,7 @@ function windowTheme(prefs, paths = defaultPaths) {
       object-position: -9999px -9999px !important;
       background: url("${sealUrl}") center / contain no-repeat !important;
       background-clip: content-box !important;
-    }` + (materialKey === 'glass' ? windowGlassCss({ key, hasTheme: true, hasPhoto: Boolean(photo) }) : '') + windowFontCss(fontKey)
+    }` + (tone.dynamic && preset && photo ? windowQingmingCss({ strength }) : '') + (materialKey === 'glass' ? windowGlassCss({ key, hasTheme: true, hasPhoto: Boolean(photo) }) : '') + windowFontCss(fontKey)
 }
 
 function normalizePrefs(raw) {

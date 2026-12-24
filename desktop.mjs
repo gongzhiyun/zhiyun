@@ -69,6 +69,7 @@ export function installTheme(css) {
   if (!css) {
     current?.remove()
     document.body?.removeAttribute('data-zhiyun-theme')
+    document.body?.removeAttribute?.('data-zhiyun-scene')
     disposeGlass()
   } else {
     if (!document.head || !document.body) return false
@@ -78,6 +79,9 @@ export function installTheme(css) {
     if (!current) document.head.append(style)
     if (!style.sheet) return false
     document.body.setAttribute('data-zhiyun-theme', '')
+    const sceneMatch = css.match(/--zy-scene:\s*([a-z0-9_-]+)/i)
+    if (sceneMatch) document.body.setAttribute?.('data-zhiyun-scene', sceneMatch[1])
+    else document.body.removeAttribute?.('data-zhiyun-scene')
     const isGlass = css.includes('--zy-glass: 1')
     if (isGlass) {
       document.body.setAttribute?.('data-zhiyun-material', 'glass')
