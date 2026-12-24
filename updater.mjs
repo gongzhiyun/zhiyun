@@ -7,7 +7,7 @@ import { promisify } from 'node:util'
 const execFileAsync = promisify(execFileCb)
 const GITHUB_MANIFEST_URL = 'https://raw.githubusercontent.com/gongzhiyun/zhiyun/main/plugin.json'
 const SAFE_REF_RE = /^(?!-)[A-Za-z0-9._/-]+$/
-const CHECK_MJS_FILES = ['server.mjs', 'updater.mjs', 'usage.mjs', 'desktop.mjs', 'widgets.mjs', 'zh-cn.mjs']
+const CHECK_MJS_FILES = ['server.mjs', 'updater.mjs', 'usage.mjs', 'desktop.mjs', 'widgets.mjs']
 const CHECK_JSON_FILES = ['plugin.json', 'mcp_config.json']
 const PANEL_RELOAD_FILES = new Set(['dashboard.html'])
 const APP_RESTART_FILES = new Set(['plugin.json', 'mcp_config.json', 'assets/logo.svg'])

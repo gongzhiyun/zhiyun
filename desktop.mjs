@@ -3,7 +3,6 @@ import { homedir } from 'node:os'
 import { join, posix, win32 } from 'node:path'
 import { conversationUsage, discoverDaemonClients, pageLiveUsage, quotaUsage } from './usage.mjs'
 import { installMeter } from './widgets.mjs'
-import { localizeDesktop } from './zh-cn.mjs'
 
 // An MCP app runs in its own frame. Only style top-level windows hosted
 // by Antigravity (local hubs or SSH-forwarded remote hubs), never embedded browsers or plugin frames.
@@ -14,9 +13,7 @@ export function appDataDir(platform = process.platform, env = process.env, home 
 }
 const appData = appDataDir()
 const daemon = join(homedir(), '.gemini/antigravity/daemon')
-const worldName = 'zhiyun.zh-cn'
-const chinese = '(' + localizeDesktop.toString() + ')(true)'
-const english = '(window.zhiyunChinese?.stop(), true)'
+const worldName = 'zhiyun.desktop'
 const disposeMeter = '(window.zhiyunMeter?.dispose(), true)'
 const loopbackHosts = new Set(['127.0.0.1', 'localhost', '[::1]'])
 const probeBackoffMs = [2000, 4000, 8000, 15000, 30000, 60000]
@@ -77,15 +74,11 @@ export function installTheme(css) {
   return true
 }
 
-export function checkHealth({ needTheme, needLang, needMeter }) {
+export function checkHealth({ needTheme, needMeter }) {
   if (!document.body || !document.head) return false
   if (needTheme) {
     const style = document.getElementById('zhiyun-window-theme')
     if (!style || !style.sheet || !document.body.hasAttribute('data-zhiyun-theme')) return false
-  }
-  if (needLang) {
-    const zh = window.zhiyunChinese
-    if (!zh || (typeof zh.alive === 'function' && !zh.alive())) return false
   }
   if (needMeter && !window.zhiyunMeter) return false
   return true
@@ -302,9 +295,6 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
     const checks = []
     if (needMeter && (!applied?.meter || forceFresh)) checks.push('(' + installMeter.toString() + ')()')
     else if (!needMeter && applied?.meter) checks.push(disposeMeter)
-    if (!applied || forceFresh || applied.lang !== target.lang) {
-      checks.push(target.lang === 'zh' ? chinese : english)
-    }
     if (!applied || forceFresh || applied.css !== target.css) {
       checks.push('(' + installTheme.toString() + ')(' + JSON.stringify(target.css) + ')')
     }
@@ -335,7 +325,7 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
         meterReady = false
         return drop(error ? 'apply_error' : 'apply_failed')
       }
-      applied = { lang: target.lang, css: target.css, meter: needMeter }
+      applied = { css: target.css, meter: needMeter }
       active = true
       meterReady = needMeter
       if (reconcileNeeded || desired !== target) {
@@ -459,7 +449,6 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
     const context = contextId
     const expected = {
       needTheme: Boolean(applied.css),
-      needLang: applied.lang === 'zh',
       needMeter: Boolean(applied.meter)
     }
     const expression = '(' + checkHealth.toString() + ')(' + JSON.stringify(expected) + ')'
@@ -581,9 +570,8 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
       if (contextId && socket.readyState === WS_OPEN) {
         const cleanup = []
         if (applied?.meter || meterReady) cleanup.push(disposeMeter)
-        if (verified) {
-          if (applied?.lang === 'zh' || desired.lang === 'zh') cleanup.push(english)
-          if (applied?.css || desired.css) cleanup.push('(' + installTheme.toString() + ')("")')
+        if (verified && (applied?.css || desired.css)) {
+          cleanup.push('(' + installTheme.toString() + ')("")')
         }
         if (cleanup.length) {
           try {

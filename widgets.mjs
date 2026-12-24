@@ -692,8 +692,7 @@ export function installMeter() {
       if (!hero.hidden) {
         hero.replaceChildren()
         const top = add(hero,'div','','hero-top')
-        const rawModel = row?.model || txt(row?.checkpoint ? '上下文压缩' : '模型调用', row?.checkpoint ? 'Checkpoint' : 'Model call')
-        const modelText = zh && window.zhiyunChinese ? window.zhiyunChinese.model(rawModel) : rawModel
+        const modelText = row?.model || txt(row?.checkpoint ? '上下文压缩' : '模型调用', row?.checkpoint ? 'Checkpoint' : 'Model call')
         const mTag = add(top,'span',modelText,'hero-model')
         mTag.title = modelText
         const liveMeta = add(top,'span','','hero-rate')

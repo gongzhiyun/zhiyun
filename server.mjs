@@ -90,36 +90,36 @@ const accents = {
     dark: false, gold: '#866638', celadon: '#85aba3', surface: '#fafbf9', sidebar: '#e4ece8',
     glow: 'rgba(31,48,47,.08)', seal: ['#2c7d78', '#1d615d', '#124240', '#f4fbfa', '#092423'],
     composer: 'linear-gradient(#b0cfc6, #b0cfc6) bottom / 100% 2px no-repeat, linear-gradient(175deg, #fcfefa 5%, #f2f8f5 87%, #e4efea)',
-    position: 'calc(88% + var(--zy-offset) * .7) 42%', homeLight: '56% 82% at 94% 39%', chatLight: '36% 80% at 98% 42%', textVeil: 46
+    position: 'calc(88% + var(--zy-offset) * .7) 50%', homeLight: '56% 84% at 92% 50%', chatLight: '38% 80% at 97% 50%', textVeil: 46
   },
   sunbeam: {
     dark: false, gold: '#896332', celadon: '#878b76', surface: '#fffefb', sidebar: '#edeae1',
     glow: 'rgba(41,39,32,.08)', seal: ['#b56548', '#914d34', '#713923', '#fffaf2', '#462419'],
-    position: 'calc(83% + var(--zy-offset)) 30%', homeLight: '59% 85% at 97% 24%', chatLight: '37% 82% at 100% 32%', textVeil: 52
+    position: 'calc(85% + var(--zy-offset) * .85) 45%', homeLight: '58% 85% at 93% 44%', chatLight: '38% 82% at 98% 45%', textVeil: 52
   },
   inkwash: {
     dark: false, gold: '#94584c', celadon: '#8aa4be', surface: '#fcfdfe', sidebar: '#eaeef1',
     glow: 'rgba(34,44,54,.08)', seal: ['#4c7199', '#375678', '#243c57', '#f6f9fd', '#122030'],
-    position: 'calc(80% + var(--zy-offset) * .6) 75%', homeLight: '59% 84% at 90% 75%', chatLight: '45% 78% at 95% 74%', textVeil: 48
+    position: 'calc(80% + var(--zy-offset) * .6) 66%', homeLight: '62% 86% at 88% 66%', chatLight: '46% 80% at 94% 66%', textVeil: 48
   },
   tenmoku: {
     dark: true, gold: '#c9ac79', celadon: '#579096', surface: '#222628', sidebar: '#141718',
     glow: 'rgba(4,7,12,.24)', seal: ['#478494', '#316473', '#1f4452', '#f0fafc', '#0c2029'],
     lineBase: '#dce9f2', veil: ['#141718', '#171a1c', '#191c1e', '#121516'],
     composer: 'linear-gradient(90deg, transparent, #507b8366 36%, #87a6ab 56%, #b69a6f99 73%, transparent) center top / 88% 1px no-repeat',
-    position: 'calc(86% + var(--zy-offset) * .7) 36%', homeLight: '60% 80% at 91% 39%', chatLight: '37% 78% at 96% 40%', textVeil: 56
+    position: 'calc(88% + var(--zy-offset) * .7) 46%', homeLight: '58% 84% at 92% 48%', chatLight: '38% 80% at 97% 48%', textVeil: 56
   },
   kintsugi: {
     dark: true, gold: '#d8bd8e', celadon: '#8ba693', surface: '#282724', sidebar: '#181715',
     glow: 'rgba(6,5,4,.24)', seal: ['#b88f50', '#946e38', '#6b4d24', '#fff9ee', '#38250e'],
     lineBase: '#f0e6d6', veil: ['#181715', '#1b1a18', '#1e1d1b', '#161513'],
-    position: 'calc(83% + var(--zy-offset)) 28%', homeLight: '50% 78% at 93% 25%', chatLight: '34% 74% at 100% 30%', textVeil: 65
+    position: 'calc(84% + var(--zy-offset) * .85) 44%', homeLight: '54% 84% at 90% 44%', chatLight: '36% 80% at 96% 44%', textVeil: 58
   },
   dusk: {
     dark: true, gold: '#d6b68e', celadon: '#779ba8', surface: '#2b2833', sidebar: '#1c1a22',
     glow: 'rgba(8,6,14,.24)', seal: ['#9e6d80', '#7b5062', '#573545', '#fcf5f8', '#2d1822'],
     lineBase: '#eae0f4', veil: ['#1c1a22', '#1e1c26', '#211f29', '#191720'],
-    position: 'calc(86% + var(--zy-offset) * .9) 58%', homeLight: '61% 85% at 93% 58%', chatLight: '36% 82% at 97% 57%', textVeil: 52
+    position: 'calc(84% + var(--zy-offset) * .85) 48%', homeLight: '60% 86% at 88% 48%', chatLight: '38% 82% at 95% 46%', textVeil: 52
   }
 }
 const resolveThemeKey = value => {

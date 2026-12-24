@@ -19,7 +19,6 @@ body:
         - 跨会话用量面板 / Usage dashboard (dashboard.html)
         - 主题工作室或主窗口壁纸 / Theme studio or Main-window wallpaper (server.mjs)
         - Token 统计或计价 / Usage parsing or Pricing (usage.mjs)
-        - 主窗口简体中文汉化 / Chinese localization (zh-cn.mjs)
         - 其他 / Other
     validations:
       required: true

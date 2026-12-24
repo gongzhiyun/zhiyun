@@ -1,23 +1,12 @@
-name: Model Pricing or Translation / 新模型单价或汉化词条
-description: 补充新模型的公开 API 单价，或新增主窗口中文译文 / Request pricing for a new model or add a UI translation
-title: "[Data]: "
+name: Model Pricing / 新模型单价
+description: 补充或更新模型的公开 API 单价 / Request or update public API pricing for a model
+title: "[Pricing]: "
 labels: ["enhancement"]
 body:
-  - type: dropdown
-    id: kind
-    attributes:
-      label: 类型 / Type
-      options:
-        - 新增或更新模型单价 / Add or update model pricing (usage.mjs)
-        - 补充或修正中文界面译文 / Add or fix UI translation (zh-cn.mjs)
-    validations:
-      required: true
   - type: textarea
     id: details
     attributes:
-      label: 具体内容 / Details
-      description: |
-        - 模型单价：请提供日志中的模型名（如 `gemini-4-xxx`）、官方定价链接及未缓存输入 / 缓存读取 / 输出单价。
-        - 界面译文：请提供界面英文原文与建议中文译文。
+      label: 模型与单价信息 / Model & pricing details
+      description: 请提供日志中的模型名（如 `gemini-4-xxx`）、官方定价链接及未缓存输入 / 缓存读取 / 输出单价。/ Please include the model ID from logs, official pricing link, and uncached input / cache read / output rates.
     validations:
       required: true

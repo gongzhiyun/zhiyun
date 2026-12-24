@@ -6,7 +6,7 @@
 
 ## 简体中文
 
-感谢你考虑为 **知韫（Zhiyun）** 贡献代码、模型单价或译文！
+感谢你考虑为 **知韫（Zhiyun）** 贡献代码或模型单价！
 
 ### 设计原则
 1. **零外部依赖**：仅使用 Node.js 22.5+ 标准库（`node:fs`、`node:sqlite`、`node:test`、内置 `WebSocket` 与 `fetch`），不引入 `package.json` 第三方依赖。
@@ -21,7 +21,7 @@
 git config core.hooksPath .githooks
 
 # 1. 语法检查全部模块
-node --check server.mjs updater.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs
+node --check server.mjs updater.mjs usage.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs
 
 # 2. 运行零依赖自动化测试
 node --test usage.test.mjs
@@ -35,8 +35,7 @@ node scripts/version.mjs bump minor --stage   # 新功能
 
 ### 常见贡献场景
 - **补充 / 更新模型单价**：修改 `usage.mjs` 中的 `rates` 表（注明官方定价来源与核对日期），同步更新 `README.md` 与 `README.en.md` 表格，并在 `usage.test.mjs` 补充用例。
-- **补充主窗口汉化词条**：在 `zh-cn.mjs` 的 `add(\`...\`)` 块中按 `原文|译文` 格式添加（注意避免与已有键重复，也不要误伤用户正文区域）。
-- **调整三套主题配色或背景遮罩**：需同时更新 `server.mjs`（`themes` / `accents` / `windowTheme`）与 `dashboard.html`（CSS 变量、`palettes` 与 `previewTheme`），`node --test usage.test.mjs` 会自动校验两处核心色值与遮罩渐变保持一致。
+- **调整主题配色、字体或背景遮罩**：需同时更新 `server.mjs`（`themes` / `accents` / `fonts` / `windowTheme`）与 `dashboard.html`（CSS 变量、`palettes` 与 `previewTheme`），`node --test usage.test.mjs` 会自动校验两处核心色值与遮罩渐变保持一致。
 
 ### 提交 PR 前请确认
 - [ ] 如改动了运行时代码、界面或资源（`*.mjs` / `dashboard.html` / `mcp_config.json` / `assets/*`），已通过 `node scripts/version.mjs bump patch|minor` 递增版本号（`plugin.json` 与 `dashboard.html` 保持一致）。
@@ -62,7 +61,7 @@ Thank you for contributing to **Zhiyun (知韫)**!
 # Enable pre-commit version guard once after cloning
 git config core.hooksPath .githooks
 
-node --check server.mjs updater.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs
+node --check server.mjs updater.mjs usage.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs
 node --test usage.test.mjs
 
 # Bump and sync plugin.json + dashboard.html before committing code changes
@@ -73,8 +72,7 @@ After editing `.mjs` files, refresh `agy-tools_zhiyun` in Antigravity MCP settin
 
 ### Common Contributions
 - **Model pricing updates**: Update `rates` in `usage.mjs`, keep the pricing tables in `README.md` and `README.en.md` in sync, and add a regression case in `usage.test.mjs`.
-- **UI localization entries**: Add `English|中文` lines inside `zh-cn.mjs` without duplicating existing keys or translating user-authored containers.
-- **Theme palettes or veils**: Update both `server.mjs` and `dashboard.html`; `usage.test.mjs` automatically enforces palette, veil, and version parity.
+- **Theme palettes, typography, or veils**: Update both `server.mjs` and `dashboard.html`; `usage.test.mjs` automatically enforces palette, veil, and version parity.
 
 ### PR Checklist
 - [ ] Any runtime code, UI, or asset change (`*.mjs`, `dashboard.html`, `mcp_config.json`, `assets/*`) bumps the version via `node scripts/version.mjs bump patch|minor`.

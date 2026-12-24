@@ -4,7 +4,7 @@
 
 # Zhiyun · 知韫
 
-**Song-aesthetic themes, live token & cost telemetry, and Simplified Chinese localization for Antigravity Desktop**
+**Song-aesthetic themes and live token & cost telemetry for Antigravity Desktop**
 
 [简体中文](README.md) · **English** · [Wiki](https://github.com/gongzhiyun/zhiyun/wiki)
 
@@ -23,8 +23,7 @@
 - **Titlebar Capsule & Song-Style Live HUD** shows a live waveform, elapsed time while generating (`s` / `m` / `h`), time to first token (TTFT), and cache hit rate. Click to see session totals, cache progress, a **24px sparkline** for TTFT or hit rate, **live subagent costs**, **context runway** with a `/compact` hint, and expandable calls grouped by turn.
 - **Segmented Context Window Ring**: Sits beside the send button as a **category-colored segmented ring** when calm and shifts to a solid amber (80%) or vermilion (95%) warning arc under pressure; hover or click to inspect token breakdown, free capacity, and **estimated remaining turns**.
 - **Song-Scroll Usage & Diagnostics Dashboard**: Combines xuan-paper card grain and Song serif section hierarchy with **balanced 4-column KPIs & yesterday deltas**, an **ink-wash Bézier trend ribbon (hourly / 7d / 30d + dashed gold mean line)**, a **3-column Cache Breakpoint Radar & Tool/MCP/File Hotspots panel**, **sticky table headers**, and a **Session → Subagent / Turn → Step** tree with **Parent + Subagent Family Bill Attribution**. Filter by cache breaks, tool errors, MCP calls, or file writes, with column-aligned `Input / Think / Output` in `k` / `M` units (intentionally omitting misleading total token sums).
-- **Theme Studio** pairs six Song painting scenes with three light themes (Ru Glaze, Lattice, Ink Mist) and three dark themes (Tenmoku, Kintsugi, Dusk). Preview the artwork in **Home** and **Chat**, adjust its opacity, or choose a local image. The Live HUD follows the theme, and you can sync Remote SSH windows or restore your original theme in one click. The four presets **Sans, Song, Kai, and Fangsong** use local fonts such as Source Han Serif SC and LXGW WenKai while keeping code blocks, editors, and terminals monospaced.
-- **Native Simplified Chinese Localization**: Localizes 3,250+ Antigravity UI strings on the fly in an isolated world while strictly skipping messages, code blocks, editors, and terminal output—switchable back to pure English (`Zhiyun` branding) anytime.
+- **Theme Studio** curates six Song-aesthetic themes—three craft glazes/lacquers and three Song paintings—across three light themes (Ru Glaze, Lattice, Ink Mist) and three dark themes (Tenmoku, Kintsugi, Dusk). Preview the artwork in **Home** and **Chat**, adjust its opacity, or choose a local image. The Live HUD follows the theme, and you can sync Remote SSH windows or restore your original theme in one click. The four presets **Sans, Song, Kai, and Fangsong** use local fonts such as Source Han Serif SC and LXGW WenKai while keeping code blocks, editors, and terminals monospaced.
 
 ---
 
@@ -57,14 +56,14 @@
   </tr>
 </table>
 
-### Six scenes inspired by Song dynasty paintings (3 light and 3 dark)
+### Six Song-aesthetic themes (three craft glazes & lacquers, three Song paintings)
 
 <table>
   <tr>
     <td align="center" width="33.3%">
-      <img src="assets/ruyao.webp" alt="Ru Glaze · Willow &amp; carp" />
+      <img src="assets/ruyao.webp" alt="Ru Glaze · Celadon crackle" />
       <br />
-      <b>Ru Glaze · Willow &amp; carp</b> (Light)<br />
+      <b>Ru Glaze · Celadon crackle</b> (Light)<br />
       <sub>Celadon porcelain <code>#eff4f1</code> · <code>#376660</code> · <code>#866638</code></sub>
     </td>
     <td align="center" width="33.3%">
@@ -82,15 +81,15 @@
   </tr>
   <tr>
     <td align="center" width="33.3%">
-      <img src="assets/tenmoku.webp" alt="Tenmoku · Moonlit pine" />
+      <img src="assets/tenmoku.webp" alt="Tenmoku · Hare's-fur glaze" />
       <br />
-      <b>Tenmoku · Moonlit pine</b> (Dark)<br />
+      <b>Tenmoku · Hare's-fur glaze</b> (Dark)<br />
       <sub>Yohen black glaze <code>#191c1e</code> · <code>#89b7ba</code> · <code>#c9ac79</code></sub>
     </td>
     <td align="center" width="33.3%">
-      <img src="assets/kintsugi.webp" alt="Kintsugi · Gilded plum" />
+      <img src="assets/kintsugi.webp" alt="Kintsugi · Gilded seams" />
       <br />
-      <b>Kintsugi · Gilded plum</b> (Dark)<br />
+      <b>Kintsugi · Gilded seams</b> (Dark)<br />
       <sub>Lacquer &amp; gold <code>#1e1d1b</code> · <code>#c9a66b</code> · <code>#d8bd8e</code></sub>
     </td>
     <td align="center" width="33.3%">
@@ -123,7 +122,7 @@ Install the open-source Zhiyun plugin for me:
 
 Once installed:
 1. Open **Customizations → Plugins** in the left sidebar to confirm **Zhiyun** is enabled (if the MCP server hasn't connected yet, refresh `agy-tools_zhiyun` in MCP settings or restart Antigravity).
-2. **To enable main-window features** (titlebar capsule, context ring, wallpapers, Chinese UI): on macOS, click **Restart & Enable** inside the Zhiyun panel or open `~/Applications/Antigravity (Zhiyun).app`; on Windows, launch Antigravity with `--remote-debugging-address=127.0.0.1 --remote-debugging-port=0` in its shortcut target.
+2. **To enable main-window features** (titlebar capsule, context ring, wallpapers, typography): on macOS, click **Restart & Enable** inside the Zhiyun panel or open `~/Applications/Antigravity (Zhiyun).app`; on Windows, launch Antigravity with `--remote-debugging-address=127.0.0.1 --remote-debugging-port=0` in its shortcut target.
 
 ### Option 2: Manual Terminal Install
 
@@ -133,7 +132,7 @@ Clone the repository into Antigravity's global plugins directory so `plugin.json
 git clone https://github.com/gongzhiyun/zhiyun.git ~/.gemini/config/plugins/agy-tools
 ```
 
-To enable the macOS live titlebar, context ring, main-window wallpapers, and Chinese UI, install the macOS launcher (recommended):
+To enable the macOS live titlebar, context ring, main-window wallpapers, and typography, install the macOS launcher (recommended):
 
 ```sh
 node ~/.gemini/config/plugins/agy-tools/server.mjs --install-launcher --en
@@ -146,7 +145,7 @@ open /Applications/Antigravity.app --args --remote-debugging-address=127.0.0.1 -
 ```
 
 > - The debugging port binds strictly to `127.0.0.1` and closes when Antigravity exits.
-> - Launching Antigravity normally still gives you the full Zhiyun sidebar dashboard and native theme colors; the live titlebar strip, context ring, main-window wallpapers, and UI localization require the launch flag above.
+> - Launching Antigravity normally still gives you the full Zhiyun sidebar dashboard and native theme colors; the live titlebar strip, context ring, main-window wallpapers, and typography require the launch flag above.
 > - You can enable, disable, or inspect the plugin anytime under **Customizations → Plugins**.
 
 ### Updating & Uninstalling
@@ -180,10 +179,7 @@ Click **App theme** in the top-right toolbar:
 1. Pick a light or dark theme and switch the preview between **Home** and **Chat**. The scene sits on the right and fades behind the text in Chat.
 2. Select **Theme** to use the matching painting, **Solid** for a plain background, or **Custom** for a local JPG, PNG, or WebP. Applying a custom image saves a copy as `wallpaper.webp` in the plugin data directory and leaves the original untouched. Drag the slider to adjust opacity. Typography changes apply to the main window, dashboard, and Live HUD.
 3. Click **Apply to Antigravity** to apply both native palette seeds and main-window wallpaper CSS, or **Restore original** to revert cleanly.
-4. The header badge displays live desktop connection state (**Connected / Connecting / Disconnected**) with a hover tooltip showing the active CDP port, attached window count, and self-heal / reconnect counts; Zhiyun automatically recovers if Antigravity redraws or switches debugging ports.
-
-### Simplified Chinese Desktop Localization
-Runs locally via [zh-cn.mjs](zh-cn.mjs) inside an isolated browser world with 3,250+ localized strings, translating navigation, chat actions, thinking durations, settings, plugins, and automations while protecting user messages, markdown content, code blocks, editors, and terminals. Switching to **English** restores every touched DOM node cleanly and switches all branding and metadata to pure English (`Zhiyun`).
+4. The status badge displays live desktop connection state (**HUD synced / Connecting / Panel only**) with a hover tooltip showing the active CDP port, attached window count, and self-heal / reconnect counts; Zhiyun automatically recovers if Antigravity redraws or switches debugging ports.
 
 ---
 
@@ -213,7 +209,7 @@ Built-in rates sourced from [Google Gemini](https://aistudio.google.com/docs/pri
 
 ## Upgrading & Troubleshooting
 
-- **Titlebar, ring, wallpapers, or Chinese UI disappeared after an Antigravity auto-update?**  
+- **Titlebar, ring, wallpapers, or typography disappeared after an Antigravity auto-update?**  
   An in-place app restart may drop the `--remote-debugging-port=0` launch flag. Quit completely (`⌘Q`) and relaunch using the command in Quick Start. For ordinary UI redraws or debugging-port changes, Zhiyun self-heals and reattaches automatically within seconds.
 - **How do I diagnose local log, Hub, or desktop CDP connection status?**  
   Run the built-in read-only, privacy-scrubbed diagnostic command:
@@ -222,7 +218,7 @@ Built-in rates sourced from [Google Gemini](https://aistudio.google.com/docs/pri
   ```
   Or hover over the connection badge inside **App theme** to inspect active CDP port, attached windows, and self-heal counters.
 - **How do I enable all features (including titlebar telemetry & capacity ring) in Antigravity Remote SSH windows?**  
-  1. With Zhiyun installed locally and Antigravity launched with `--remote-debugging-port=0`, **Chinese UI, wallpapers, and Song-style CSS** sync automatically to SSH windows.
+  1. With Zhiyun installed locally and Antigravity launched with `--remote-debugging-port=0`, **Song-style CSS, wallpapers, and typography** sync automatically to SSH windows.
   2. To also display the **titlebar live telemetry strip and composer capacity ring** in SSH windows (with Zhiyun installed on both local and remote hosts), enable the opt-in loopback telemetry bridge (off by default, `127.0.0.1`-only, protected by a 256-bit Bearer token):
      - On the **remote host**: `node ~/.gemini/config/plugins/agy-tools/server.mjs --bridge-init`
      - On your **local machine**: run the printed `--bridge-add <port> <token>` command and add `LocalForward 127.0.0.1:19372 127.0.0.1:19372` under that host in `~/.ssh/config` (or run `ssh -fNT -L 127.0.0.1:19372:127.0.0.1:19372 <host>`). Live reload applies within seconds without restarting; run `--bridge-off` to disable anytime.
@@ -242,15 +238,14 @@ Pure ESM, zero external dependencies, split strictly by responsibility:
 | `server.mjs` | MCP JSON-RPC server (with breakpoint/family insights), `--diagnose` checks, atomic theme config read/write, main-window CSS generation & optional Remote SSH loopback telemetry bridge |
 | `usage.mjs` | Local JSONL/ledger/SQLite parsing, Cache Breakpoint Radar & hotspots, trend/yesterday deltas, sparkline & context pace estimation, Parent+Subagent family billing, multi-tier tree pagination & bounded LRU/cooldown caches |
 | `dashboard.html` | Single-file Song-scroll usage dashboard (xuan-paper grain, balanced KPI rails, ink-wash trend & mean line, 3-column diagnostics, sticky-header family tree, custom themed dropdowns & 6-theme Studio; strict-CSP safe) |
-| `zh-cn.mjs` | 3,250+ phrase Simplified Chinese dictionary, DOM MutationObserver translator & health probe (zero Node deps) |
 | `widgets.mjs` | Compact titlebar capsule, theme-tied ink-paper live HUD popover (with Sparkline, Subagent family strip, turn grouping & context pace banner) & segmented context window ring (zero Node deps) |
 | `desktop.mjs` | Localhost CDP hot discovery (local & SSH-forwarded windows), serialized convergence state machine, deferred window promotion, isolated-world injection & DOM self-healing bridge |
-| `usage.test.mjs` | 44-case `node:test` suite covering pricing, thinking splits, cache breaks, trend/deltas, family attribution, macOS launcher bundling, desktop self-healing, config rollback, multi-dark themes & typography sync invariants |
+| `usage.test.mjs` | 42-case `node:test` suite covering pricing, thinking splits, cache breaks, trend/deltas, family attribution, macOS launcher bundling, desktop self-healing, config rollback, multi-dark themes & typography sync invariants |
 
 Run checks and tests locally:
 
 ```sh
-node --check server.mjs updater.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs
+node --check server.mjs updater.mjs usage.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs
 node --test usage.test.mjs
 ```
 
@@ -265,34 +260,32 @@ See the [GitHub Wiki](https://github.com/gongzhiyun/zhiyun/wiki) (macOS launcher
 - License: [MIT License](LICENSE)
 
 <details>
-<summary>Image prompts for the six Song painting wallpapers</summary>
+<summary>Visual direction &amp; prompts for the six Song-aesthetic wallpapers</summary>
 
-Combine the shared prompt with one of the scenes below. The plugin ships the paintings as 1664 × 936 WebP images.
+Three craft themes (Ru Glaze, Tenmoku, Kintsugi) use straight-on museum macro materiality, while three scenic themes (Lattice, Ink Mist, Dusk) use handmade xuan-paper shadow play and Southern Song silk album painting. All six reserve an uncluttered left and center plane for text readability, concentrate the motif in the right third, and ship as crisp 1664 × 936 WebP files with no inscriptions, seals, borders, or watermarks.
 
-A full-bleed 16:9 Southern Song album painting on fine silk. Use tapered brushwork, transparent mineral washes, and an asymmetrical composition. Concentrate the detail in the right third. Leave the center and left open with a faint silk texture. Keep the subject legible at thumbnail size. Omit inscriptions, seals, borders, and watermarks.
+**[Ru Glaze · Celadon crackle](assets/ruyao.webp)**
 
-**[Ru Glaze · Willow & carp](assets/ruyao.webp)**
-
-Pale celadon water. Slender willow twigs trail in from the upper right. Below them, one persimmon-red carp and one gray-green carp trace a loose curve inside a few broken silver ripples.
+Flat overhead museum macro of Northern Song Ru-ware pale sky-celadon porcelain glaze in soft diffused skylight. Serene uncracked glaze across the left plane gives way to multi-layered translucent ice-crackle (cicada-wing crazing) with whisper-thin antique sesame-bronze mineral veins on the right.
 
 **[Lattice · Sunlit bamboo](assets/sunbeam.webp)**
 
-Warm ivory paper. A slender bamboo spray enters from the upper right. Paint individual leaves in olive and sepia, with faint lattice shadows and a wash of late afternoon sunlight behind them.
+Tactile warm cream handmade xuan paper bathed in late-afternoon honey sunlight from the upper right. Geometric Song diamond-lattice window shadows layer behind crisp segmented bamboo culms and sharp tapered leaf clusters.
 
 **[Ink Mist · Lone skiff](assets/inkwash.webp)**
 
-Layers of blue-gray mountains recede into mist on the right. Two small pines stand on a rocky shore. A lone covered skiff casts a few broken reflections on the lake below. Let water and sky merge at the left.
+Southern Song Ma-Xia one-corner landscape on fine pale woven silk. Receding mineral slate-indigo peaks painted with axe-cut brushwork rise out of mist beside a rocky pine cape, while a tiny covered wooden skiff and boatman glide across calm water merging into open silk on the left.
 
-**[Tenmoku · Moonlit pine](assets/tenmoku.webp)**
+**[Tenmoku · Hare's-fur glaze](assets/tenmoku.webp)**
 
-On iron-black silk, frame a small silver moon between the boughs of a pine entering from the right. Add muted blue-green mist over distant hills and a few dim glints on the water.
+Straight-on museum macro of Southern Song Jian-ware dark iron-black stoneware glaze. Velvet-matte iron black with fine kiln pores on the left transitions into gravity-drawn silver-teal and oxidized bronze hare's-fur crystal striations and a delicate oil-spot fleck on the right.
 
-**[Kintsugi · Gilded plum](assets/kintsugi.webp)**
+**[Kintsugi · Gilded seams](assets/kintsugi.webp)**
 
-A single angular plum branch extends from the upper right over a warm lacquer-black ground. Trace the bark in broken strokes of antique gold. Add a handful of five-petaled flowers and buds.
+Straight-on museum macro of hand-rubbed velvety obsidian black urushi lacquer. An unbroken calm left field balances one sinuous organic ceramic fracture on the right, flush-inlaid with softly burnished matte antique 24k gold powder splitting into tapering Y-junction hairlines.
 
 **[Dusk · Evening lotus](assets/dusk.webp)**
 
-A half-open dusty pink lotus rises in the lower right of a dark plum pond. Layer two folded leaves in translucent ink. A few muted rose-gold strokes catch the last light on the water.
+Song-dynasty fine-brush gongbi lotus nocturne on deep smoked twilight-plum silk. Cool mineral-slate lotus pads with fine antique-gold veins separate crisply from the dark ground, framing a luminous half-open dusty-rose lotus, a rising pointed bud, a bronze seedpod, and sparse rose-gold water glints.
 
 </details>

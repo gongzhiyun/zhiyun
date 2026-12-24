@@ -17,6 +17,6 @@
 - **Privacy**: Never leak PII (`email`, `name`, `userId`, absolute paths, credentials, remote URLs with tokens) across MCP/UI boundaries.
 - **Verify after every code change**:
   ```sh
-  node --check server.mjs updater.mjs usage.mjs zh-cn.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs && node --test usage.test.mjs
+  node --check server.mjs updater.mjs usage.mjs widgets.mjs desktop.mjs scripts/version.mjs usage.test.mjs && node --test usage.test.mjs
   ```
 - **Git hygiene**: Never run `git commit` or `git push` unless the user explicitly asks.

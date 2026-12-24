@@ -8,7 +8,7 @@
 * { box-sizing:border-box }
 :root {
   color-scheme:light;
-  /* 汝窑 · Celadon water and willow green */
+  /* 汝窑 · Celadon ice-crackle porcelain glaze */
   --bg:#eff4f1; --card:#fafbf9; --tray:#e4ece8; --thead:#ebf1ed; --folio:#f4f7f5;
   --ink:#1f302f; --muted:#41605a; --sub:#566d67;
   --accent:#376660; --on-accent:#f7fcfa; --graph:#487d75; --celadon:#85aba3;
@@ -70,7 +70,7 @@
   --seal-ink:#f6f9fd; --seal-shadow:#122030;
 }
 :root[data-skin="tenmoku"] {
-  /* 建盏 · Iron black and moonlit pine */
+  /* 建盏 · Iron black and hare's-fur mineral glaze */
   color-scheme:dark;
   --bg:#191c1e; --card:#222628; --tray:#141718; --thead:#292e30; --folio:#1e2224;
   --ink:#e3e4e0; --muted:#b4c1c1; --sub:#99a7a7;
@@ -90,7 +90,7 @@
   --seal-ink:#f0fafc; --seal-shadow:#0c2029;
 }
 :root[data-skin="kintsugi"] {
-  /* 金缮 · Plum blossoms in gold on dark lacquer */
+  /* 金缮 · Burnished gold seams on black urushi lacquer */
   color-scheme:dark;
   --bg:#1e1d1b; --card:#282724; --tray:#181715; --thead:#302e29; --folio:#242320;
   --ink:#e6e2d9; --muted:#beb6a7; --sub:#a69e8f;
@@ -450,10 +450,10 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 .choice .thumb { position:relative; overflow:hidden; height:68px; background:var(--tray) }
 .choice img {
   width:100%; height:100%; display:block; object-fit:cover;
-  object-position:right var(--c-y,32%); transform-origin:right var(--c-y,32%);
-  transform:scale(1.38); transition:transform .42s var(--ease);
+  object-position:var(--c-x,right) var(--c-y,44%); transform-origin:var(--c-x,right) var(--c-y,44%);
+  transform:scale(var(--c-scale,1.26)); transition:transform .42s var(--ease);
 }
-.choice:hover img { transform:scale(1.44) }
+.choice:hover img { transform:scale(calc(var(--c-scale,1.26) + .06)) }
 .choice-meta { padding:7px 9px 8px; display:flex; flex-direction:column; gap:2.5px }
 .choice-head { display:flex; align-items:center; justify-content:space-between; gap:6px }
 .choice b { font-family:var(--display); font-size:14px; font-weight:600; color:var(--ink); line-height:1.2; letter-spacing:.04em }
@@ -464,12 +464,12 @@ dialog::backdrop { background:color-mix(in srgb,#07111a 56%,transparent); backdr
 .choice-dots { display:inline-flex; align-items:center; flex:none }
 .choice-dots i { width:7.5px; height:7.5px; border-radius:50%; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 24%,transparent) }
 .choice-dots i+i { margin-left:-1.5px }
-.choice[data-theme-id=ruyao] { --c-ring:#376660; --c-on:#f7fcfa }
-.choice[data-theme-id=sunbeam] { --c-ring:#914d34; --c-on:#fffaf2 }
-.choice[data-theme-id=inkwash] { --c-y:63%; --c-ring:#405b74; --c-on:#fcfdff }
-.choice[data-theme-id=tenmoku] { --c-ring:#316473; --c-on:#f0fafc }
-.choice[data-theme-id=kintsugi] { --c-ring:#946e38; --c-on:#fff9ee }
-.choice[data-theme-id=dusk] { --c-y:60%; --c-ring:#7b5062; --c-on:#fcf5f8 }
+.choice[data-theme-id=ruyao] { --c-x:92%; --c-y:48%; --c-scale:1.28; --c-ring:#376660; --c-on:#f7fcfa }
+.choice[data-theme-id=sunbeam] { --c-y:36%; --c-scale:1.28; --c-ring:#914d34; --c-on:#fffaf2 }
+.choice[data-theme-id=inkwash] { --c-y:62%; --c-scale:1.20; --c-ring:#405b74; --c-on:#fcfdff }
+.choice[data-theme-id=tenmoku] { --c-y:44%; --c-scale:1.28; --c-ring:#316473; --c-on:#f0fafc }
+.choice[data-theme-id=kintsugi] { --c-y:40%; --c-scale:1.20; --c-ring:#946e38; --c-on:#fff9ee }
+.choice[data-theme-id=dusk] { --c-y:38%; --c-scale:1.24; --c-ring:#7b5062; --c-on:#fcf5f8 }
 :root[data-tone="dark"] .choice[data-theme-id=ruyao] { --c-ring:#78c8c0; --c-on:#0b2120 }
 :root[data-tone="dark"] .choice[data-theme-id=sunbeam] { --c-ring:#dfb27e; --c-on:#24170c }
 :root[data-tone="dark"] .choice[data-theme-id=inkwash] { --c-ring:#9ab9d9; --c-on:#101c29 }
@@ -2011,14 +2011,14 @@ const $ = id => document.getElementById(id)
 const all = selector => document.querySelectorAll(selector)
 const words = {
   name:['知韫','Zhiyun'], subtitle:['用量监测','Usage monitor'], live:['实时更新','Live'], loading:['连接中','Connecting'],
-  retry:['重新连接中','Reconnecting'], refresh:['立即刷新','Refresh now'], appearance:['Antigravity 主题与语言','Antigravity theme and language'],
-  lang:['切换到英文','Switch to 简体中文'], language:['界面语言','Language'], ruyao:['汝窑','Ru Glaze'], sunbeam:['窗棂','Lattice'], inkwash:['烟岚','Ink Mist'], tenmoku:['建盏','Tenmoku'], kintsugi:['金缮','Kintsugi'], dusk:['暮岚','Dusk'],
-  languageLinked:['已同步主窗口','Synced'],
+  retry:['重新连接中','Reconnecting'], refresh:['立即刷新','Refresh now'], appearance:['Antigravity 主题与设置','Antigravity theme and settings'],
+  lang:['切换到英文','Switch to 简体中文'], language:['插件语言','Plugin language'], ruyao:['汝窑','Ru Glaze'], sunbeam:['窗棂','Lattice'], inkwash:['烟岚','Ink Mist'], tenmoku:['建盏','Tenmoku'], kintsugi:['金缮','Kintsugi'], dusk:['暮岚','Dusk'],
+  languageLinked:['已同步顶栏','HUD synced'],
   languageConnecting:['主窗口连接中','Connecting'],
   languageLocal:['仅面板','Panel only'],
-  diagConnecting:['正在连接主窗口，完成后自动同步主题、语言与顶栏监控。','Connecting to Antigravity window…'],
+  diagConnecting:['正在连接主窗口，完成后自动同步主题、字体与顶栏监控。','Connecting to Antigravity window…'],
   diagNoPort:['未检测到 DevToolsActivePort，请启用远程调试端口启动 Antigravity。','DevToolsActivePort not found; launch Antigravity with remote debugging enabled.'],
-  relaunchHint:['主窗口未开启调试端口，汉化、壁纸与顶栏监控暂未激活。','Main window started without debug port; Chinese UI, wallpaper & live HUD are inactive.'],
+  relaunchHint:['主窗口未开启调试端口，壁纸、字体与顶栏监控暂未激活。','Main window started without debug port; wallpaper, typography & live HUD are inactive.'],
   relaunchBtn:['重启并启用','Restart & Enable'],
   relaunching:['正在重启…','Restarting…'],
   pluginUpdate:['插件更新','Plugin updates'],
@@ -2042,7 +2042,7 @@ const words = {
   diagUnreachable:['CDP 端口暂不可达，等待 Antigravity 就绪后自动重连。','CDP port unreachable; will reconnect automatically.'],
   diagNoWindow:['未发现可挂载的主窗口，等待窗口就绪后自动重连。','No Antigravity window found yet; retrying automatically.'],
   panelTheme:['知韫配色','Panel theme'], followHost:['跟随主窗口主题','Match app theme'], dayGroup:['日间三境','Daylight'], nightGroup:['夜间三境','Nocturnal'],
-  ruyaoScene:['柳影游鱼','Willow & carp'], sunbeamScene:['竹影斜阳','Sunlit bamboo'], inkwashScene:['远山归舟','Lone skiff'], tenmokuScene:['松间明月','Moonlit pine'], kintsugiScene:['描金疏梅','Gilded plum'], duskScene:['荷塘晚照','Evening lotus'], skinError:['配色未保存，请重试。','Could not save the theme. Try again.'],
+  ruyaoScene:['天青开片','Celadon crackle'], sunbeamScene:['竹影斜阳','Sunlit bamboo'], inkwashScene:['远山归舟','Lone skiff'], tenmokuScene:['曜变兔毫','Hare\u2019s-fur glaze'], kintsugiScene:['乌漆流金','Gilded seams'], duskScene:['荷塘晚照','Evening lotus'], skinError:['配色未保存，请重试。','Could not save the theme. Try again.'],
   hostTheme:['主窗口主题','App theme'], windowTitle:['Antigravity 主题','Antigravity theme'], close:['关闭','Close'],
   pvHome:['首页','Home'], pvChat:['对话','Chat'], modeLight:['浅色','Light'], modeDark:['深色','Dark'],
   fontStyle:['字体风格','Typography'], fontSans:['无衬','Sans'], fontSong:['宋刻','Song'], fontKai:['楷韵','Kai'], fontFangsong:['仿宋','Fangsong'],
@@ -4166,7 +4166,7 @@ async function refresh({ manual = false } = {}) {
   try {
     if (!ready) {
       await rpc('ui/initialize', {
-        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.12.0' }, appCapabilities:{}
+        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.13.0' }, appCapabilities:{}
       })
       ready = true
       post({ method:'ui/notifications/initialized', params:{} })
@@ -4198,21 +4198,21 @@ const palettes = {
     base:'#eff4f1', ink:'#1f302f', accent:'#376660', onAccent:'#f7fcfa', gold:'#866638',
     surface:'#fafbf9', sidebar:'#e4ece8', sky:'#d2e3df', skyDark:'#193433',
     composer:'linear-gradient(#b0cfc6, #b0cfc6) bottom / 100% 2px no-repeat, linear-gradient(175deg, #fcfefa 5%, #f2f8f5 87%, #e4efea)',
-    position:'calc(88% + var(--zy-offset) * .7) 42%', homeLight:'56% 82% at 94% 39%', chatLight:'36% 80% at 98% 42%', textVeil:46,
+    position:'calc(88% + var(--zy-offset) * .7) 50%', homeLight:'56% 84% at 92% 50%', chatLight:'38% 80% at 97% 50%', textVeil:46,
     studioLight:'#376660', studioDark:'#78c8c0',
     cta:'#376660', ctaInk:'#f7fcfa', ctaBorder:'transparent', dark:false, subKey:'ruyaoScene'
   },
   sunbeam: {
     base:'#f7f5ef', ink:'#292720', accent:'#914d34', onAccent:'#fffaf2', gold:'#896332',
     surface:'#fffefb', sidebar:'#edeae1', sky:'#ede5d9', skyDark:'#35271c',
-    position:'calc(83% + var(--zy-offset)) 30%', homeLight:'59% 85% at 97% 24%', chatLight:'37% 82% at 100% 32%', textVeil:52,
+    position:'calc(85% + var(--zy-offset) * .85) 45%', homeLight:'58% 85% at 93% 44%', chatLight:'38% 82% at 98% 45%', textVeil:52,
     studioLight:'#914d34', studioDark:'#dfb27e',
     cta:'#914d34', ctaInk:'#fffaf2', ctaBorder:'transparent', dark:false, subKey:'sunbeamScene'
   },
   inkwash: {
     base:'#f5f6f7', ink:'#222c36', accent:'#405b74', onAccent:'#fcfdff', gold:'#94584c',
     surface:'#fcfdfe', sidebar:'#eaeef1', sky:'#d8e1eb', skyDark:'#1f2f40',
-    position:'calc(80% + var(--zy-offset) * .6) 75%', homeLight:'59% 84% at 90% 75%', chatLight:'45% 78% at 95% 74%', textVeil:48,
+    position:'calc(80% + var(--zy-offset) * .6) 66%', homeLight:'62% 86% at 88% 66%', chatLight:'46% 80% at 94% 66%', textVeil:48,
     studioLight:'#405b74', studioDark:'#9ab9d9',
     cta:'#405b74', ctaInk:'#fcfdff', ctaBorder:'transparent', dark:false, subKey:'inkwashScene'
   },
@@ -4221,7 +4221,7 @@ const palettes = {
     surface:'#222628', sidebar:'#141718', sky:'#cfe3ea', skyDark:'#1e2f3d',
     veil:['#141718', '#171a1c', '#191c1e', '#121516'],
     composer:'linear-gradient(90deg, transparent, #507b8366 36%, #87a6ab 56%, #b69a6f99 73%, transparent) center top / 88% 1px no-repeat',
-    position:'calc(86% + var(--zy-offset) * .7) 36%', homeLight:'60% 80% at 91% 39%', chatLight:'37% 78% at 96% 40%', textVeil:56,
+    position:'calc(88% + var(--zy-offset) * .7) 46%', homeLight:'58% 84% at 92% 48%', chatLight:'38% 80% at 97% 48%', textVeil:56,
     studioLight:'#316473', studioDark:'#89b7ba',
     cta:'#225b69', ctaInk:'#eef9fb', ctaBorder:'rgba(137,183,186,.34)', dark:true, subKey:'tenmokuScene'
   },
@@ -4229,7 +4229,7 @@ const palettes = {
     base:'#1e1d1b', ink:'#e6e2d9', accent:'#c9a66b', onAccent:'#251e16', gold:'#d8bd8e',
     surface:'#282724', sidebar:'#181715', sky:'#ebe0ce', skyDark:'#332a1e',
     veil:['#181715', '#1b1a18', '#1e1d1b', '#161513'],
-    position:'calc(83% + var(--zy-offset)) 28%', homeLight:'50% 78% at 93% 25%', chatLight:'34% 74% at 100% 30%', textVeil:65,
+    position:'calc(84% + var(--zy-offset) * .85) 44%', homeLight:'54% 84% at 90% 44%', chatLight:'36% 80% at 96% 44%', textVeil:58,
     studioLight:'#946e38', studioDark:'#c9a66b',
     cta:'#8c6835', ctaInk:'#fff9ee', ctaBorder:'rgba(201,166,107,.36)', dark:true, subKey:'kintsugiScene'
   },
@@ -4237,7 +4237,7 @@ const palettes = {
     base:'#211f29', ink:'#e8e3e5', accent:'#d0a6ac', onAccent:'#2b1c21', gold:'#d6b68e',
     surface:'#2b2833', sidebar:'#1c1a22', sky:'#e3d8eb', skyDark:'#2f263e',
     veil:['#1c1a22', '#1e1c26', '#211f29', '#191720'],
-    position:'calc(86% + var(--zy-offset) * .9) 58%', homeLight:'61% 85% at 93% 58%', chatLight:'36% 82% at 97% 57%', textVeil:52,
+    position:'calc(84% + var(--zy-offset) * .85) 48%', homeLight:'60% 86% at 88% 48%', chatLight:'38% 82% at 95% 46%', textVeil:52,
     studioLight:'#7b5062', studioDark:'#d0a6ac',
     cta:'#734c5e', ctaInk:'#fcf5f8', ctaBorder:'rgba(208,166,172,.35)', dark:true, subKey:'duskScene'
   }

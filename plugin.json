@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agy-tools",
   "displayName": "Zhiyun",
-  "description": "Song-styled live titlebar HUD (sparkline, context pace, turn-grouped calls & subagent strip), segmented composer capacity ring, Song-scroll usage dashboard with ink-wash trend, cache breakpoint radar & family billing, 6 themes inspired by Song dynasty paintings (3 light + 3 dark), 4 Song typography presets, Remote SSH sync, and Simplified Chinese UI.",
-  "version": "1.12.0",
+  "description": "Song-styled live titlebar HUD (sparkline, context pace, turn-grouped calls & subagent strip), segmented composer capacity ring, Song-scroll usage dashboard with ink-wash trend, cache breakpoint radar & family billing, 6 Song-aesthetic themes (3 light + 3 dark), 4 Song typography presets, and Remote SSH sync.",
+  "version": "1.13.0",
   "author": {
     "name": "gongzhiyun",
     "url": "https://github.com/gongzhiyun"
