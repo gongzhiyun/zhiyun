@@ -293,8 +293,9 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
     const target = desired
     const needMeter = wantsMeter(target)
     const checks = []
-    if (needMeter && (!applied?.meter || forceFresh)) checks.push('(' + installMeter.toString() + ')()')
+    if (needMeter && (!applied?.meter || forceFresh)) checks.push('(' + installMeter.toString() + ')(' + JSON.stringify(target.lang) + ')')
     else if (!needMeter && applied?.meter) checks.push(disposeMeter)
+    else if (needMeter && applied?.lang !== target.lang) checks.push('(window.zhiyunMeter?.setLang?.(' + JSON.stringify(target.lang) + '), true)')
     if (!applied || forceFresh || applied.css !== target.css) {
       checks.push('(' + installTheme.toString() + ')(' + JSON.stringify(target.css) + ')')
     }
@@ -325,7 +326,7 @@ function attachWindow(port, id, origin, hub, isLocalHub, initialAppearance, {
         meterReady = false
         return drop(error ? 'apply_error' : 'apply_failed')
       }
-      applied = { css: target.css, meter: needMeter }
+      applied = { lang: target.lang, css: target.css, meter: needMeter }
       active = true
       meterReady = needMeter
       if (reconcileNeeded || desired !== target) {

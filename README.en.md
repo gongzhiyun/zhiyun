@@ -240,7 +240,7 @@ Pure ESM, zero external dependencies, split strictly by responsibility:
 | `dashboard.html` | Single-file Song-scroll usage dashboard (xuan-paper grain, balanced KPI rails, ink-wash trend & mean line, 3-column diagnostics, sticky-header family tree, custom themed dropdowns & 6-theme Studio; strict-CSP safe) |
 | `widgets.mjs` | Compact titlebar capsule, theme-tied ink-paper live HUD popover (with Sparkline, Subagent family strip, turn grouping & context pace banner) & segmented context window ring (zero Node deps) |
 | `desktop.mjs` | Localhost CDP hot discovery (local & SSH-forwarded windows), serialized convergence state machine, deferred window promotion, isolated-world injection & DOM self-healing bridge |
-| `usage.test.mjs` | 42-case `node:test` suite covering pricing, thinking splits, cache breaks, trend/deltas, family attribution, macOS launcher bundling, desktop self-healing, config rollback, multi-dark themes & typography sync invariants |
+| `usage.test.mjs` | 44-case `node:test` suite covering pricing, thinking splits, cache breaks, trend/deltas, family attribution, macOS launcher bundling, desktop self-healing, config rollback, multi-dark themes & typography sync invariants |
 
 Run checks and tests locally:
 

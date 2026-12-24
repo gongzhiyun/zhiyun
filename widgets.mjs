@@ -1,5 +1,5 @@
 // Run inside the same isolated top-level world as the theme. No credentials enter the page.
-export function installMeter() {
+export function installMeter(initialLang = 'zh') {
   window.zhiyunMeter?.dispose()
   document.getElementById('zhiyun-capacity')?.remove()
   const host = document.createElement('span')
@@ -25,7 +25,7 @@ export function installMeter() {
       button:focus-visible { outline:2px solid var(--tint); outline-offset:1px }
       svg { transform:rotate(-90deg); fill:none; stroke:var(--tint); stroke-width:2.5 }
       #track { opacity:.32 }
-      #arc { transition:stroke-dasharray .4s cubic-bezier(.22,1,.36,1); stroke-linecap:round }
+      #arc { transition:stroke-dasharray .4s cubic-bezier(.22,1,.36,1),opacity .2s ease; stroke-linecap:round }
       #segs circle { stroke-linecap:butt; transition:stroke-dasharray .4s cubic-bezier(.22,1,.36,1),stroke-dashoffset .4s cubic-bezier(.22,1,.36,1) }
       section {
         --ink:var(--zy-ink,var(--foreground,CanvasText));
@@ -74,7 +74,7 @@ export function installMeter() {
       <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
         <circle id="track" cx="10" cy="10" r="7.4"></circle>
         <g id="segs"></g>
-        <circle cx="10" cy="10" r="7.4" id="arc" pathLength="100" stroke-dasharray="0 100"></circle>
+        <circle cx="10" cy="10" r="7.4" id="arc" pathLength="100" stroke-dasharray="0 100" opacity="0"></circle>
       </svg>
     </button>
     <section id="usage" popover="manual">
@@ -993,7 +993,7 @@ export function installMeter() {
   const activity = installActivity()
 
   // Sidebar dual-arc quota ring + Song-styled quota popover anchored to the Zhiyun sidebar row.
-  function installQuota() {
+  function installQuota(startLang = 'zh') {
     document.getElementById('zhiyun-quota')?.remove()
     document.getElementById('zhiyun-quota-host-style')?.remove()
     const styleId = 'zhiyun-quota-host-style'
@@ -1225,7 +1225,7 @@ export function installMeter() {
     const qRefresh = qSel('#q-refresh')
     const qClose = qSel('#q-close')
     let qPinned = false, qTimer = null, qTick = null
-    let qData = null, qLang = 'zh', qStamp = '', refreshSeq = 0, mountedRow = null, taggedRow = null, taggedTitleImg = null
+    let qData = null, qLang = startLang === 'en' ? 'en' : 'zh', qStamp = '', refreshSeq = 0, mountedRow = null, taggedRow = null, taggedTitleImg = null
 
     const qAdd = (parent, tag, text = '', cls = '') => {
       const el = document.createElement(tag)
@@ -1302,7 +1302,70 @@ export function installMeter() {
     const tipAttrRe = /\(\s*agy-tools(?:_zhiyun)?\s*\)|agy-tools_zhiyun/i
     const hiddenTips = new Set()
     const scrubbedAttrs = new Map()
+    const brandNodes = new Map()
+    const brandAttrs = new Map()
     let tipObserver = null
+
+    function walkTextNodes(node, visit) {
+      if (!node || node === qHost) return
+      if (node.nodeType === 3) { visit(node); return }
+      if (node.nodeType != null && node.nodeType !== 1) return
+      const tag = (node.tagName || node.tag || '').toLowerCase()
+      if (tag === 'script' || tag === 'style' || tag === 'svg') return
+      for (const child of node.childNodes || node.children || []) walkTextNodes(child, visit)
+    }
+
+    function restoreBrandLabels() {
+      for (const [node, orig] of brandNodes) {
+        if (node.isConnected && /知韫/.test(node.data || '')) node.data = orig
+      }
+      brandNodes.clear()
+      for (const [el, attrs] of brandAttrs) {
+        if (!el.isConnected) continue
+        for (const [attr, orig] of attrs) {
+          if (el.getAttribute?.(attr) === '知韫') el.setAttribute?.(attr, orig)
+        }
+      }
+      brandAttrs.clear()
+    }
+
+    function localizeBrandContainer(el, withAria = false) {
+      if (!el || el === qHost) return
+      if (withAria) {
+        const aria = el.getAttribute?.('aria-label')
+        if (aria && /^\s*zhiyun\s*$/i.test(aria)) {
+          let saved = brandAttrs.get(el)
+          if (!saved) { saved = new Map(); brandAttrs.set(el, saved) }
+          if (!saved.has('aria-label')) saved.set('aria-label', aria)
+          el.setAttribute?.('aria-label', '知韫')
+        }
+      }
+      walkTextNodes(el, node => {
+        const raw = node.data
+        if (typeof raw !== 'string' || !/^\s*zhiyun\s*$/i.test(raw)) return
+        if (!brandNodes.has(node)) brandNodes.set(node, raw)
+        const next = raw.replace(/zhiyun/i, '知韫')
+        if (node.data !== next) node.data = next
+      })
+    }
+
+    function syncBrandLabels(row) {
+      for (const node of [...brandNodes.keys()]) {
+        if (!node.isConnected) brandNodes.delete(node)
+      }
+      for (const el of [...brandAttrs.keys()]) {
+        if (!el.isConnected) brandAttrs.delete(el)
+      }
+      if (qLang !== 'zh') {
+        restoreBrandLabels()
+        return
+      }
+      const link = row?.querySelector?.('a') || row
+      if (link) localizeBrandContainer(link, true)
+      for (const title of document.querySelectorAll?.('[data-testid="plugin-view-title-bar-title"]') || []) {
+        if (/^\s*zhiyun\s*$/i.test(title.textContent || '')) localizeBrandContainer(title, false)
+      }
+    }
 
     function scrubTooltipAttrs(root) {
       if (!root) return
@@ -1420,6 +1483,7 @@ export function installMeter() {
 
     function tagBrandIcons() {
       const row = tagSidebarRow()
+      syncBrandLabels(row)
       const img = findTitleSealImg()
       if (taggedTitleImg && taggedTitleImg !== img) taggedTitleImg.removeAttribute?.('data-zhiyun-seal-icon')
       taggedTitleImg = img
@@ -1820,9 +1884,20 @@ export function installMeter() {
       if (qPop.matches?.(':popover-open')) qPosition()
     }
 
+    function setLang(lang) {
+      const next = lang === 'en' ? 'en' : 'zh'
+      if (qLang === next) return
+      qLang = next
+      syncBrandLabels(taggedRow?.isConnected ? taggedRow : findSidebarRow())
+      if (qData) render(false)
+    }
+
     function updateQuota(data, lang, meta = {}) {
       if (meta?.refreshed) qRefresh?.classList.remove('is-spinning')
-      if (lang) qLang = lang
+      if (lang) {
+        qLang = lang === 'en' ? 'en' : 'zh'
+        syncBrandLabels(taggedRow?.isConnected ? taggedRow : findSidebarRow())
+      }
       if (!data) {
         if (!qData) return
         render(true)
@@ -1855,6 +1930,7 @@ export function installMeter() {
         for (const [attr, val] of attrs) el.setAttribute?.(attr, val)
       }
       scrubbedAttrs.clear()
+      restoreBrandLabels()
       document.getElementById(styleId)?.remove()
       qData = null
       qStamp = ''
@@ -1866,12 +1942,13 @@ export function installMeter() {
 
     return {
       updateQuota,
+      setLang,
       ensureMounted,
       dispose,
       get refreshSeq() { return refreshSeq }
     }
   }
-  const quota = installQuota()
+  const quota = installQuota(initialLang)
 
   function clear() {
     activity.clear()
@@ -1883,7 +1960,130 @@ export function installMeter() {
     const id = location.pathname.match(/^\/c\/([a-f0-9-]{36})(?:\/|$)/i)?.[1] || new URLSearchParams(location.search).get('cascadeId')
     return /^[a-f0-9-]{36}$/i.test(id) ? id : ''
   }
+  const editorSel = 'textarea,[contenteditable],[data-lexical-editor]'
+  const interactiveSel = 'button,[role="button"],a,label'
+  function parseAlpha(color) {
+    if (!color || color === 'transparent' || color === 'none') return 0
+    const slash = color.match(/\/\s*([0-9.]+)(%?)\s*\)$/)
+    if (slash) {
+      const v = parseFloat(slash[1])
+      return slash[2] ? v / 100 : v
+    }
+    const comma = color.match(/^(?:rgba|hsla)\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)(%?)\s*\)$/i)
+    if (comma) {
+      const v = parseFloat(comma[1])
+      return comma[2] ? v / 100 : v
+    }
+    return 1
+  }
+  function isVisibleNode(el) {
+    if (!el || el === host || (el.nodeType != null && el.nodeType !== 1)) return false
+    const rects = el.getClientRects?.()
+    if (rects && !rects.length) return false
+    const rect = el.getBoundingClientRect?.()
+    if (rect && (rect.width === 0 || rect.height === 0)) return false
+    return true
+  }
+  function isPaintedSurface(el, composer) {
+    if (!el || el === composer || (el.nodeType != null && el.nodeType !== 1)) return false
+    if (el.querySelector?.(editorSel)) return false
+    if (typeof getComputedStyle !== 'function') return false
+    let cs
+    try { cs = getComputedStyle(el) } catch { return false }
+    if (!cs) return false
+    const hasBg = parseAlpha(cs.backgroundColor) > 0.02 || (cs.backgroundImage && cs.backgroundImage !== 'none')
+    const hasBoxBorder =
+      parseFloat(cs.borderTopWidth) > 0 && parseAlpha(cs.borderTopColor) > 0.02 &&
+      parseFloat(cs.borderBottomWidth) > 0 && parseAlpha(cs.borderBottomColor) > 0.02 &&
+      parseFloat(cs.borderLeftWidth) > 0 && parseAlpha(cs.borderLeftColor) > 0.02 &&
+      parseFloat(cs.borderRightWidth) > 0 && parseAlpha(cs.borderRightColor) > 0.02
+    if (!hasBg && !hasBoxBorder) return false
+    const cRect = composer.getBoundingClientRect?.()
+    const eRect = el.getBoundingClientRect?.()
+    if (cRect?.width > 0 && eRect?.width > 0 && eRect.width >= cRect.width * 0.72) return false
+    return true
+  }
+  function isBadHostContainer(composer) {
+    for (let cur = host.parentElement; cur && cur !== composer; cur = cur.parentElement) {
+      if (cur.matches?.(interactiveSel) || isPaintedSurface(cur, composer)) return true
+    }
+    return false
+  }
+  function isSpaceBetween(el) {
+    if (!el || typeof getComputedStyle !== 'function') return false
+    try {
+      const cs = getComputedStyle(el)
+      return !!cs && (cs.display === 'flex' || cs.display === 'inline-flex') && cs.justifyContent === 'space-between'
+    } catch { return false }
+  }
+  function isRightAlignedGroup(el) {
+    if (!el || typeof getComputedStyle !== 'function') return false
+    try {
+      const cs = getComputedStyle(el)
+      if (cs && (parseFloat(cs.marginLeft) || 0) >= 16) return true
+    } catch {}
+    return isSpaceBetween(el.parentElement)
+  }
+  function syncHostSpacing() {
+    const parent = host.parentElement
+    if (isSpaceBetween(parent)) {
+      host.style.marginLeft = 'auto'
+      let gap = 0
+      try { gap = parseFloat(getComputedStyle(parent).columnGap || getComputedStyle(parent).gap) || 0 } catch {}
+      host.style.marginRight = gap > 0 ? '' : '4px'
+    } else if (host.style) {
+      if (host.style.marginLeft) host.style.marginLeft = ''
+      if (host.style.marginRight) host.style.marginRight = ''
+    }
+  }
+  function isCompactIconControl(el) {
+    if (!isVisibleNode(el) || el.querySelector?.(editorSel)) return false
+    const btns = el.matches?.('button,[role="button"]')
+      ? [el]
+      : [...(el.querySelectorAll?.('button,[role="button"]') || [])].filter(isVisibleNode)
+    if (btns.length !== 1) return false
+    const rect = el.getBoundingClientRect?.()
+    if (rect?.width > 0 && rect?.height > 0) return rect.width <= 44 && rect.height <= 44
+    return !(el.textContent || '').trim()
+  }
+  function prevVisibleSibling(el) {
+    for (let cur = el?.previousElementSibling; cur; cur = cur.previousElementSibling) {
+      if (isVisibleNode(cur)) return cur
+    }
+    return null
+  }
+  function findAnchor(composer) {
+    let anchor = composer.querySelector('[data-testid="send-button"],[data-testid="stop-button"]')
+    if (anchor && !isVisibleNode(anchor)) anchor = null
+    if (!anchor) {
+      const buttons = [...(composer.querySelectorAll?.('button') || [])].filter(isVisibleNode)
+      anchor = buttons[buttons.length - 1] || null
+    }
+    if (!anchor) return null
+    const ctrl = anchor.closest?.(interactiveSel)
+    if (ctrl && ctrl !== composer && composer.contains?.(ctrl)) anchor = ctrl
+    while (anchor.parentElement && anchor.parentElement !== composer) {
+      const parent = anchor.parentElement
+      if (parent.matches?.(interactiveSel) || isPaintedSurface(parent, composer)) {
+        anchor = parent
+        continue
+      }
+      if (!parent.querySelector?.(editorSel)) {
+        const visibleSiblings = [...(parent.children || [])].filter(isVisibleNode)
+        if (visibleSiblings.length <= 1 && !isRightAlignedGroup(parent)) {
+          anchor = parent
+          continue
+        }
+      }
+      break
+    }
+    // Keep voice controls paired: place the ring to the left of an adjacent icon-only mic button.
+    const prev = prevVisibleSibling(anchor)
+    if (prev && isCompactIconControl(prev)) anchor = prev
+    return anchor
+  }
   function update(id, view, lang) {
+    if (lang) quota.setLang(lang)
     if (id !== session() || !view) return clear()
     activity.update(view, lang)
     const data = view.capacity
@@ -1895,14 +2095,14 @@ export function installMeter() {
       last = ''
       return
     }
-    if (!composer.contains(host)) {
-      let anchor = composer.querySelector('[data-testid="send-button"],[data-testid="stop-button"],[aria-label="Record voice memo"],[aria-label="录制语音备忘"]')
-      if (!anchor) anchor = [...composer.querySelectorAll('button')].findLast(el => el.getClientRects().length)
-      if (!anchor) return
-      while (anchor.parentElement.childElementCount === 1 && anchor.parentElement !== composer) {
-        anchor = anchor.parentElement
+    const anchor = findAnchor(composer)
+    if (anchor) {
+      if (anchor.parentElement !== host.parentElement || host.nextElementSibling !== anchor || isBadHostContainer(composer)) {
+        anchor.before(host)
       }
-      anchor.before(host)
+      syncHostSpacing()
+    } else if (!composer.contains(host)) {
+      return
     }
     const stamp = lang + JSON.stringify(data)
     if (last === stamp) return
@@ -1920,7 +2120,9 @@ export function installMeter() {
     const parts = groups.length ? groups : [{ tokens:used }]
     // Calm: the ring mirrors the category bar. Under pressure: one warning arc.
     const pressed = ratio >= .8
-    select('#arc').setAttribute('stroke-dasharray', (pressed ? Math.min(100, ratio * 100) : 0) + ' 100')
+    const arc = select('#arc')
+    arc.setAttribute('stroke-dasharray', (pressed ? Math.min(100, ratio * 100) : 0) + ' 100')
+    arc.setAttribute('opacity', pressed ? '1' : '0')
     const segs = select('#segs')
     segs.replaceChildren()
     if (!pressed) {
@@ -1981,6 +2183,7 @@ export function installMeter() {
     state: () => { quota.ensureMounted(); return [session(), activity.page, quota.refreshSeq] },
     update,
     updateQuota: quota.updateQuota,
+    setLang: quota.setLang,
     clear,
     dispose() { clear(); quota.dispose(); events.abort(); delete window.zhiyunMeter }
   }

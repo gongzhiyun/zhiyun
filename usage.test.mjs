@@ -1956,9 +1956,10 @@ test('installMeter capacity footer keeps compact-tip distinct from remaining cap
     assert.equal(footLeft.children[1].className, 'compact-tip')
     assert.equal(footLeft.children[1].textContent, '建议 /compact')
     assert.equal(footRight.textContent, '139.5k Tokens · 约 2 轮')
-    // Below 80% the ring is drawn as category segments; the single warning arc stays empty.
+    // Below 80% the ring is drawn as category segments; the single warning arc stays hidden (no 12-o'clock dot).
     const ringArc = capRoot._map.get('#arc'), ringSegs = capRoot._map.get('#segs')
     assert.equal(ringArc.attrs.get('stroke-dasharray'), '0 100')
+    assert.equal(ringArc.attrs.get('opacity'), '0')
     assert.equal(ringSegs.children.length, 1)
 
     win.zhiyunMeter.update(sid, {
@@ -1967,6 +1968,7 @@ test('installMeter capacity footer keeps compact-tip distinct from remaining cap
     }, 'zh')
     assert.equal(ringSegs.children.length, 0)
     assert.match(ringArc.attrs.get('stroke-dasharray'), /^83\.98\d* 100$/)
+    assert.equal(ringArc.attrs.get('opacity'), '1')
 
     win.zhiyunMeter.dispose()
   } finally {
@@ -2911,6 +2913,382 @@ test('installMeter sidebar quota ring mounts on Zhiyun row, draws dual arcs, iso
     Date.now = saved.now
     for (const [k, v] of Object.entries(saved)) {
       if (k === 'now') continue
+      if (v === undefined) delete globalThis[k]
+      else globalThis[k] = v
+    }
+  }
+})
+
+test('installMeter mounts capacity ring outside painted pill wrappers and interactive controls, and migrates out dynamically', () => {
+  class DomStub {
+    constructor(tag = 'div', attrs = {}, computed = {}, width = 100) {
+      this.nodeType = 1
+      this.tag = tag.toLowerCase()
+      this.tagName = tag.toUpperCase()
+      this.id = ''
+      this.className = ''
+      this.textContent = ''
+      this.children = []
+      this.childNodes = []
+      this.parentElement = null
+      this.attrs = new Map(Object.entries(attrs))
+      this.style = { setProperty() {} }
+      this.classList = { add() {}, remove() {}, toggle() {}, contains() { return false } }
+      this._root = false
+      this._computed = {
+        backgroundColor: 'rgba(0, 0, 0, 0)',
+        backgroundImage: 'none',
+        borderTopWidth: '0px', borderBottomWidth: '0px', borderLeftWidth: '0px', borderRightWidth: '0px',
+        borderTopColor: 'rgba(0, 0, 0, 0)', borderBottomColor: 'rgba(0, 0, 0, 0)',
+        borderLeftColor: 'rgba(0, 0, 0, 0)', borderRightColor: 'rgba(0, 0, 0, 0)',
+        display: 'block', justifyContent: 'flex-start', marginLeft: '0px', gap: '0px',
+        ...computed
+      }
+      this._width = width
+      this._height = 32
+    }
+    get isConnected() { return this._root || !!this.parentElement }
+    get previousElementSibling() {
+      const list = this.parentElement?.children
+      if (!list) return null
+      const i = list.indexOf(this)
+      return i > 0 ? list[i - 1] : null
+    }
+    get nextElementSibling() {
+      const list = this.parentElement?.children
+      if (!list) return null
+      const i = list.indexOf(this)
+      return i >= 0 && i < list.length - 1 ? list[i + 1] : null
+    }
+    append(...nodes) {
+      for (const n of nodes) {
+        if (!n) continue
+        if (n.parentElement) n.remove?.()
+        n.parentElement = this
+        this.childNodes.push(n)
+        if (n.nodeType === 1) this.children.push(n)
+      }
+      return this
+    }
+    replaceChildren(...nodes) {
+      for (const c of [...this.childNodes]) c.parentElement = null
+      this.children = []
+      this.childNodes = []
+      this.append(...nodes)
+    }
+    remove() {
+      if (!this.parentElement) return
+      const p = this.parentElement
+      p.children = p.children.filter(x => x !== this)
+      p.childNodes = p.childNodes.filter(x => x !== this)
+      this.parentElement = null
+    }
+    before(node) {
+      const p = this.parentElement
+      if (!p) return
+      if (node.parentElement) node.remove?.()
+      node.parentElement = p
+      const ci = p.children.indexOf(this)
+      if (ci >= 0) p.children.splice(ci, 0, node)
+      else p.children.push(node)
+      const ni = p.childNodes.indexOf(this)
+      if (ni >= 0) p.childNodes.splice(ni, 0, node)
+      else p.childNodes.push(node)
+    }
+    contains(target) {
+      for (let cur = target; cur; cur = cur.parentElement) if (cur === this) return true
+      return false
+    }
+    setAttribute(k, v) { this.attrs.set(k, String(v)) }
+    getAttribute(k) { return this.attrs.get(k) ?? null }
+    removeAttribute(k) { this.attrs.delete(k) }
+    cloneNode() { return new DomStub(this.tag) }
+    getClientRects() { return this._width > 0 && this._height > 0 ? [{}] : [] }
+    getBoundingClientRect() { return { width: this._width, height: this._height, top: 200, right: 500 } }
+    matches(sel) {
+      return sel.split(',').some(raw => {
+        const s = raw.trim()
+        if (!s) return false
+        const eq = s.match(/^\[([a-z-]+)="([^"]+)"\]$/)
+        if (eq) return this.attrs.get(eq[1]) === eq[2]
+        const has = s.match(/^\[([a-z-]+)\]$/)
+        if (has) return this.attrs.has(has[1])
+        return this.tag === s.toLowerCase()
+      })
+    }
+    closest(sel) {
+      for (let cur = this; cur; cur = cur.parentElement) if (cur.nodeType === 1 && cur.matches(sel)) return cur
+      return null
+    }
+    querySelectorAll(sel) {
+      const out = []
+      const walk = el => {
+        for (const c of el.children) {
+          if (c.matches(sel)) out.push(c)
+          walk(c)
+        }
+      }
+      walk(this)
+      return out
+    }
+    querySelector(sel) {
+      if (this._map?.has(sel)) return this._map.get(sel)
+      return this.querySelectorAll(sel)[0] || null
+    }
+  }
+
+  const makeShadow = ids => {
+    const root = new DomStub('shadow')
+    root._map = new Map(ids.map(id => [id, new DomStub('span')]))
+    return root
+  }
+  const capRoot = makeShadow(['button', 'section', '#arc', '#segs', 'strong', 'small', '#pct', '.bar', 'ul', 'footer > .foot-l', 'footer > .foot-r'])
+  const liveRoot = makeShadow(['#live', '#calls', '#list', '#close', '#prev', '#next'])
+  const quotaRoot = makeShadow(['#q-btn', '#q-pop', '#q-refresh', '#q-close'])
+
+  const composer = new DomStub('div', { class: 'surface-composer' }, { backgroundColor: 'rgb(43, 40, 51)' }, 600)
+  composer._root = true
+  const card = new DomStub('div', {}, { backgroundColor: 'rgb(43, 40, 51)' }, 600)
+  const editor = new DomStub('div', { 'data-lexical-editor': 'true' }, {}, 560)
+  const footer = new DomStub('div', {}, { display: 'flex', justifyContent: 'space-between' }, 580)
+  const leftTools = new DomStub('div', {}, { display: 'flex' }, 200)
+  leftTools.append(new DomStub('button', {}, {}, 30))
+  const rightTools = new DomStub('div', {}, { display: 'flex' }, 80)
+  // Painted rounded-full pill wrapping a voice button + sr-only sibling (childElementCount === 2)
+  const voicePill = new DomStub('div', {}, { backgroundColor: 'rgb(232, 227, 229)' }, 44)
+  const voiceBtn = new DomStub('button', { 'aria-label': '开启语音模式' }, {}, 32)
+  const srOnly = new DomStub('span', {}, {}, 0)
+  voicePill.append(voiceBtn, srOnly)
+  rightTools.append(voicePill)
+  footer.append(leftTools, rightTools)
+  card.append(editor, footer)
+  composer.append(card)
+
+  const sid = '12345678-1234-4123-8123-1234567890ab'
+  const view = { page: 0, pages: 1, count: 1, entries: [], capacity: { used: 120_000, limit: 512_000, groups: [{ label: ['消息', 'Messages'], tokens: 120_000 }] } }
+  const saved = {
+    window: globalThis.window, document: globalThis.document, location: globalThis.location,
+    getComputedStyle: globalThis.getComputedStyle
+  }
+  const win = { addEventListener() {} }
+  let shadowIdx = 0
+  let hostEl = null
+  const doc = {
+    head: new DomStub('head'),
+    body: new DomStub('body'),
+    getElementById() { return null },
+    createElement(tag) {
+      const el = new DomStub(tag)
+      if (!hostEl) hostEl = el
+      el.attachShadow = () => (shadowIdx === 0 ? (shadowIdx++, capRoot) : shadowIdx === 1 ? (shadowIdx++, liveRoot) : (shadowIdx++, quotaRoot))
+      return el
+    },
+    createTextNode(text) { return { nodeType: 3, data: String(text), textContent: String(text) } },
+    createElementNS(ns, tag) { return new DomStub(tag) },
+    querySelectorAll(sel) { return sel === '.surface-composer' ? [composer] : [] },
+    querySelector() { return null },
+    addEventListener() {}
+  }
+  Object.assign(globalThis, {
+    window: win, document: doc, location: { pathname: '/c/' + sid, search: '' },
+    getComputedStyle: el => el._computed || {}
+  })
+
+  try {
+    assert.equal(installMeter('zh'), true)
+    win.zhiyunMeter.update(sid, view, 'zh')
+
+    // 1. Climbs out of painted voicePill (despite 2 children) into transparent rightTools without leaving rightTools
+    assert.equal(hostEl.parentElement, rightTools)
+    assert.equal(rightTools.children[0], hostEl)
+    assert.equal(rightTools.children[1], voicePill)
+    assert.equal(voicePill.contains(hostEl), false)
+
+    // 2. If host's container later becomes painted (e.g. React swaps to a pill class), next update() migrates it outside
+    rightTools._computed.backgroundColor = 'oklch(0.92 0.01 350)'
+    win.zhiyunMeter.update(sid, view, 'zh')
+    assert.equal(hostEl.parentElement, footer)
+    assert.equal(hostEl.nextElementSibling, rightTools)
+    // Inside space-between footer, host aligns right next to the button via margin-left: auto
+    assert.equal(hostEl.style.marginLeft, 'auto')
+
+    // 3. Inside an ml-auto right group, host stays inside that right group instead of escaping left
+    hostEl.remove()
+    rightTools._computed.backgroundColor = 'color(srgb 0 0 0 / 0)'
+    footer._computed.justifyContent = 'flex-start'
+    rightTools._computed.marginLeft = '240px'
+    win.zhiyunMeter.update(sid, view, 'zh')
+    assert.equal(hostEl.parentElement, rightTools)
+    assert.equal(hostEl.nextElementSibling, voicePill)
+    assert.equal(hostEl.style.marginLeft, '')
+
+    // 4. If selector matches an element nested inside a <button>, host mounts outside the <button>
+    hostEl.remove()
+    voiceBtn.attrs.delete('aria-label')
+    const innerSpan = new DomStub('span', { 'data-testid': 'send-button' }, {}, 16)
+    voiceBtn.append(innerSpan)
+    win.zhiyunMeter.update(sid, view, 'zh')
+    assert.equal(voiceBtn.contains(hostEl), false)
+    assert.equal(hostEl.parentElement, rightTools)
+
+    // 5. When an icon-only mic button sits beside Voice/Send, ring mounts to the left of mic (not between mic and Voice/Send)
+    //    and stays right of a wide text mode selector like "极速 ⌄" in both empty and typing states.
+    const modeBtn = new DomStub('button', {}, {}, 76)
+    modeBtn.textContent = '极速'
+    const micBtn = new DomStub('button', { 'aria-label': '语音输入' }, {}, 30)
+    rightTools.replaceChildren(modeBtn, micBtn, voicePill)
+    win.zhiyunMeter.update(sid, view, 'zh')
+    assert.deepEqual(rightTools.children, [modeBtn, hostEl, micBtn, voicePill])
+
+    // Switching from Voice pill to Send button keeps ring anchored left of mic
+    const sendBtn = new DomStub('button', { 'data-testid': 'send-button' }, { backgroundColor: 'rgb(208, 166, 172)' }, 32)
+    rightTools.replaceChildren(modeBtn, hostEl, micBtn, sendBtn)
+    win.zhiyunMeter.update(sid, view, 'zh')
+    assert.deepEqual(rightTools.children, [modeBtn, hostEl, micBtn, sendBtn])
+
+    // If mic is absent (e.g. only modeBtn + sendBtn), ring stays to the right of wide modeBtn and left of sendBtn
+    rightTools.replaceChildren(modeBtn, sendBtn)
+    win.zhiyunMeter.update(sid, view, 'zh')
+    assert.deepEqual(rightTools.children, [modeBtn, hostEl, sendBtn])
+  } finally {
+    win.zhiyunMeter?.dispose()
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete globalThis[k]
+      else globalThis[k] = v
+    }
+  }
+})
+
+test('installMeter syncs Zhiyun sidebar and titlebar brand label with plugin language and restores cleanly', () => {
+  class TextNode {
+    constructor(data) { this.nodeType = 3; this.data = data; this.parentElement = null }
+    get isConnected() { return !!this.parentElement }
+  }
+  class ElNode {
+    constructor(tag = 'div', attrs = {}) {
+      this.nodeType = 1
+      this.tag = tag.toLowerCase()
+      this.tagName = tag.toUpperCase()
+      this.attrs = new Map(Object.entries(attrs))
+      this.childNodes = []
+      this.children = []
+      this.parentElement = null
+      this.style = { setProperty() {} }
+      this.classList = { add() {}, remove() {}, toggle() {}, contains() { return false } }
+      this._root = false
+    }
+    get isConnected() { return this._root || !!this.parentElement }
+    matches() { return false }
+    get textContent() {
+      return this.childNodes.map(c => (c.nodeType === 3 ? c.data : c.textContent)).join('')
+    }
+    set textContent(v) {
+      const t = new TextNode(String(v))
+      t.parentElement = this
+      this.childNodes = [t]
+      this.children = []
+    }
+    append(...nodes) {
+      for (const n of nodes) {
+        n.parentElement = this
+        this.childNodes.push(n)
+        if (n.nodeType === 1) this.children.push(n)
+      }
+      return this
+    }
+    remove() {}
+    setAttribute(k, v) { this.attrs.set(k, String(v)) }
+    getAttribute(k) { return this.attrs.get(k) ?? null }
+    removeAttribute(k) { this.attrs.delete(k) }
+    querySelector(sel) {
+      if (this._map?.has(sel)) return this._map.get(sel)
+      return this.querySelectorAll(sel)[0] || null
+    }
+    querySelectorAll(sel) {
+      const out = []
+      const walk = el => {
+        for (const c of el.children) {
+          if (sel === 'a' && c.tag === 'a') out.push(c)
+          walk(c)
+        }
+      }
+      walk(this)
+      return out
+    }
+  }
+
+  const makeShadow = ids => {
+    const r = new ElNode('shadow')
+    r._map = new Map(ids.map(id => [id, new ElNode('span')]))
+    return r
+  }
+  const zhiyunRow = new ElNode('div', { 'data-testid': 'plugin-sidebar-sortable-item' })
+  zhiyunRow._root = true
+  const zhiyunLink = new ElNode('a', { href: '/plugins/agy-tools', 'aria-label': 'Zhiyun' })
+  const zhiyunText = new TextNode('Zhiyun')
+  zhiyunLink.append(new ElNode('span').append(zhiyunText))
+  zhiyunRow.append(zhiyunLink)
+
+  const otherRow = new ElNode('div', { 'data-testid': 'plugin-sidebar-sortable-item' })
+  otherRow._root = true
+  const otherText = new TextNode('Notion')
+  otherRow.append(new ElNode('a', { href: '/plugins/notion' }).append(new ElNode('span').append(otherText)))
+
+  const titleEl = new ElNode('span', { 'data-testid': 'plugin-view-title-bar-title' })
+  titleEl._root = true
+  const titleText = new TextNode('Zhiyun')
+  titleEl.append(titleText)
+
+  const saved = { window: globalThis.window, document: globalThis.document, location: globalThis.location }
+  const win = { addEventListener() {} }
+  let shadowIdx = 0
+  const doc = {
+    head: new ElNode('head'),
+    body: new ElNode('body'),
+    getElementById() { return null },
+    createElement(tag) {
+      const el = new ElNode(tag)
+      el.attachShadow = () => (
+        shadowIdx === 0 ? (shadowIdx++, makeShadow(['button', 'section', '#arc', '#segs', 'strong', 'small', '#pct', '.bar', 'ul', 'footer > .foot-l', 'footer > .foot-r']))
+          : shadowIdx === 1 ? (shadowIdx++, makeShadow(['#live', '#calls', '#list', '#close', '#prev', '#next']))
+            : (shadowIdx++, makeShadow(['#q-btn', '#q-pop', '#q-refresh', '#q-close']))
+      )
+      return el
+    },
+    querySelectorAll(sel) {
+      if (sel === '[data-testid="plugin-sidebar-sortable-item"]') return [otherRow, zhiyunRow]
+      if (sel === '[data-testid="plugin-view-title-bar-title"]') return [titleEl]
+      return []
+    },
+    querySelector() { return null },
+    addEventListener() {}
+  }
+  Object.assign(globalThis, { window: win, document: doc, location: { pathname: '/', search: '' } })
+
+  try {
+    assert.equal(installMeter('zh'), true)
+    assert.equal(zhiyunText.data, '知韫')
+    assert.equal(zhiyunLink.getAttribute('aria-label'), '知韫')
+    assert.equal(titleText.data, '知韫')
+    assert.equal(otherText.data, 'Notion')
+
+    // Switching to English restores both sidebar and plugin titlebar cleanly
+    win.zhiyunMeter.setLang('en')
+    assert.equal(zhiyunText.data, 'Zhiyun')
+    assert.equal(zhiyunLink.getAttribute('aria-label'), 'Zhiyun')
+    assert.equal(titleText.data, 'Zhiyun')
+
+    // Switching back to Chinese re-localizes, and dispose() restores original English text
+    win.zhiyunMeter.setLang('zh')
+    assert.equal(zhiyunText.data, '知韫')
+    assert.equal(titleText.data, '知韫')
+    win.zhiyunMeter.dispose()
+    assert.equal(zhiyunText.data, 'Zhiyun')
+    assert.equal(zhiyunLink.getAttribute('aria-label'), 'Zhiyun')
+    assert.equal(titleText.data, 'Zhiyun')
+  } finally {
+    win.zhiyunMeter?.dispose()
+    for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete globalThis[k]
       else globalThis[k] = v
     }
