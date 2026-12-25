@@ -304,6 +304,27 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
   assert.ok(qmGlassCss.includes('.agy-home::before'))
   assert.ok(qmGlassCss.includes('.agy-home::after'))
 
+  // All 6 curated Song scenes emit bespoke living atmospheric overlays on preset, stay clean on solid/custom, and sync pigments + preview stage.
+  assert.ok(html.includes('id="pv-scene-atmo"'))
+  assert.ok(html.includes('id="pv-pigments"'))
+  for (const key of ['ruyao', 'sunbeam', 'inkwash', 'tenmoku', 'kintsugi', 'dusk']) {
+    assert.ok(Array.isArray(palettes[key].pigments) && palettes[key].pigments.length === 2)
+    const liveScene = windowTheme({ theme: key, background: 'preset', opacity: 76, previous: { themeMode: null } })
+    assert.ok(liveScene.includes('--zy-scene: ' + key))
+    assert.ok(liveScene.includes('.agy-home::after'))
+    assert.ok(liveScene.includes('prefers-reduced-motion: reduce'))
+    const solidScene = windowTheme({ theme: key, background: 'none', previous: { themeMode: null } })
+    assert.doesNotMatch(solidScene, /--zy-scene:|zyScDriftX/)
+    const customScene = windowTheme(
+      { theme: key, background: 'custom', opacity: 80, previous: { themeMode: null } },
+      { customPath: new URL('assets/' + key + '.webp', import.meta.url) }
+    )
+    assert.doesNotMatch(customScene, /--zy-scene:|zyScDriftX/)
+    const glassScene = windowTheme({ theme: key, material: 'glass', background: 'preset', opacity: 76, previous: { themeMode: null } })
+    assert.ok(glassScene.includes('--zy-glass: 1'))
+    assert.ok(glassScene.includes('--zy-scene: ' + key))
+  }
+
   // Typography presets stay synced between server.mjs, dashboard.html, and main-window CSS.
   assert.deepEqual(Object.keys(fonts), ['sans', 'song', 'kai', 'fangsong'])
   for (const fontKey of Object.keys(fonts)) {
