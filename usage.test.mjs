@@ -211,7 +211,7 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
 
   const palettesSrc = html.match(/const palettes = (\{[\s\S]*?\n\})/)[1]
   const palettes = new Function('return ' + palettesSrc)()
-  assert.deepEqual(Object.keys(themes), ['ruyao', 'sunbeam', 'inkwash', 'tenmoku', 'kintsugi', 'dusk'])
+  assert.deepEqual(Object.keys(themes), ['ruyao', 'sunbeam', 'inkwash', 'tenmoku', 'kintsugi', 'dusk', 'qingming'])
   for (const key of Object.keys(themes)) {
     const p = palettes[key]
     assert.equal(p.base, themes[key].background)
@@ -273,6 +273,57 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
   }
   assert.equal(windowTheme({ theme: 'ruyao', background: 'none' }), '')
   assert.ok(windowTheme({ theme: 'ruyao', background: 'preset', previous: { themeMode: null } }).includes('data:image/webp;base64,'))
+
+  // Living Qingming Shanghe Tu dynamic handscroll theme parity, motion CSS, and single-inline invariant.
+  assert.equal(accents.qingming.dynamic, true)
+  assert.equal(palettes.qingming.dynamic, true)
+  assert.ok(html.includes('class="qm-stage"'))
+  assert.ok(html.includes('id="pv-qm-stage"'))
+  assert.ok(html.includes('choice-panoramic'))
+  assert.equal((html.match(/assets\/qingming\.webp/g) || []).length, 1)
+  const qmLiveCss = windowTheme({ theme: 'qingming', background: 'preset', opacity: 76, previous: { themeMode: null } })
+  assert.ok(qmLiveCss.includes('--zy-scene: qingming'))
+  assert.ok(qmLiveCss.includes('zyQmScrollHome'))
+  assert.ok(qmLiveCss.includes('zyQmScrollChat'))
+  assert.ok(qmLiveCss.includes('zyQmBoat'))
+  assert.ok(qmLiveCss.includes('zyQmMist'))
+  assert.ok(qmLiveCss.includes('zyQmSwallow'))
+  assert.ok(qmLiveCss.includes('300vh 100vh'))
+  assert.ok(qmLiveCss.includes('repeat-x'))
+  assert.ok(qmLiveCss.includes('prefers-reduced-motion: reduce'))
+  const qmSolidCss = windowTheme({ theme: 'qingming', background: 'none', previous: { themeMode: null } })
+  assert.doesNotMatch(qmSolidCss, /--zy-scene:|zyQmScrollHome|data:image\/webp/)
+  const qmCustomCss = windowTheme(
+    { theme: 'qingming', background: 'custom', opacity: 80, previous: { themeMode: null } },
+    { customPath: new URL('assets/qingming.webp', import.meta.url) }
+  )
+  assert.doesNotMatch(qmCustomCss, /--zy-scene:|zyQmScrollHome/)
+  const qmGlassCss = windowTheme({ theme: 'qingming', material: 'glass', background: 'preset', opacity: 76, previous: { themeMode: null } })
+  assert.ok(qmGlassCss.includes('--zy-glass: 1'))
+  assert.ok(qmGlassCss.includes('--zy-scene: qingming'))
+  assert.ok(qmGlassCss.includes('.agy-home::before'))
+  assert.ok(qmGlassCss.includes('.agy-home::after'))
+
+  // All 6 curated Song scenes emit bespoke living atmospheric overlays on preset, stay clean on solid/custom, and sync pigments + preview stage.
+  assert.ok(html.includes('id="pv-scene-atmo"'))
+  assert.ok(html.includes('id="pv-pigments"'))
+  for (const key of ['ruyao', 'sunbeam', 'inkwash', 'tenmoku', 'kintsugi', 'dusk']) {
+    assert.ok(Array.isArray(palettes[key].pigments) && palettes[key].pigments.length === 2)
+    const liveScene = windowTheme({ theme: key, background: 'preset', opacity: 76, previous: { themeMode: null } })
+    assert.ok(liveScene.includes('--zy-scene: ' + key))
+    assert.ok(liveScene.includes('.agy-home::after'))
+    assert.ok(liveScene.includes('prefers-reduced-motion: reduce'))
+    const solidScene = windowTheme({ theme: key, background: 'none', previous: { themeMode: null } })
+    assert.doesNotMatch(solidScene, /--zy-scene:|zyScDriftX/)
+    const customScene = windowTheme(
+      { theme: key, background: 'custom', opacity: 80, previous: { themeMode: null } },
+      { customPath: new URL('assets/' + key + '.webp', import.meta.url) }
+    )
+    assert.doesNotMatch(customScene, /--zy-scene:|zyScDriftX/)
+    const glassScene = windowTheme({ theme: key, material: 'glass', background: 'preset', opacity: 76, previous: { themeMode: null } })
+    assert.ok(glassScene.includes('--zy-glass: 1'))
+    assert.ok(glassScene.includes('--zy-scene: ' + key))
+  }
 
   // Typography presets stay synced between server.mjs, dashboard.html, and main-window CSS.
   assert.deepEqual(Object.keys(fonts), ['sans', 'song', 'kai', 'fangsong'])
@@ -561,8 +612,12 @@ test('desktop SSH discovery parses loopback origins, verifies Hub DOM read-only,
   assert.equal(composerProps.get('--zy-mx'), '140px')
   assert.equal(composerProps.get('--zy-my'), '35px')
   assert.equal(composerProps.get('--zy-mo'), '1')
+  assert.equal(runInNewContext(themeCall + '("body{--zy-scene: qingming;}")', glassEnv.ctx), true)
+  assert.equal(glassEnv.attrs.get('data-zhiyun-scene'), 'qingming')
+  assert.equal(glassEnv.attrs.get('data-zhiyun-material'), undefined)
   assert.equal(runInNewContext(themeCall + '("body{color:red}")', glassEnv.ctx), true)
   assert.equal(glassEnv.attrs.has('data-zhiyun-material'), false)
+  assert.equal(glassEnv.attrs.has('data-zhiyun-scene'), false)
   assert.equal(listeners.size, 0)
   assert.equal(composerProps.has('--zy-mo'), false)
 })

@@ -31,75 +31,89 @@ export function installMeter(initialLang = 'zh') {
         --ink:var(--zy-ink,var(--foreground,CanvasText));
         --accent:var(--zy-accent,var(--primary,#2e6059));
         --gold:var(--zy-gold,#825e2c);
-        --soft:color-mix(in srgb,var(--ink) 68%,transparent);
-        --line:var(--zy-line,color-mix(in srgb,var(--ink) 12%,transparent));
+        --soft:color-mix(in srgb,var(--ink) 66%,transparent);
+        --line:var(--zy-line,color-mix(in srgb,var(--ink) 11%,transparent));
         --grain:${GRAIN};
         position:fixed; inset:auto; margin:0; box-sizing:border-box; width:min(348px,calc(100vw - 20px));
-        background:var(--grain),color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 96%,transparent);
-        backdrop-filter:blur(22px) saturate(1.16); color:var(--ink);
-        border:1px solid var(--line); border-radius:16px; overflow:hidden;
+        background:
+          var(--grain),
+          radial-gradient(220px 100px at 14% 0%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 72%),
+          radial-gradient(200px 100px at 88% 100%,color-mix(in srgb,var(--gold) 5.5%,transparent),transparent 74%),
+          color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 96%,transparent);
+        backdrop-filter:blur(24px) saturate(1.25); color:var(--ink);
+        border:1px solid color-mix(in srgb,var(--line) 96%,transparent); border-radius:17px; overflow:hidden;
         padding:14px 16px 13px;
-        box-shadow:0 16px 46px rgba(6,20,24,.22),0 2px 8px rgba(6,20,24,.08),inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.16));
+        box-shadow:
+          0 18px 48px -8px rgba(6,20,24,.22),
+          0 3px 10px rgba(6,20,24,.08),
+          inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.22)),
+          inset 0 0 0 1px color-mix(in srgb,var(--zy-spec,rgba(255,255,255,.12)) 35%,transparent);
         font:12.5px/1.45 ${SANS};
         font-variant-numeric:tabular-nums; text-align:left; white-space:normal
       }
       section::before {
-        content:""; position:absolute; left:0; right:0; top:0; height:1.5px; pointer-events:none;
-        background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 66%,transparent) 26%,var(--gold) 52%,color-mix(in srgb,var(--accent) 66%,transparent) 76%,transparent);
-        opacity:.52
+        content:""; position:absolute; left:14px; right:14px; top:0; height:1.5px; pointer-events:none;
+        background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 72%,transparent) 24%,var(--gold) 52%,color-mix(in srgb,var(--accent) 72%,transparent) 78%,transparent);
+        opacity:.64
       }
-      section:popover-open { animation:capIn .15s cubic-bezier(.22,1,.36,1) }
-      @keyframes capIn { from { opacity:.6; transform:translateY(4px) scale(.985) } to { opacity:1; transform:none } }
+      section:popover-open { animation:capIn .18s cubic-bezier(.22,1,.36,1) }
+      @keyframes capIn { from { opacity:.45; transform:translateY(5px) scale(.98) } to { opacity:1; transform:none } }
       header,footer,li { display:flex; align-items:center; justify-content:space-between; gap:8px }
       .head-right { display:inline-flex; align-items:center; gap:7px }
       small,b,em { font:inherit; font-style:normal; font-variant-numeric:tabular-nums }
       small,em,footer { color:var(--soft); font-size:11.5px }
-      strong { font:600 14px/1.3 ${SERIF}; letter-spacing:.06em; color:var(--ink) }
+      strong { font:600 14px/1.3 ${SERIF}; letter-spacing:.07em; color:var(--ink) }
       #pct {
-        font-size:11px; font-weight:600; padding:1px 7px; border-radius:999px;
-        color:var(--tint); background:color-mix(in srgb,var(--tint) 13%,transparent);
-        border:1px solid color-mix(in srgb,var(--tint) 24%,transparent)
+        font-size:11px; font-weight:600; padding:1.5px 7.5px; border-radius:999px;
+        color:var(--tint); background:color-mix(in srgb,var(--tint) 12%,transparent);
+        border:1px solid color-mix(in srgb,var(--tint) 22%,transparent)
       }
       .bar {
-        display:flex; gap:1.5px; padding:1.5px; height:9px; margin:12px 0 11px;
-        background:color-mix(in srgb,var(--ink) 8%,transparent); overflow:hidden; border-radius:999px
+        display:flex; gap:1.5px; padding:1.5px; height:8.5px; margin:12px 0 11px;
+        background:color-mix(in srgb,var(--ink) 7%,transparent); overflow:hidden; border-radius:999px;
+        box-shadow:inset 0 1px 2px rgba(0,0,0,.06)
       }
-      .bar i { background:var(--color); border-radius:999px; transition:width .35s cubic-bezier(.22,1,.36,1) }
+      .bar i { background:var(--color); border-radius:999px; transition:width .38s cubic-bezier(.22,1,.36,1) }
       ul { list-style:none; padding:0; margin:0 }
-      li { padding:4px 5px; margin:1px -5px; border-radius:7px; transition:background .12s ease }
+      li { padding:4px 6px; margin:1px -6px; border-radius:8px; transition:background .14s ease }
       li:hover { background:color-mix(in srgb,var(--ink) 4.5%,transparent) }
-      li i { border-radius:50%; width:7px; height:7px; flex:none; background:var(--color) }
+      li i { border-radius:50%; width:6.5px; height:6.5px; flex:none; background:var(--color); box-shadow:0 0 0 2px color-mix(in srgb,var(--color) 18%,transparent) }
       li span { flex:1; color:var(--ink) }
       b { min-width:44px; text-align:right; font-weight:540; color:var(--ink) }
-      footer { margin-top:10px; border-top:1px solid var(--line); padding-top:10px; flex-wrap:wrap; row-gap:5px }
+      footer {
+        margin-top:10px; padding-top:10px; flex-wrap:wrap; row-gap:5px;
+        background:linear-gradient(90deg,transparent,var(--line) 8%,var(--line) 92%,transparent) top / 100% 1px no-repeat
+      }
       footer .foot-l { display:inline-flex; align-items:center; gap:6px; white-space:nowrap }
       footer .compact-tip { font-size:11px; font-weight:600; white-space:nowrap; color:var(--tint) }
       footer .compact-tip::before { content:"·"; margin-right:6px; color:var(--soft); font-weight:400 }
-      footer > .foot-r { color:var(--ink); font-weight:550; white-space:nowrap; margin-left:auto }
+      footer > .foot-r { color:var(--ink); font-weight:560; white-space:nowrap; margin-left:auto }
       @container style(--zy-glass: 1) {
         section {
           color-scheme:var(--zy-scheme, light dark);
           background:
             var(--grain),
-            radial-gradient(220px 110px at 14% 0%,var(--zy-orb-1,transparent),transparent 74%),
-            radial-gradient(200px 110px at 90% 100%,var(--zy-orb-2,transparent),transparent 74%),
-            linear-gradient(156deg,light-dark(rgba(255,255,255,.58),rgba(255,255,255,.10)),transparent 46%,light-dark(rgba(255,255,255,.26),rgba(255,255,255,.04))),
-            color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 62%,transparent);
-          backdrop-filter:blur(32px) saturate(1.92);
-          -webkit-backdrop-filter:blur(32px) saturate(1.92);
-          border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.52)) 24%,var(--line));
-          border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.68)) 58%,var(--line));
-          border-bottom-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.2)) 12%,var(--line));
-          border-radius:18px;
+            radial-gradient(230px 115px at 12% 0%,var(--zy-orb-1,transparent),transparent 74%),
+            radial-gradient(210px 115px at 90% 100%,var(--zy-orb-2,transparent),transparent 74%),
+            linear-gradient(154deg,light-dark(rgba(255,255,255,.68),rgba(255,255,255,.12)) 0%,transparent 44%,light-dark(rgba(255,255,255,.28),rgba(255,255,255,.045)) 100%),
+            color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 58%,transparent);
+          backdrop-filter:blur(34px) saturate(1.98) contrast(1.02);
+          -webkit-backdrop-filter:blur(34px) saturate(1.98) contrast(1.02);
+          border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.55)) 24%,var(--line));
+          border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.78)) 66%,var(--line));
+          border-left-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.45)) 32%,var(--line));
+          border-bottom-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.18)) 10%,var(--line));
+          border-radius:19px;
           box-shadow:
-            0 22px 58px -12px light-dark(rgba(18,32,36,.20),rgba(0,0,0,.52)),
-            0 4px 14px light-dark(rgba(18,32,36,.08),rgba(0,0,0,.26)),
-            inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.72)),
-            inset 0 -1px 0 light-dark(rgba(255,255,255,.36),rgba(255,255,255,.07))
+            0 24px 62px -12px light-dark(rgba(16,32,36,.20),rgba(0,0,0,.58)),
+            0 4px 14px light-dark(rgba(16,32,36,.07),rgba(0,0,0,.28)),
+            inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.82)),
+            inset 1px 0 0 light-dark(rgba(255,255,255,.46),rgba(255,255,255,.10)),
+            inset 0 -1px 0 light-dark(rgba(255,255,255,.32),rgba(255,255,255,.06))
         }
         section::before {
-          opacity:.88;
-          background:linear-gradient(90deg,transparent 4%,var(--zy-rim-b,var(--accent)) 28%,var(--zy-rim-a,rgba(255,255,255,.85)) 50%,var(--zy-rim-c,var(--gold)) 74%,transparent 96%)
+          left:10px; right:10px; opacity:.94;
+          background:linear-gradient(90deg,transparent 2%,var(--zy-rim-b,var(--accent)) 24%,var(--zy-rim-a,rgba(255,255,255,.92)) 50%,var(--zy-rim-c,var(--gold)) 76%,transparent 98%)
         }
       }
       @media (prefers-reduced-motion:reduce) { #arc,#segs circle,.bar i,section:popover-open { animation:none; transition:none } }
@@ -169,21 +183,21 @@ export function installMeter(initialLang = 'zh') {
           --hover:color-mix(in srgb,var(--accent) 8%,transparent);
           --folio:color-mix(in srgb,var(--accent) 6%,transparent);
           --err:#c44536;
-          /* Default Song mineral palette when no Zhiyun window theme is active. */
-          --hud-bg:var(--zy-hud-bg,color-mix(in srgb,var(--accent) 7%,rgba(15,20,24,.95)));
-          --hud-ink:#eceee9;                                         /* 月白 */
-          --hud-muted:#c4cdc9;
-          --hud-sub:#8c9a97;
-          --hud-line:rgba(206,224,218,.12);
-          --hud-in:color-mix(in srgb,var(--celadon) 48%,#b4d9d5);     /* 天青 · input / TTFT */
-          --hud-think:#b9a4c2;                                       /* 素藕荷 · thinking */
-          --hud-good:#95be9e;                                        /* 竹青 · cache hit / speed */
-          --hud-aux:#98a9cb;                                         /* 黛蓝 · auxiliary */
-          --hud-gold:color-mix(in srgb,var(--gold) 52%,#e4cb97);     /* 泥金 · cost */
-          --hud-low:#d89a5c;                                         /* 秋橘 · low */
-          --hud-hot:#df7e6b;                                         /* 朱砂 · error / hot */
-          --hud-glow-a:color-mix(in srgb,var(--hud-in) 13%,transparent);
-          --hud-glow-b:color-mix(in srgb,var(--hud-gold) 10%,transparent);
+          /* Default Song 3-pigment mineral palette (Celadon Jade / Antique Gold / Cinnabar) when no Zhiyun window theme is active. */
+          --hud-bg:var(--zy-hud-bg,color-mix(in srgb,var(--accent) 6%,rgba(16,20,23,.94)));
+          --hud-ink:#ecebe5;                                         /* 月白宣 */
+          --hud-muted:#c4ccc8;
+          --hud-sub:#8c9895;
+          --hud-line:rgba(218,228,224,.10);
+          --hud-in:color-mix(in srgb,var(--celadon) 52%,#9ecbc6);     /* 天青 · input / TTFT */
+          --hud-think:color-mix(in srgb,var(--celadon) 26%,#c2b7c7); /* 素藕荷 · thinking */
+          --hud-good:color-mix(in srgb,var(--celadon) 56%,#96bfa8);  /* 秘色竹青 · cache hit / speed */
+          --hud-aux:#97a9bc;                                         /* 黛蓝 · auxiliary */
+          --hud-gold:color-mix(in srgb,var(--gold) 56%,#e0c690);     /* 泥金 · cost */
+          --hud-low:#d89c5a;                                         /* 缃橘 · low */
+          --hud-hot:#df7c68;                                         /* 朱砂 · error / hot */
+          --hud-glow-a:color-mix(in srgb,var(--hud-in) 11%,transparent);
+          --hud-glow-b:color-mix(in srgb,var(--hud-gold) 9%,transparent);
           font:12px/1.4 ${SANS};
           color:var(--ink); font-variant-numeric:tabular-nums
         }
@@ -254,34 +268,40 @@ export function installMeter(initialLang = 'zh') {
           --grain:${GRAIN};
           background:
             var(--grain),
-            radial-gradient(240px 120px at 8% 0%,var(--hud-glow-a),transparent 70%),
-            radial-gradient(240px 130px at 94% 4%,var(--hud-glow-b),transparent 72%),
+            radial-gradient(250px 130px at 8% 0%,var(--hud-glow-a),transparent 72%),
+            radial-gradient(250px 130px at 94% 4%,var(--hud-glow-b),transparent 72%),
             var(--hud-bg);
-          backdrop-filter:blur(24px) saturate(1.2);
+          backdrop-filter:blur(26px) saturate(1.38);
           position:fixed; inset:auto; margin:0; width:min(496px,calc(100vw - 24px)); box-sizing:border-box;
-          border:1px solid color-mix(in srgb,var(--hud-ink) 17%,transparent); border-radius:16px;
-          box-shadow:0 20px 56px rgba(4,10,14,.46),0 4px 14px rgba(4,10,14,.26),inset 0 1px 0 rgba(255,255,255,.12);
+          border:1px solid color-mix(in srgb,var(--hud-ink) 14%,transparent);
+          border-top-color:color-mix(in srgb,var(--hud-ink) 24%,transparent);
+          border-radius:17px;
+          box-shadow:
+            0 22px 60px rgba(4,10,14,.48),
+            0 4px 14px rgba(4,10,14,.26),
+            inset 0 1px 0 rgba(255,255,255,.16),
+            inset 0 -1px 0 rgba(0,0,0,.22);
           padding:0; font:inherit; font-variant-numeric:tabular-nums; overflow:hidden; text-align:left; white-space:normal
         }
         /* On a light host the heavy dark drop shadow looks dirty; use a lighter, theme-tinted one. */
         section.on-light {
-          box-shadow:0 18px 44px color-mix(in srgb,var(--accent) 18%,rgba(20,32,38,.18)),0 3px 10px rgba(20,32,38,.10),inset 0 1px 0 rgba(255,255,255,.12)
+          box-shadow:0 18px 46px color-mix(in srgb,var(--accent) 16%,rgba(20,32,38,.16)),0 3px 10px rgba(20,32,38,.09),inset 0 1px 0 rgba(255,255,255,.18)
         }
         /* A thin ink-wash rule: quiet when idle, slowly drifting while the agent works. */
         section::before {
-          content:""; position:absolute; left:0; right:0; top:0; height:1.5px; z-index:2; pointer-events:none;
-          background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--hud-in) 70%,transparent) 24%,var(--hud-gold) 50%,color-mix(in srgb,var(--hud-in) 70%,transparent) 76%,transparent);
+          content:""; position:absolute; left:14px; right:14px; top:0; height:1.5px; z-index:2; pointer-events:none;
+          background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--hud-in) 74%,transparent) 24%,var(--hud-gold) 50%,color-mix(in srgb,var(--hud-in) 74%,transparent) 76%,transparent);
           background-size:200% 100%; background-position:50% 0;
-          opacity:.5
+          opacity:.62
         }
         section.is-busy::before { animation:inkFlow 4.8s ease-in-out infinite alternate; opacity:.95 }
         @keyframes inkFlow { from { background-position:100% 0 } to { background-position:0% 0 } }
-        section:popover-open { display:flex; flex-direction:column; animation:appear .16s cubic-bezier(.22,1,.36,1) }
-        @keyframes appear { from { opacity:.68; transform:translateY(-4px) scale(.985) } to { opacity:1; transform:none } }
-        section button:hover:not(:disabled),section summary:hover { background:color-mix(in srgb,var(--hud-ink) 8%,transparent) }
+        section:popover-open { display:flex; flex-direction:column; animation:appear .18s cubic-bezier(.22,1,.36,1) }
+        @keyframes appear { from { opacity:.48; transform:translateY(-5px) scale(.982) } to { opacity:1; transform:none } }
+        section button:hover:not(:disabled),section summary:hover { background:color-mix(in srgb,var(--hud-ink) 7%,transparent) }
         section button:focus-visible,section summary:focus-visible { outline:2px solid var(--hud-in); outline-offset:1px }
-        header,footer { display:flex; align-items:center; gap:8px; padding:11px 14px 10px; flex:none }
-        header { border-bottom:1px solid var(--hud-line) }
+        header,footer { display:flex; align-items:center; gap:8px; padding:11px 15px 10px; flex:none }
+        header { background:linear-gradient(90deg,transparent,var(--hud-line) 6%,var(--hud-line) 94%,transparent) bottom / 100% 1px no-repeat }
         .head-beat { display:inline-flex; align-items:center; height:13px; gap:2px; flex:none }
         .head-beat i { display:block; width:2.2px; height:5px; border-radius:2px; background:var(--hud-good); opacity:.8 }
         .head-beat i:nth-child(2) { height:10px; background:var(--hud-in); animation-delay:-.35s }
@@ -305,19 +325,20 @@ export function installMeter(initialLang = 'zh') {
         .ico-btn svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
         #prev { margin-left:auto }
 
-        /* Summary ribbon */
+        /* Summary ribbon — quiet tonal stepping + fading hairline dividers instead of nested boxes */
         #hero {
-          position:relative; flex:none; padding:10px 14px 11px;
-          background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01));
-          border-bottom:1px solid var(--hud-line);
-          display:flex; flex-direction:column; gap:8px
+          position:relative; flex:none; padding:11px 15px 11px;
+          background:
+            linear-gradient(90deg,transparent,var(--hud-line) 5%,var(--hud-line) 95%,transparent) bottom / 100% 1px no-repeat,
+            linear-gradient(180deg,color-mix(in srgb,var(--hud-ink) 2.6%,transparent),transparent 85%);
+          display:flex; flex-direction:column; gap:8.5px
         }
         .hero-top { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0 }
         .hero-model {
-          display:inline-flex; align-items:center; padding:2px 8px; border-radius:7px;
-          background:color-mix(in srgb,var(--hud-in) 12%,transparent);
-          border:1px solid color-mix(in srgb,var(--hud-in) 26%,transparent);
-          color:color-mix(in srgb,var(--hud-in) 55%,var(--hud-ink)); font-weight:580; font-size:11px; max-width:62%;
+          display:inline-flex; align-items:center; padding:2px 8px 2px 7px; border-radius:0 6px 6px 0;
+          background:color-mix(in srgb,var(--hud-in) 10%,transparent);
+          border:0; border-left:2px solid color-mix(in srgb,var(--hud-in) 72%,transparent);
+          color:color-mix(in srgb,var(--hud-in) 58%,var(--hud-ink)); font-weight:560; font-size:11px; max-width:62%;
           overflow:hidden; white-space:nowrap; text-overflow:ellipsis
         }
         .hero-rate { font-size:11px; color:var(--hud-sub); white-space:nowrap; flex:none }
@@ -358,13 +379,13 @@ export function installMeter(initialLang = 'zh') {
           padding:7px 2px 1px; margin-top:1px; border-radius:0;
           background:transparent; border:0; border-top:1px solid var(--hud-line)
         }
-        .spark-tabs { display:inline-flex; gap:2px; padding:2px; border-radius:6px; background:color-mix(in srgb,var(--hud-ink) 6%,transparent); border:1px solid var(--hud-line) }
+        .spark-tabs { display:inline-flex; gap:2px; padding:2px; border-radius:7px; background:color-mix(in srgb,var(--hud-ink) 5%,transparent); border:0 }
         .spark-tab {
-          height:18px; padding:0 6px; border-radius:4.5px; font-size:10px; font-weight:560; color:var(--hud-sub);
+          height:18px; padding:0 6.5px; border-radius:5px; font-size:10px; font-weight:550; color:var(--hud-sub);
           transition:background .14s ease,color .14s ease
         }
-        .spark-tab[aria-pressed=true] { background:color-mix(in srgb,var(--hud-in) 18%,transparent); color:var(--hud-in) }
-        .spark-tab[data-mode=hit][aria-pressed=true] { background:color-mix(in srgb,var(--hud-good) 18%,transparent); color:var(--hud-good) }
+        .spark-tab[aria-pressed=true] { background:color-mix(in srgb,var(--hud-in) 16%,transparent); color:var(--hud-in) }
+        .spark-tab[data-mode=hit][aria-pressed=true] { background:color-mix(in srgb,var(--hud-good) 16%,transparent); color:var(--hud-good) }
         .spark-svg { display:block; width:100%; height:24px; overflow:visible }
         .spark-stat { display:flex; flex-direction:column; align-items:flex-end; line-height:1.2; font-size:10px; color:var(--hud-sub); white-space:nowrap }
         .spark-stat b { font-size:11px; font-weight:620; color:var(--hud-in) }
@@ -472,18 +493,19 @@ export function installMeter(initialLang = 'zh') {
         }
         .tools-list { display:flex; flex-wrap:wrap; gap:4.5px }
         .tool-chip {
-          display:inline-flex; align-items:center; gap:4px; padding:1.5px 6px; border-radius:5px;
-          background:color-mix(in srgb,var(--hud-ink) 5.5%,transparent);
-          border:1px solid color-mix(in srgb,var(--hud-ink) 9%,transparent); font-size:10.5px; color:var(--hud-ink); max-width:100%; overflow-wrap:anywhere
+          display:inline-flex; align-items:center; gap:4px; padding:1.5px 6.5px; border-radius:5px;
+          background:color-mix(in srgb,var(--hud-ink) 5%,transparent);
+          border:0; font-size:10.5px; color:var(--hud-ink); max-width:100%; overflow-wrap:anywhere
         }
-        .tool-chip.is-err { color:var(--hud-hot); background:color-mix(in srgb,var(--hud-hot) 12%,transparent); border-color:color-mix(in srgb,var(--hud-hot) 36%,transparent) }
+        .tool-chip.is-err { color:var(--hud-hot); background:color-mix(in srgb,var(--hud-hot) 12%,transparent); box-shadow:inset 2px 0 0 var(--hud-hot) }
         .tool-chip .mcp-tag { font-size:9.5px; font-weight:650; color:var(--hud-in) }
         .tool-chip code { font:520 10.5px/1.3 ui-monospace,"SF Mono",Menlo,monospace; color:var(--hud-ink) }
         .tool-chip .files { color:var(--hud-gold); font-size:10px; opacity:.92 }
 
         footer {
-          border-top:1px solid var(--hud-line); padding:7.5px 14px; color:var(--hud-sub); font-size:11px; gap:6px;
-          background:rgba(255,255,255,.02)
+          background:linear-gradient(90deg,transparent,var(--hud-line) 5%,var(--hud-line) 95%,transparent) top / 100% 1px no-repeat,
+            color-mix(in srgb,var(--hud-ink) 2%,transparent);
+          padding:8px 15px; color:var(--hud-sub); font-size:11px; gap:6px
         }
         footer .ico-btn { border:1px solid color-mix(in srgb,var(--hud-ink) 16%,transparent); width:22px; height:22px; border-radius:6px; color:var(--hud-muted) }
         footer .ico-btn:hover:not(:disabled) { border-color:color-mix(in srgb,var(--hud-in) 46%,transparent); color:var(--hud-in); background:color-mix(in srgb,var(--hud-in) 11%,transparent) }
@@ -545,16 +567,20 @@ export function installMeter(initialLang = 'zh') {
           #live .beat i:last-child,#calls .head-beat i:last-child { background:var(--gold) }
           #live .ttft b,#live .rate:not(.is-low) b { color:var(--hud-muted); font-weight:520 }
           #calls {
-            backdrop-filter:none; border-color:var(--line); border-radius:14px;
-            box-shadow:0 16px 42px light-dark(rgba(28,45,44,.14),rgba(0,0,0,.42)),0 2px 8px light-dark(rgba(28,45,44,.06),rgba(0,0,0,.20)),inset 0 1px 0 var(--zy-spec,transparent)
+            backdrop-filter:none; border-color:var(--line); border-radius:16px;
+            box-shadow:
+              0 18px 46px -8px light-dark(rgba(24,40,42,.15),rgba(0,0,0,.46)),
+              0 3px 10px light-dark(rgba(24,40,42,.06),rgba(0,0,0,.22)),
+              inset 0 1px 0 var(--zy-spec,transparent),
+              inset 0 0 0 1px color-mix(in srgb,var(--zy-spec,transparent) 30%,transparent)
           }
           #calls::before {
-            opacity:.62;
-            background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 70%,transparent) 26%,var(--gold) 52%,color-mix(in srgb,var(--accent) 70%,transparent) 76%,transparent)
+            left:14px; right:14px; opacity:.72;
+            background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 72%,transparent) 26%,var(--gold) 52%,color-mix(in srgb,var(--accent) 72%,transparent) 76%,transparent)
           }
           #calls .hero-bar::after { content:none }
-          #calls .hero-model { background:color-mix(in srgb,var(--accent) 7%,transparent); border-color:color-mix(in srgb,var(--accent) 18%,transparent); color:var(--accent) }
-          #calls .spark-tabs { background:var(--zy-base) }
+          #calls .hero-model { background:color-mix(in srgb,var(--accent) 7.5%,transparent); border-left-color:color-mix(in srgb,var(--accent) 70%,transparent); color:var(--accent) }
+          #calls .spark-tabs { background:color-mix(in srgb,var(--zy-base) 78%,transparent) }
           #calls .turn-head i { background:var(--hud-bg) }
           #calls #live-pill i,#calls .fam-dot { box-shadow:none }
         }
@@ -562,58 +588,60 @@ export function installMeter(initialLang = 'zh') {
           #live,#live.running,#live.changed {
             border-radius:999px;
             background:
-              linear-gradient(158deg,light-dark(rgba(255,255,255,.62),rgba(255,255,255,.11)),transparent 56%),
-              color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 54%,transparent);
-            backdrop-filter:blur(18px) saturate(1.85);
-            -webkit-backdrop-filter:blur(18px) saturate(1.85);
-            border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.52)) 22%,var(--line));
-            border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.72)) 56%,var(--line));
+              linear-gradient(156deg,light-dark(rgba(255,255,255,.70),rgba(255,255,255,.13)),transparent 56%),
+              color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 52%,transparent);
+            backdrop-filter:blur(20px) saturate(1.92);
+            -webkit-backdrop-filter:blur(20px) saturate(1.92);
+            border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.55)) 22%,var(--line));
+            border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.78)) 64%,var(--line));
             border-bottom-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.18)) 10%,var(--line));
             box-shadow:
-              0 2px 12px -4px light-dark(rgba(20,36,40,.14),rgba(0,0,0,.38)),
-              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.68))
+              0 2px 12px -4px light-dark(rgba(18,34,38,.14),rgba(0,0,0,.42)),
+              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.76))
           }
           #live.running {
-            border-color:color-mix(in srgb,var(--accent) 44%,var(--zy-rim-a,rgba(255,255,255,.45)));
+            border-color:color-mix(in srgb,var(--accent) 46%,var(--zy-rim-a,rgba(255,255,255,.48)));
             box-shadow:
-              0 3px 16px -4px color-mix(in srgb,var(--accent) 26%,transparent),
-              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.78))
+              0 3px 16px -4px color-mix(in srgb,var(--accent) 28%,transparent),
+              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.84))
           }
           #live:hover,#live[aria-expanded=true] {
             background:
-              linear-gradient(158deg,light-dark(rgba(255,255,255,.74),rgba(255,255,255,.16)),transparent 58%),
-              color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 68%,transparent);
-            border-color:color-mix(in srgb,var(--accent) 42%,var(--zy-rim-a,rgba(255,255,255,.62)));
+              linear-gradient(156deg,light-dark(rgba(255,255,255,.78),rgba(255,255,255,.18)),transparent 58%),
+              color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 66%,transparent);
+            border-color:color-mix(in srgb,var(--accent) 44%,var(--zy-rim-a,rgba(255,255,255,.64)));
             box-shadow:
-              0 4px 16px -4px color-mix(in srgb,var(--accent) 20%,light-dark(rgba(20,36,40,.12),rgba(0,0,0,.42))),
-              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.82))
+              0 4px 18px -4px color-mix(in srgb,var(--accent) 22%,light-dark(rgba(18,34,38,.12),rgba(0,0,0,.46))),
+              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.88))
           }
           #calls {
             color-scheme:var(--zy-scheme, light dark);
             background:
               var(--grain),
-              radial-gradient(280px 140px at 10% 0%,var(--zy-orb-1,var(--hud-glow-a)),transparent 72%),
-              radial-gradient(260px 140px at 92% 100%,var(--zy-orb-2,var(--hud-glow-b)),transparent 74%),
-              linear-gradient(156deg,light-dark(rgba(255,255,255,.54),rgba(255,255,255,.09)),transparent 46%,light-dark(rgba(255,255,255,.22),rgba(255,255,255,.03))),
-              color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 62%,transparent);
-            backdrop-filter:blur(36px) saturate(1.95);
-            -webkit-backdrop-filter:blur(36px) saturate(1.95);
-            border-radius:18px;
+              radial-gradient(290px 145px at 10% 0%,var(--zy-orb-1,var(--hud-glow-a)),transparent 72%),
+              radial-gradient(270px 145px at 92% 100%,var(--zy-orb-2,var(--hud-glow-b)),transparent 74%),
+              linear-gradient(154deg,light-dark(rgba(255,255,255,.64),rgba(255,255,255,.11)) 0%,transparent 44%,light-dark(rgba(255,255,255,.26),rgba(255,255,255,.04)) 100%),
+              color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 58%,transparent);
+            backdrop-filter:blur(38px) saturate(2.0) contrast(1.02);
+            -webkit-backdrop-filter:blur(38px) saturate(2.0) contrast(1.02);
+            border-radius:19px;
             border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.55)) 24%,var(--line));
-            border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.74)) 60%,var(--line));
-            border-bottom-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.18)) 12%,var(--line));
+            border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.80)) 68%,var(--line));
+            border-left-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.46)) 32%,var(--line));
+            border-bottom-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.16)) 10%,var(--line));
             box-shadow:
-              0 24px 64px -14px light-dark(rgba(18,34,38,.22),rgba(0,0,0,.56)),
-              0 4px 16px light-dark(rgba(18,34,38,.08),rgba(0,0,0,.28)),
-              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.72)),
-              inset 0 -1px 0 light-dark(rgba(255,255,255,.34),rgba(255,255,255,.06))
+              0 26px 68px -14px light-dark(rgba(16,32,36,.22),rgba(0,0,0,.62)),
+              0 4px 16px light-dark(rgba(16,32,36,.08),rgba(0,0,0,.30)),
+              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.82)),
+              inset 1px 0 0 light-dark(rgba(255,255,255,.46),rgba(255,255,255,.10)),
+              inset 0 -1px 0 light-dark(rgba(255,255,255,.32),rgba(255,255,255,.06))
           }
           #calls::before {
-            opacity:.9;
-            background:linear-gradient(90deg,transparent 4%,var(--zy-rim-b,var(--accent)) 26%,var(--zy-rim-a,rgba(255,255,255,.88)) 50%,var(--zy-rim-c,var(--gold)) 74%,transparent 96%)
+            left:10px; right:10px; opacity:.95;
+            background:linear-gradient(90deg,transparent 2%,var(--zy-rim-b,var(--accent)) 24%,var(--zy-rim-a,rgba(255,255,255,.92)) 50%,var(--zy-rim-c,var(--gold)) 76%,transparent 98%)
           }
-          #calls .spark-tabs { background:color-mix(in srgb,var(--zy-base,var(--hud-bg)) 48%,transparent); border:1px solid var(--line) }
-          #calls .turn-head i { background:color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 82%,transparent) }
+          #calls .spark-tabs { background:color-mix(in srgb,var(--zy-base,var(--hud-bg)) 42%,transparent); border:0 }
+          #calls .turn-head i { background:color-mix(in srgb,var(--zy-surface,var(--hud-bg)) 84%,transparent) }
         }
         @media(max-width:520px) { #live .seg { display:none } }
         @media(max-width:480px) {
@@ -1187,27 +1215,35 @@ export function installMeter(initialLang = 'zh') {
           position:fixed; inset:auto; margin:0; box-sizing:border-box;
           width:min(360px,calc(100vw - 24px)); max-height:min(540px,calc(100vh - 24px));
           --grain:${GRAIN};
-          background:var(--grain),color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 96%,transparent);
-          backdrop-filter:blur(22px) saturate(1.18); color:var(--ink);
-          border:1px solid var(--line); border-radius:16px; padding:0; overflow:hidden;
-          box-shadow:0 16px 46px rgba(6,20,24,.24),0 2px 8px rgba(6,20,24,.09),inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.12));
+          background:
+            var(--grain),
+            radial-gradient(230px 110px at 14% 0%,color-mix(in srgb,var(--accent) 7.5%,transparent),transparent 72%),
+            radial-gradient(210px 110px at 90% 100%,color-mix(in srgb,var(--gold) 6%,transparent),transparent 74%),
+            color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 96%,transparent);
+          backdrop-filter:blur(24px) saturate(1.24); color:var(--ink);
+          border:1px solid var(--line); border-radius:17px; padding:0; overflow:hidden;
+          box-shadow:
+            0 18px 50px -8px rgba(6,20,24,.24),
+            0 3px 10px rgba(6,20,24,.09),
+            inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.18)),
+            inset 0 0 0 1px color-mix(in srgb,var(--zy-spec,rgba(255,255,255,.12)) 32%,transparent);
           font:12px/1.45 ${SANS};
           font-variant-numeric:tabular-nums; text-align:left; white-space:normal
         }
-        section#q-pop:popover-open { display:flex; flex-direction:column; animation:qPopIn .16s cubic-bezier(.22,1,.36,1) }
-        @keyframes qPopIn { from { opacity:.62; transform:translateX(-4px) scale(.985) } to { opacity:1; transform:none } }
+        section#q-pop:popover-open { display:flex; flex-direction:column; animation:qPopIn .18s cubic-bezier(.22,1,.36,1) }
+        @keyframes qPopIn { from { opacity:.48; transform:translateX(-5px) scale(.982) } to { opacity:1; transform:none } }
         section#q-pop::before {
-          content:""; position:absolute; left:0; right:0; top:0; height:1.5px; pointer-events:none;
-          background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 68%,transparent) 26%,var(--gold) 52%,color-mix(in srgb,var(--accent) 68%,transparent) 76%,transparent);
-          opacity:.55
+          content:""; position:absolute; left:14px; right:14px; top:0; height:1.5px; pointer-events:none;
+          background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 72%,transparent) 24%,var(--gold) 52%,color-mix(in srgb,var(--accent) 72%,transparent) 78%,transparent);
+          opacity:.66
         }
-        .q-head { display:flex; align-items:center; gap:8px; padding:11px 14px 10px; border-bottom:1px solid var(--line); flex:none }
-        .q-head strong { font:600 13.5px/1.25 ${SERIF}; letter-spacing:.05em; color:var(--ink) }
+        .q-head { display:flex; align-items:center; gap:8px; padding:11px 15px 10px; background:linear-gradient(90deg,transparent,var(--line) 6%,var(--line) 94%,transparent) bottom / 100% 1px no-repeat; flex:none }
+        .q-head strong { font:600 13.5px/1.25 ${SERIF}; letter-spacing:.06em; color:var(--ink) }
         #q-plan {
-          display:inline-flex; align-items:center; font-size:10.5px; font-weight:580; line-height:1.3;
-          padding:2px 8px; border-radius:999px;
-          color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent);
-          border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);
+          display:inline-flex; align-items:center; font-size:10.5px; font-weight:560; line-height:1.3;
+          padding:1.5px 8px 1.5px 7px; border-radius:0 6px 6px 0;
+          color:var(--accent); background:color-mix(in srgb,var(--accent) 9%,transparent);
+          border:0; border-left:2px solid color-mix(in srgb,var(--accent) 68%,transparent);
           max-width:136px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap
         }
         .q-head-actions { display:inline-flex; align-items:center; gap:4px; margin-left:auto; margin-right:-5px; flex:none }
@@ -1223,14 +1259,14 @@ export function installMeter(initialLang = 'zh') {
         #q-refresh.is-spinning svg { animation:qSpin .85s linear infinite }
         @keyframes qSpin { to { transform:rotate(360deg) } }
 
-        .q-body { flex:1; min-height:0; overflow-y:auto; padding:12px 14px 14px; display:flex; flex-direction:column; gap:10px; scrollbar-width:thin }
+        .q-body { flex:1; min-height:0; overflow-y:auto; padding:12px 15px 14px; display:flex; flex-direction:column; gap:10px; scrollbar-width:thin }
         #q-hero {
           display:grid; grid-template-columns:48px minmax(0,1fr); align-items:center; gap:12px;
-          padding:11px 12px; border-radius:11px;
+          padding:11px 12px; border-radius:12px;
           background:
-            radial-gradient(110px 64px at 14% 50%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 74%),
-            color-mix(in srgb,var(--ink) 3%,transparent);
-          border:1px solid var(--line)
+            radial-gradient(120px 68px at 14% 50%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 74%),
+            color-mix(in srgb,var(--ink) 3.2%,transparent);
+          border:0; box-shadow:inset 0 1px 0 var(--zy-spec,rgba(255,255,255,.10))
         }
         .q-hero-svg { filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 18%,transparent)) }
         .q-hero-rows { display:flex; flex-direction:column; gap:7px; min-width:0 }
@@ -1247,14 +1283,14 @@ export function installMeter(initialLang = 'zh') {
 
         #q-groups {
           display:flex; flex-direction:column; gap:10px;
-          padding:11px 12px; border-radius:11px;
-          background:color-mix(in srgb,var(--ink) 2.2%,transparent);
-          border:1px solid var(--line)
+          padding:11px 12px; border-radius:12px;
+          background:color-mix(in srgb,var(--ink) 2.4%,transparent);
+          border:0
         }
         .q-group { display:flex; flex-direction:column; gap:8px }
-        .q-group + .q-group { padding-top:10px; border-top:1px solid var(--line) }
+        .q-group + .q-group { padding-top:10px; background:linear-gradient(90deg,transparent,var(--line) 4%,var(--line) 96%,transparent) top / 100% 1px no-repeat }
         .q-ghead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0 }
-        .q-gname { font:600 12px/1.3 ${SERIF}; letter-spacing:.03em; color:var(--ink); white-space:nowrap }
+        .q-gname { font:600 12px/1.3 ${SERIF}; letter-spacing:.05em; color:var(--ink); white-space:nowrap }
         .q-bucket { display:flex; flex-direction:column; gap:5px }
         .q-btop { display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:11.5px }
         .q-blabel { color:var(--soft); font-weight:500; white-space:nowrap }
@@ -1270,19 +1306,19 @@ export function installMeter(initialLang = 'zh') {
           border:1px solid color-mix(in srgb,var(--hot) 32%,transparent)
         }
         .q-bar {
-          height:6px; width:100%; border-radius:999px; overflow:hidden;
-          background:color-mix(in srgb,var(--ink) 8.5%,transparent)
+          height:5.5px; width:100%; border-radius:999px; overflow:hidden;
+          background:color-mix(in srgb,var(--ink) 8%,transparent)
         }
         .q-bar i {
           display:block; height:100%; border-radius:999px;
-          background:linear-gradient(90deg,color-mix(in srgb,var(--bar-color,var(--accent)) 72%,transparent),var(--bar-color,var(--accent)));
+          background:linear-gradient(90deg,color-mix(in srgb,var(--bar-color,var(--accent)) 74%,transparent),var(--bar-color,var(--accent)));
           transition:width .4s cubic-bezier(.22,1,.36,1)
         }
 
         #q-extras {
-          display:flex; flex-direction:column; gap:6px; padding:10px 12px; border-radius:11px;
+          display:flex; flex-direction:column; gap:6px; padding:10px 12px; border-radius:0 10px 10px 0;
           background:color-mix(in srgb,var(--accent) 5.5%,transparent);
-          border:1px solid color-mix(in srgb,var(--accent) 16%,transparent)
+          border:0; border-left:2px solid color-mix(in srgb,var(--accent) 48%,transparent)
         }
         .q-extra-row { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px }
         .q-extra-row > span { display:inline-flex; align-items:center; color:var(--soft) }
@@ -1298,30 +1334,31 @@ export function installMeter(initialLang = 'zh') {
             color-scheme:var(--zy-scheme, light dark);
             background:
               var(--grain),
-              radial-gradient(240px 120px at 14% 0%,var(--zy-orb-1,transparent),transparent 74%),
-              radial-gradient(220px 120px at 90% 100%,var(--zy-orb-2,transparent),transparent 74%),
-              linear-gradient(156deg,light-dark(rgba(255,255,255,.56),rgba(255,255,255,.09)),transparent 46%,light-dark(rgba(255,255,255,.24),rgba(255,255,255,.04))),
-              color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 62%,transparent);
-            backdrop-filter:blur(34px) saturate(1.95);
-            -webkit-backdrop-filter:blur(34px) saturate(1.95);
+              radial-gradient(250px 125px at 14% 0%,var(--zy-orb-1,transparent),transparent 74%),
+              radial-gradient(230px 125px at 90% 100%,var(--zy-orb-2,transparent),transparent 74%),
+              linear-gradient(154deg,light-dark(rgba(255,255,255,.66),rgba(255,255,255,.11)) 0%,transparent 44%,light-dark(rgba(255,255,255,.26),rgba(255,255,255,.04)) 100%),
+              color-mix(in srgb,var(--zy-surface,var(--popover,Canvas)) 58%,transparent);
+            backdrop-filter:blur(36px) saturate(2.0) contrast(1.02);
+            -webkit-backdrop-filter:blur(36px) saturate(2.0) contrast(1.02);
             border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.55)) 24%,var(--line));
-            border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.74)) 60%,var(--line));
-            border-bottom-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.18)) 12%,var(--line));
-            border-radius:18px;
+            border-top-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.80)) 68%,var(--line));
+            border-left-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.46)) 32%,var(--line));
+            border-bottom-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.16)) 10%,var(--line));
+            border-radius:19px;
             box-shadow:
-              0 22px 60px -12px light-dark(rgba(18,34,38,.22),rgba(0,0,0,.54)),
-              0 4px 14px light-dark(rgba(18,34,38,.08),rgba(0,0,0,.26)),
-              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.72)),
-              inset 0 -1px 0 light-dark(rgba(255,255,255,.34),rgba(255,255,255,.07))
+              0 24px 64px -12px light-dark(rgba(16,32,36,.22),rgba(0,0,0,.60)),
+              0 4px 16px light-dark(rgba(16,32,36,.08),rgba(0,0,0,.28)),
+              inset 0 1px 0 var(--zy-rim-a,rgba(255,255,255,.82)),
+              inset 1px 0 0 light-dark(rgba(255,255,255,.46),rgba(255,255,255,.10)),
+              inset 0 -1px 0 light-dark(rgba(255,255,255,.32),rgba(255,255,255,.06))
           }
           section#q-pop::before {
-            opacity:.9;
-            background:linear-gradient(90deg,transparent 4%,var(--zy-rim-b,var(--accent)) 28%,var(--zy-rim-a,rgba(255,255,255,.88)) 50%,var(--zy-rim-c,var(--gold)) 74%,transparent 96%)
+            left:10px; right:10px; opacity:.95;
+            background:linear-gradient(90deg,transparent 2%,var(--zy-rim-b,var(--accent)) 24%,var(--zy-rim-a,rgba(255,255,255,.92)) 50%,var(--zy-rim-c,var(--gold)) 76%,transparent 98%)
           }
           #q-hero,#q-groups {
-            background:color-mix(in srgb,var(--zy-surface,Canvas) 36%,transparent);
-            border-color:color-mix(in srgb,var(--zy-rim-a,rgba(255,255,255,.45)) 32%,var(--line));
-            box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.54),rgba(255,255,255,.08))
+            background:color-mix(in srgb,var(--zy-surface,Canvas) 34%,transparent);
+            box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.56),rgba(255,255,255,.09))
           }
         }
         @media (prefers-reduced-motion:reduce) {
