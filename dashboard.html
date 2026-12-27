@@ -4950,7 +4950,7 @@ async function refresh({ manual = false } = {}) {
   try {
     if (!ready) {
       const init = await rpc('ui/initialize', {
-        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.17.1' }, appCapabilities:{}
+        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.17.2' }, appCapabilities:{}
       })
       hostCapabilities = init?.hostCapabilities || null
       ready = true

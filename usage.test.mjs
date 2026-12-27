@@ -24,7 +24,7 @@ import {
   splitOutput,
   usage
 } from './usage.mjs'
-import { accents, addRemote, configure, createSupervisor, disableBridge, findAntigravityApp, fonts, initBridge, installMacLauncher, materials, preferences, relaunchDesktop, startBridge, themes, windowTheme } from './server.mjs'
+import { accents, addRemote, configure, createSupervisor, disableBridge, findAntigravityApp, fonts, initBridge, installMacLauncher, isSupervisedWorker, materials, preferences, relaunchDesktop, sanitizeRelaunchEnv, shouldAttachDesktop, startBridge, themes, windowTheme } from './server.mjs'
 import { applyUpdate, checkForUpdate, compareSemver } from './updater.mjs'
 import { bumpVersion, checkVersion, isRuntimeCodeFile, nextSemver } from './scripts/version.mjs'
 import { installMeter } from './widgets.mjs'
@@ -1849,6 +1849,19 @@ test('findAntigravityApp and relaunchDesktop validate macOS app bundle and spawn
   const res = relaunchDesktop({
     platform: 'darwin',
     appPath: '/Applications/Antigravity.app',
+    env: {
+      PATH: '/usr/bin',
+      HOME: '/Users/u',
+      ZHIYUN_WORKER: '1',
+      ZHIYUN_SUPERVISED: '1',
+      ZHIYUN_SUPERVISOR_PID: '4321',
+      ZHIYUN_GEN: '2',
+      ZHIYUN_HOT_UPDATED: '{"updated":true}',
+      ZHIYUN_LAST_UPDATE_TO: 'abc1234',
+      PLUGIN_ROOT: '/Users/u/.gemini/config/plugins/agy-tools',
+      PLUGIN_DATA: '/Users/u/.gemini/antigravity/plugin_data/agy-tools',
+      ANTIGRAVITY_AGENT: '1'
+    },
     spawner(cmd, args, opts) {
       spawned = { cmd, args, opts }
       return { unref() { unreffed = true } }
@@ -1858,6 +1871,7 @@ test('findAntigravityApp and relaunchDesktop validate macOS app bundle and spawn
   assert.equal(spawned.cmd, '/bin/sh')
   assert.equal(spawned.args[0], '-c')
   assert.match(spawned.args[1], /--remote-debugging-port=0/)
+  assert.match(spawned.args[1], /unset ZHIYUN_WORKER ZHIYUN_SUPERVISED ZHIYUN_SUPERVISOR_PID/)
   // Must include `-a` so macOS pgrep does not exclude ancestor Antigravity,
   // double-fork out of the parent tree, and settle before calling `open`.
   assert.match(spawned.args[1], /\/usr\/bin\/pgrep -a -x Antigravity/)
@@ -1868,7 +1882,9 @@ test('findAntigravityApp and relaunchDesktop validate macOS app bundle and spawn
     execFileSync('/bin/sh', ['-n', '-c', spawned.args[1]], { stdio: 'ignore' })
   }
   assert.equal(spawned.args[3], '/Applications/Antigravity.app')
-  assert.deepEqual(spawned.opts, { detached: true, stdio: 'ignore' })
+  assert.equal(spawned.opts.detached, true)
+  assert.equal(spawned.opts.stdio, 'ignore')
+  assert.deepEqual(spawned.opts.env, { PATH: '/usr/bin', HOME: '/Users/u' })
   assert.equal(unreffed, true)
 
   if (process.platform === 'darwin') {
@@ -1930,6 +1946,7 @@ test('installMacLauncher copies real icon files, replaces stale symlinks, writes
     assert.match(plist, /<key>CFBundleIdentifier<\/key>\s*<string>local\.zhiyun\.antigravity<\/string>/)
 
     const launch = readFileSync(join(bundle, 'Contents', 'MacOS', 'launch'), 'utf8')
+    assert.match(launch, /unset ZHIYUN_WORKER ZHIYUN_SUPERVISED ZHIYUN_SUPERVISOR_PID/)
     assert.match(launch, /DevToolsActivePort/)
     assert.match(launch, /--remote-debugging-port=0/)
     assert.match(launch, /\/usr\/bin\/pgrep -a -x Antigravity/)
@@ -3765,6 +3782,7 @@ test('createSupervisor hot-restarts worker without dropping stdio connection or 
   writeFileSync(workerScript, `
 import { createInterface } from 'node:readline'
 const gen = Number(process.env.ZHIYUN_GEN || 0)
+const supPid = Number(process.env.ZHIYUN_SUPERVISOR_PID || 0)
 const hot = process.env.ZHIYUN_HOT_UPDATED ? JSON.parse(process.env.ZHIYUN_HOT_UPDATED) : null
 let initialized = false
 const rl = createInterface({ input: process.stdin, crlfDelay: Infinity })
@@ -3773,7 +3791,7 @@ for await (const line of rl) {
   if (req.method === 'notifications/initialized') { initialized = true; continue }
   if (req.id == null) continue
   if (req.method === 'initialize') {
-    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req.id, result: { gen, hot, proto: req.params?.protocolVersion } }) + '\\n')
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req.id, result: { gen, supPid, ppid: process.ppid, hot, proto: req.params?.protocolVersion } }) + '\\n')
   } else if (req.method === 'trigger_restart') {
     process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: req.id, result: { ok: true, gen } }) + '\\n')
     process.stdout.write(JSON.stringify({ __zhiyun_ctl: 'restart', meta: { updated: true, toVersion: '1.11.0', toCommit: 'abc1234' } }) + '\\n')
@@ -3821,6 +3839,8 @@ for await (const line of rl) {
     hostIn.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2026-01-26' } }) + '\n')
     const initReply = await waitMsg(m => m.id === 1)
     assert.equal(initReply.result.gen, 1)
+    assert.equal(initReply.result.supPid, process.pid)
+    assert.equal(initReply.result.ppid, process.pid)
     hostIn.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n')
 
     // 2. Request hot-restart AND immediately queue a follow-up request mid-restart
@@ -3932,6 +3952,193 @@ test('version guard blocks unbumped runtime code commits, allows docs-only commi
     assert.equal(rangeFail.ok, false)
     assert.equal(rangeFail.reason, 'version_not_bumped')
   } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('shouldAttachDesktop skips CLI/IDE/agent hosts, sanitizeRelaunchEnv strips plugin vars, and isSupervisedWorker verifies ppid', () => {
+  assert.equal(shouldAttachDesktop({ env: {} }), true)
+  assert.equal(shouldAttachDesktop({ env: { PLUGIN_DATA: '/Users/u/.gemini/antigravity/plugin_data/agy-tools' } }), true)
+  assert.equal(shouldAttachDesktop({ env: { PLUGIN_DATA: 'C:\\Users\\u\\.gemini\\antigravity\\plugin_data\\agy-tools' } }), true)
+
+  assert.equal(shouldAttachDesktop({ env: { PLUGIN_DATA: '/Users/u/.gemini/antigravity-cli/plugin_data/agy-tools' } }), false)
+  assert.equal(shouldAttachDesktop({ env: { PLUGIN_DATA: 'C:\\Users\\u\\.gemini\\antigravity-cli\\plugin_data\\agy-tools' } }), false)
+  assert.equal(shouldAttachDesktop({ env: { PLUGIN_DATA: '/Users/u/.gemini/antigravity-ide/plugin_data/agy-tools' } }), false)
+  assert.equal(shouldAttachDesktop({ env: { ZHIYUN_NO_DESKTOP: '1' } }), false)
+  assert.equal(shouldAttachDesktop({ env: { ANTIGRAVITY_AGENT: '1' } }), false)
+
+  assert.deepEqual(
+    sanitizeRelaunchEnv({
+      HOME: '/Users/u',
+      ZHIYUN_WORKER: '1',
+      ZHIYUN_SUPERVISED: '1',
+      ZHIYUN_SUPERVISOR_PID: '123',
+      ZHIYUN_GEN: '1',
+      PLUGIN_ROOT: '/p',
+      PLUGIN_DATA: '/d',
+      ANTIGRAVITY_AGENT: '1'
+    }),
+    { HOME: '/Users/u' }
+  )
+
+  // Leaked ZHIYUN_WORKER=1 without a matching supervisor ppid must not disable supervision
+  assert.equal(isSupervisedWorker({ ZHIYUN_WORKER: '1', ZHIYUN_SUPERVISED: '1' }, 2042), false)
+  assert.equal(isSupervisedWorker({ ZHIYUN_WORKER: '1', ZHIYUN_SUPERVISOR_PID: '9999' }, 2042), false)
+  assert.equal(isSupervisedWorker({ ZHIYUN_WORKER: '0', ZHIYUN_SUPERVISOR_PID: '2042' }, 2042), false)
+  assert.equal(isSupervisedWorker({ ZHIYUN_WORKER: '1', ZHIYUN_SUPERVISOR_PID: '2042' }, 2042), true)
+})
+
+test('desktopAppearance enforces single-owner CDP lock, reclaims stale locks, and prevents standby instances from wiping DOM', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agy-cdp-lock-'))
+  const lockPath = join(dir, 'desktop-cdp.lock')
+  const targets = [{ type: 'page', id: 'aa01', url: 'http://127.0.0.1:5387/c/1' }]
+  const evalLog = []
+  const alivePids = new Set([1001, 2002])
+
+  function makeFakeWS(label) {
+    return class FakeWebSocket {
+      static OPEN = 1
+      static CLOSED = 3
+      constructor(url) {
+        this.url = url
+        this.label = label
+        this.readyState = 0
+        this.closed = false
+        queueMicrotask(() => {
+          if (this.closed) return
+          this.readyState = FakeWebSocket.OPEN
+          this.onopen?.()
+        })
+      }
+      send(raw) {
+        const msg = JSON.parse(raw)
+        queueMicrotask(() => {
+          if (this.closed) return
+          if (msg.method === 'Page.getFrameTree') {
+            this.onmessage?.({ data: JSON.stringify({ id: msg.id, result: { frameTree: { frame: { id: 'f1', url: targets[0].url } } } }) })
+          } else if (msg.method === 'Page.createIsolatedWorld') {
+            this.onmessage?.({ data: JSON.stringify({ id: msg.id, result: { executionContextId: 7 } }) })
+          } else if (msg.method === 'Runtime.evaluate') {
+            const expr = msg.params.expression
+            evalLog.push({ label, expr })
+            if (expr.includes('window.zhiyunMeter?.state()')) {
+              this.onmessage?.({ data: JSON.stringify({ id: msg.id, result: { result: { value: ['', 0] } } }) })
+            } else {
+              this.onmessage?.({ data: JSON.stringify({ id: msg.id, result: { result: { value: true } } }) })
+            }
+          }
+        })
+      }
+      close() {
+        if (this.closed) return
+        this.closed = true
+        this.readyState = FakeWebSocket.CLOSED
+        queueMicrotask(() => this.onclose?.())
+      }
+    }
+  }
+
+  let primary = null
+  let secondary = null
+  let reclaimCtl = null
+  try {
+    // 1. Primary acquires lock and attaches to CDP
+    primary = desktopAppearance({ lang: 'zh', css: 'body{--zy:1}', remotes: [] }, {
+      readPort: () => ({ status: 'ok', port: '9222' }),
+      discoverPorts: () => new Set(['5387']),
+      fetchFn: async () => ({ ok: true, json: async () => targets }),
+      quotaUsageFn: async () => null,
+      WebSocketCtor: makeFakeWS('primary'),
+      lockPath,
+      ownerPid: 1001,
+      isPidAlive: pid => alivePids.has(pid),
+      discoverIntervalMs: 25,
+      pollIntervalMs: 500
+    })
+    assert.equal(await waitFor(() => primary.connected), true)
+    assert.equal(JSON.parse(readFileSync(lockPath, 'utf8')).pid, 1001)
+
+    // 2. Second concurrent instance stays in standby: zero WS / DOM writes, and closing it leaves primary untouched
+    let secondaryFetches = 0
+    secondary = desktopAppearance({ lang: 'zh', css: '', remotes: [] }, {
+      readPort: () => ({ status: 'ok', port: '9222' }),
+      discoverPorts: () => new Set(['5387']),
+      fetchFn: async () => { secondaryFetches++; return { ok: true, json: async () => targets } },
+      quotaUsageFn: async () => null,
+      WebSocketCtor: makeFakeWS('secondary'),
+      lockPath,
+      ownerPid: 2002,
+      isPidAlive: pid => alivePids.has(pid),
+      discoverIntervalMs: 25,
+      pollIntervalMs: 500
+    })
+    assert.equal(await waitFor(() => secondary.diagnostics.state === 'standby'), true)
+    assert.equal(secondary.connected, false)
+    assert.equal(secondaryFetches, 0)
+    assert.equal(evalLog.some(e => e.label === 'secondary'), false)
+
+    secondary.close()
+    secondary = null
+    // Primary's lock file and DOM must remain intact after standby closes
+    assert.equal(JSON.parse(readFileSync(lockPath, 'utf8')).pid, 1001)
+    assert.equal(primary.connected, true)
+
+    // 3. When primary closes cleanly, it cleans DOM and removes lock; a new instance acquires cleanly
+    primary.close()
+    primary = null
+    assert.equal(statSync(lockPath, { throwIfNoEntry: false }), undefined)
+    assert.equal(evalLog.some(e => e.label === 'primary' && e.expr.includes('window.zhiyunMeter?.dispose()')), true)
+
+    // 4. Stale lock left by a crashed (dead) PID is automatically reclaimed
+    writeFileSync(lockPath, JSON.stringify({ pid: 99999, token: 'dead-token', createdAt: Date.now() }) + '\n')
+    reclaimCtl = desktopAppearance({ lang: 'zh', css: 'body{--zy:2}', remotes: [] }, {
+      readPort: () => ({ status: 'ok', port: '9222' }),
+      discoverPorts: () => new Set(['5387']),
+      fetchFn: async () => ({ ok: true, json: async () => targets }),
+      quotaUsageFn: async () => null,
+      WebSocketCtor: makeFakeWS('reclaimer'),
+      lockPath,
+      ownerPid: 2002,
+      isPidAlive: pid => alivePids.has(pid),
+      discoverIntervalMs: 25,
+      pollIntervalMs: 500
+    })
+    assert.equal(await waitFor(() => reclaimCtl.connected), true)
+    assert.equal(JSON.parse(readFileSync(lockPath, 'utf8')).pid, 2002)
+
+    // 5. If lock is taken over by another live PID, displaced owner drops without cleaning DOM or deleting new lock
+    const beforeDisplace = evalLog.length
+    writeFileSync(lockPath, JSON.stringify({ pid: 1001, token: 'other-owner', createdAt: Date.now() }) + '\n')
+    assert.equal(await waitFor(() => !reclaimCtl.connected && reclaimCtl.diagnostics.state === 'standby'), true)
+    reclaimCtl.close()
+    reclaimCtl = null
+    assert.equal(JSON.parse(readFileSync(lockPath, 'utf8')).token, 'other-owner')
+    const afterDisplace = evalLog.slice(beforeDisplace).filter(e => e.label === 'reclaimer')
+    assert.equal(afterDisplace.some(e => e.expr.includes('window.zhiyunMeter?.dispose()')), false)
+
+    // 6. Fresh corrupt lock file is respected (not clobbered mid-write), while aged corrupt lock is reclaimed
+    writeFileSync(lockPath, '{')
+    secondary = desktopAppearance({ lang: 'zh', css: 'body{}', remotes: [] }, {
+      readPort: () => ({ status: 'ok', port: '9222' }),
+      discoverPorts: () => new Set(['5387']),
+      fetchFn: async () => ({ ok: true, json: async () => targets }),
+      quotaUsageFn: async () => null,
+      WebSocketCtor: makeFakeWS('corrupt-waiter'),
+      lockPath,
+      ownerPid: 2002,
+      isPidAlive: pid => alivePids.has(pid),
+      lockStaleMs: 5000,
+      discoverIntervalMs: 25,
+      pollIntervalMs: 500
+    })
+    assert.equal(await waitFor(() => secondary.diagnostics.state === 'standby'), true)
+    const oldDate = new Date(Date.now() - 10_000)
+    utimesSync(lockPath, oldDate, oldDate)
+    assert.equal(await waitFor(() => secondary.connected), true)
+  } finally {
+    primary?.close()
+    secondary?.close()
+    reclaimCtl?.close()
     rmSync(dir, { recursive: true, force: true })
   }
 })

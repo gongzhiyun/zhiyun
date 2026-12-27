@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join, posix, win32 } from 'node:path'
+import { dirname, join, posix, win32 } from 'node:path'
 import { conversationUsage, discoverDaemonClients, pageLiveUsage, quotaUsage } from './usage.mjs'
 import { installMeter } from './widgets.mjs'
 
@@ -730,6 +731,16 @@ export async function diagnoseDesktop({
   }
 }
 
+function defaultIsPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    return err?.code === 'EPERM'
+  }
+}
+
 export function desktopAppearance(appearance, {
   onTick,
   readPort = readDevToolsPort,
@@ -740,6 +751,10 @@ export function desktopAppearance(appearance, {
   fetchRemoteUsageFn = fetchRemoteUsage,
   quotaUsageFn = quotaUsage,
   fetchRemoteQuotaFn = fetchRemoteQuota,
+  lockPath = null,
+  ownerPid = process.pid,
+  isPidAlive = defaultIsPidAlive,
+  lockStaleMs = 5000,
   discoverIntervalMs = 4000,
   pollIntervalMs = 1000,
   quotaPollIntervalMs = 30000,
@@ -752,6 +767,8 @@ export function desktopAppearance(appearance, {
 } = {}) {
   const windows = new Map()
   const probes = new Map()
+  const lockToken = lockPath ? randomBytes(12).toString('hex') : ''
+  let ownsLock = !lockPath
   let timer
   let stopped = false
   let activePort = null
@@ -760,6 +777,74 @@ export function desktopAppearance(appearance, {
   let lastError = null
   let heals = 0
   let reconnects = 0
+
+  function readLock() {
+    try {
+      const parsed = JSON.parse(readFileSync(lockPath, 'utf8'))
+      if (parsed && typeof parsed === 'object' && Number.isInteger(parsed.pid) && parsed.pid > 0 && typeof parsed.token === 'string' && parsed.token) {
+        return { state: 'valid', pid: parsed.pid, token: parsed.token }
+      }
+      return { state: 'corrupt' }
+    } catch (err) {
+      return err?.code === 'ENOENT' ? { state: 'missing' } : { state: 'corrupt' }
+    }
+  }
+
+  function writeExclusiveLock() {
+    try {
+      mkdirSync(dirname(lockPath), { recursive: true })
+      const payload = JSON.stringify({ pid: ownerPid, token: lockToken, createdAt: now() }) + '\n'
+      writeFileSync(lockPath, payload, { flag: 'wx', mode: 0o600 })
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  function ensureLock() {
+    if (!lockPath) return true
+    if (ownsLock) {
+      const cur = readLock()
+      if (cur.state === 'valid' && cur.token === lockToken) return true
+      ownsLock = false
+      if (cur.state === 'valid' && (cur.pid === ownerPid || isPidAlive(cur.pid))) return false
+    }
+    if (writeExclusiveLock()) {
+      ownsLock = true
+      return true
+    }
+    const existing = readLock()
+    if (existing.state === 'valid') {
+      if (existing.token === lockToken) {
+        ownsLock = true
+        return true
+      }
+      if (existing.pid === ownerPid || isPidAlive(existing.pid)) return false
+    } else if (existing.state === 'corrupt') {
+      const st = statSync(lockPath, { throwIfNoEntry: false })
+      if (st && Date.now() - st.mtimeMs < lockStaleMs) return false
+    }
+    try { rmSync(lockPath, { force: true }) } catch {}
+    if (writeExclusiveLock()) {
+      ownsLock = true
+      return true
+    }
+    return false
+  }
+
+  function releaseLock() {
+    if (!lockPath || !ownsLock) return false
+    let stillMine = false
+    try {
+      const cur = readLock()
+      if (cur.state === 'valid' && cur.token === lockToken) {
+        stillMine = true
+        rmSync(lockPath, { force: true })
+      }
+    } catch {}
+    ownsLock = false
+    return stillMine
+  }
 
   function dropAllWindows(reason) {
     for (const [id, view] of [...windows.entries()]) {
@@ -776,6 +861,12 @@ export function desktopAppearance(appearance, {
       const portInfo = readPort()
       if (portInfo.status !== 'ok') {
         lastError = portInfo.status === 'missing' ? 'devtools_port_missing' : 'devtools_port_invalid'
+        return
+      }
+      if (!ensureLock()) {
+        lastError = 'locked_by_other'
+        if (windows.size) dropAllWindows('lock_lost')
+        probes.clear()
         return
       }
       const port = portInfo.port
@@ -893,6 +984,7 @@ export function desktopAppearance(appearance, {
     let state
     if (ready > 0) state = 'connected'
     else if (windows.size > 0 || freshProbe) state = 'connecting'
+    else if (lastError === 'locked_by_other') state = 'standby'
     else if (lastError === 'devtools_port_missing' || lastError === 'devtools_port_invalid') state = 'no_devtools_port'
     else if (lastError === 'cdp_unreachable' || lastError === 'cdp_http_error') state = 'cdp_unreachable'
     else state = 'no_hub_window'
@@ -923,9 +1015,11 @@ export function desktopAppearance(appearance, {
     close() {
       stopped = true
       clearTimeout(timer)
+      const shouldCleanDom = !lockPath || releaseLock()
       for (const [id, view] of [...windows.entries()]) {
         windows.delete(id)
-        view.close()
+        if (shouldCleanDom) view.close()
+        else view.drop('lock_lost')
       }
     }
   }

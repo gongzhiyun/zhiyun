@@ -11,12 +11,20 @@ import { desktopAppearance, diagnoseDesktop } from './desktop.mjs'
 import { applyUpdate, checkForUpdate, readLocalGitHead } from './updater.mjs'
 
 const gemini = join(homedir(), '.gemini')
-const dataDir = process.env.PLUGIN_DATA || join(gemini, 'antigravity', 'plugin_data', 'agy-tools')
+const desktopDataDir = join(gemini, 'antigravity', 'plugin_data', 'agy-tools')
+const dataDir = process.env.PLUGIN_DATA || desktopDataDir
 const defaultPaths = {
   configPath: join(gemini, 'config', 'config.json'),
   dataDir,
   prefsPath: join(dataDir, 'preferences.json'),
-  customPath: join(dataDir, 'wallpaper.webp')
+  customPath: join(dataDir, 'wallpaper.webp'),
+  desktopLockPath: join(desktopDataDir, 'desktop-cdp.lock')
+}
+const NON_DESKTOP_DATA_RE = /(?:^|[\\/])antigravity-(?:cli|ide)(?:[\\/]|$)/i
+
+function shouldAttachDesktop({ env = process.env, dataDir: dir = env?.PLUGIN_DATA || '' } = {}) {
+  if (env?.ZHIYUN_NO_DESKTOP === '1' || env?.ANTIGRAVITY_AGENT === '1') return false
+  return !NON_DESKTOP_DATA_RE.test(String(dir || ''))
 }
 const manifest = JSON.parse(readFileSync(new URL('plugin.json', import.meta.url)))
 const name = manifest.displayName
@@ -1068,6 +1076,7 @@ function writeJson(file, data) {
 // instance into a blank white window that vanishes as soon as shutdown completes.
 const RELAUNCH_SCRIPT = `(
   trap '' HUP
+  unset ZHIYUN_WORKER ZHIYUN_SUPERVISED ZHIYUN_SUPERVISOR_PID ZHIYUN_GEN ZHIYUN_HOT_UPDATED ZHIYUN_LAST_UPDATE_TO PLUGIN_ROOT PLUGIN_DATA ANTIGRAVITY_AGENT
   /bin/sleep 0.4
   if /usr/bin/pgrep -a -x Antigravity >/dev/null 2>&1; then
     /usr/bin/osascript -e 'tell application "Antigravity" to quit' >/dev/null 2>&1
@@ -1089,6 +1098,7 @@ const RELAUNCH_SCRIPT = `(
   fi
 ) </dev/null >/dev/null 2>&1 &`
 const LAUNCHER_SCRIPT = `#!/bin/sh
+unset ZHIYUN_WORKER ZHIYUN_SUPERVISED ZHIYUN_SUPERVISOR_PID ZHIYUN_GEN ZHIYUN_HOT_UPDATED ZHIYUN_LAST_UPDATE_TO PLUGIN_ROOT PLUGIN_DATA ANTIGRAVITY_AGENT
 APP="/Applications/Antigravity.app"
 [ -d "$APP" ] || APP="$HOME/Applications/Antigravity.app"
 PORT_FILE="$HOME/Library/Application Support/Antigravity/DevToolsActivePort"
@@ -1132,10 +1142,25 @@ function findAntigravityApp(platform = process.platform, home = homedir(), exist
   return null
 }
 
-function relaunchDesktop({ platform = process.platform, home = homedir(), appPath, exists, spawner = spawn } = {}) {
+const RELAUNCH_STRIP_ENV_RE = /^(?:ZHIYUN_|PLUGIN_(?:ROOT|DATA)$|ANTIGRAVITY_AGENT$)/
+
+function sanitizeRelaunchEnv(env = process.env) {
+  const clean = {}
+  for (const [k, v] of Object.entries(env || {})) {
+    if (v === undefined || RELAUNCH_STRIP_ENV_RE.test(k)) continue
+    clean[k] = v
+  }
+  return clean
+}
+
+function relaunchDesktop({ platform = process.platform, home = homedir(), appPath, exists, spawner = spawn, env = process.env } = {}) {
   const target = appPath ?? findAntigravityApp(platform, home, exists)
   if (platform !== 'darwin' || !target) throw new Error('Relaunch unavailable')
-  const child = spawner('/bin/sh', ['-c', RELAUNCH_SCRIPT, '_', target], { detached: true, stdio: 'ignore' })
+  const child = spawner('/bin/sh', ['-c', RELAUNCH_SCRIPT, '_', target], {
+    detached: true,
+    stdio: 'ignore',
+    env: sanitizeRelaunchEnv(env)
+  })
   child?.unref?.()
   return { relaunching: true }
 }
@@ -1235,8 +1260,17 @@ ${iconKeys ? iconKeys + '\n' : ''}\t<key>CFBundleIdentifier</key>
 const UPDATE_CHECK_INTERVAL_MS = 6 * 3600_000
 const UPDATE_STARTUP_DELAY_MS = 5000
 const SUPERVISOR_CTL_PREFIX = '{"__zhiyun_ctl":'
-const isSupervised = process.env.ZHIYUN_SUPERVISED === '1'
+
+function isSupervisedWorker(env = process.env, ppid = process.ppid) {
+  if (env?.ZHIYUN_WORKER !== '1') return false
+  const supPid = Number.parseInt(String(env.ZHIYUN_SUPERVISOR_PID || ''), 10)
+  return Number.isInteger(supPid) && supPid > 0 && supPid === ppid
+}
+
+const isWorkerProcess = isSupervisedWorker()
+const isSupervised = isWorkerProcess && process.env.ZHIYUN_SUPERVISED === '1'
 let hotUpdated = (() => {
+  if (!isSupervised) return null
   try { return process.env.ZHIYUN_HOT_UPDATED ? JSON.parse(process.env.ZHIYUN_HOT_UPDATED) : null } catch { return null }
 })()
 let localCommit = ''
@@ -1799,10 +1833,12 @@ async function dispatch(method, params) {
       const prefs = preferences()
       lastPrefsStamp = prefsStamp()
       syncBridge(prefs)
-      desktop ??= desktopAppearance(
-        { lang: prefs.lang, css: windowTheme(prefs), remotes: prefs.remotes || [] },
-        { onTick: watchPrefsTick }
-      )
+      if (shouldAttachDesktop()) {
+        desktop ??= desktopAppearance(
+          { lang: prefs.lang, css: windowTheme(prefs), remotes: prefs.remotes || [] },
+          { onTick: watchPrefsTick, lockPath: defaultPaths.desktopLockPath }
+        )
+      }
       if (!localCommit) void readLocalGitHead().then(h => { if (h) localCommit = h })
       scheduleAutoUpdateChecks()
       return {
@@ -1848,6 +1884,7 @@ function createSupervisor({
   let handshaking = false
   let hostClosed = false
   let expectedReinitId = ''
+  let lastUpdateTo = ''
   const pendingQueue = []
   let crashTimes = []
   let restartChain = Promise.resolve()
@@ -1889,14 +1926,17 @@ function createSupervisor({
       ...env,
       ZHIYUN_WORKER: '1',
       ZHIYUN_SUPERVISED: '1',
+      ZHIYUN_SUPERVISOR_PID: String(process.pid),
       ZHIYUN_GEN: String(gen)
     }
     if (hotMeta) {
       workerEnv.ZHIYUN_HOT_UPDATED = JSON.stringify(hotMeta)
-      if (hotMeta.toCommit) workerEnv.ZHIYUN_LAST_UPDATE_TO = String(hotMeta.toCommit)
+      if (hotMeta.toCommit) lastUpdateTo = String(hotMeta.toCommit)
     } else {
       delete workerEnv.ZHIYUN_HOT_UPDATED
     }
+    if (lastUpdateTo) workerEnv.ZHIYUN_LAST_UPDATE_TO = lastUpdateTo
+    else delete workerEnv.ZHIYUN_LAST_UPDATE_TO
 
     const child = spawnFn(execPath, [scriptPath], {
       stdio: ['pipe', 'pipe', 'inherit'],
@@ -2005,7 +2045,7 @@ function createSupervisor({
   return { shutdown, get gen() { return gen } }
 }
 
-export { themes, accents, fonts, materials, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge, findAntigravityApp, relaunchDesktop, installMacLauncher, createSupervisor }
+export { themes, accents, fonts, materials, windowTheme, preferences, configure, html, startBridge, initBridge, addRemote, disableBridge, findAntigravityApp, relaunchDesktop, installMacLauncher, createSupervisor, shouldAttachDesktop, sanitizeRelaunchEnv, isSupervisedWorker }
 
 async function runCli(args) {
   const cmd = args[0]
@@ -2061,7 +2101,7 @@ async function runCli(args) {
 
 async function main() {
   if (await runCli(process.argv.slice(2))) return
-  if (process.env.ZHIYUN_WORKER !== '1') {
+  if (!isWorkerProcess) {
     const supervisor = createSupervisor()
     process.on('SIGTERM', () => { void supervisor.shutdown() })
     process.on('SIGINT', () => { void supervisor.shutdown() })
