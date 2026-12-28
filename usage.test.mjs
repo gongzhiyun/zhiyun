@@ -1,10 +1,14 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { isBuiltin } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { PassThrough } from 'node:stream'
+import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import {
   buildTrend,
@@ -3923,7 +3927,15 @@ test('version guard blocks unbumped runtime code commits, allows docs-only commi
     const unbumped = checkVersion({ dir, mode: 'staged' })
     assert.equal(unbumped.ok, false)
     assert.equal(unbumped.reason, 'version_not_bumped')
-    assert.throws(() => git(['commit', '-m', 'fix: forgot bump']))
+    assert.throws(
+      () => git(['commit', '-m', 'fix: forgot bump']),
+      err => {
+        const stderr = String(err?.stderr || '')
+        return stderr.includes('bump patch --stage') &&
+          stderr.includes('bump minor --stage') &&
+          stderr.includes('bump major --stage')
+      }
+    )
 
     // 3. Updating plugin.json without syncing dashboard.html is rejected as version_mismatch
     writeFileSync(join(dir, 'plugin.json'), JSON.stringify({ name: 'agy-tools', version: '1.10.1' }, null, 2) + '\n')
@@ -4140,5 +4152,473 @@ test('desktopAppearance enforces single-owner CDP lock, reclaims stale locks, an
     secondary?.close()
     reclaimCtl?.close()
     rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// Minimal JS lexer for static guard tests (handles comments, strings, nested templates, and regex literals).
+const REGEX_PRECEDING_KEYWORDS = new Set([
+  'return', 'throw', 'case', 'typeof', 'void', 'delete', 'in', 'instanceof', 'new', 'of', 'await', 'yield', 'else', 'do'
+])
+const NON_REGEX_PRECEDING_PUNCT = new Set([')', ']', '}', '++', '--'])
+
+function tokenizeJs(src) {
+  const tokens = []
+  const exprBraceStack = []
+  let i = 0
+  const len = src.length
+  const canStartRegex = () => {
+    const prev = tokens[tokens.length - 1]
+    if (!prev) return true
+    if (prev.type === 'id') return REGEX_PRECEDING_KEYWORDS.has(prev.value)
+    if (prev.type === 'punct') return !NON_REGEX_PRECEDING_PUNCT.has(prev.value)
+    return false
+  }
+  const readTemplateChunk = (startIdx) => {
+    let j = startIdx
+    let text = ''
+    while (j < len) {
+      const ch = src[j]
+      if (ch === '\\') { text += src.slice(j, j + 2); j += 2; continue }
+      if (ch === '`') return { end: j + 1, text, hasExpr: false }
+      if (ch === '$' && src[j + 1] === '{') return { end: j + 2, text, hasExpr: true }
+      text += ch
+      j++
+    }
+    return { end: j, text, hasExpr: false }
+  }
+  while (i < len) {
+    const ch = src[i]
+    const next = src[i + 1]
+    if (/\s/.test(ch)) { i++; continue }
+    if (ch === '#' && next === '!' && i === 0) {
+      while (i < len && src[i] !== '\n') i++
+      continue
+    }
+    if (ch === '/' && next === '/') {
+      i += 2
+      while (i < len && src[i] !== '\n') i++
+      continue
+    }
+    if (ch === '/' && next === '*') {
+      i += 2
+      while (i < len && !(src[i] === '*' && src[i + 1] === '/')) i++
+      i += 2
+      continue
+    }
+    if (ch === '/' && canStartRegex()) {
+      let j = i + 1
+      let inClass = false
+      while (j < len) {
+        const rc = src[j]
+        if (rc === '\\') { j += 2; continue }
+        if (rc === '[') inClass = true
+        else if (rc === ']') inClass = false
+        else if (rc === '/' && !inClass) { j++; break }
+        else if (rc === '\n') break
+        j++
+      }
+      while (j < len && /[a-z]/i.test(src[j])) j++
+      tokens.push({ type: 'regex', value: src.slice(i, j) })
+      i = j
+      continue
+    }
+    if (ch === '\'' || ch === '"') {
+      let j = i + 1
+      let text = ''
+      while (j < len && src[j] !== ch) {
+        if (src[j] === '\\') { text += src[j + 1] ?? ''; j += 2; continue }
+        text += src[j++]
+      }
+      tokens.push({ type: 'str', value: text })
+      i = j + 1
+      continue
+    }
+    if (ch === '`') {
+      const chunk = readTemplateChunk(i + 1)
+      tokens.push({ type: chunk.hasExpr ? 'tpl_head' : 'tpl', value: chunk.text })
+      if (chunk.hasExpr) exprBraceStack.push(0)
+      i = chunk.end
+      continue
+    }
+    if (ch === '}' && exprBraceStack.length && exprBraceStack[exprBraceStack.length - 1] === 0) {
+      exprBraceStack.pop()
+      const chunk = readTemplateChunk(i + 1)
+      tokens.push({ type: chunk.hasExpr ? 'tpl_mid' : 'tpl_tail', value: chunk.text })
+      if (chunk.hasExpr) exprBraceStack.push(0)
+      i = chunk.end
+      continue
+    }
+    if (ch === '{' && exprBraceStack.length) {
+      exprBraceStack[exprBraceStack.length - 1]++
+      tokens.push({ type: 'punct', value: '{' })
+      i++
+      continue
+    }
+    if (ch === '}' && exprBraceStack.length) {
+      exprBraceStack[exprBraceStack.length - 1]--
+      tokens.push({ type: 'punct', value: '}' })
+      i++
+      continue
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      let j = i + 1
+      while (j < len && /[A-Za-z0-9_$]/.test(src[j])) j++
+      tokens.push({ type: 'id', value: src.slice(i, j) })
+      i = j
+      continue
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i + 1
+      while (j < len && /[0-9a-zA-Z_.]/.test(src[j])) j++
+      tokens.push({ type: 'num', value: src.slice(i, j) })
+      i = j
+      continue
+    }
+    if ((ch === '+' && next === '+') || (ch === '-' && next === '-')) {
+      tokens.push({ type: 'punct', value: ch + next })
+      i += 2
+      continue
+    }
+    tokens.push({ type: 'punct', value: ch })
+    i++
+  }
+  return tokens
+}
+
+function isAllowedModuleSpecifier(spec) {
+  return spec.startsWith('./') || spec.startsWith('../') || (spec.startsWith('node:') && isBuiltin(spec))
+}
+
+function findExternalDependencyViolations(file, source) {
+  const tokens = tokenizeJs(source)
+  const violations = []
+  const checkSpec = (spec, kind) => {
+    if (!isAllowedModuleSpecifier(spec)) {
+      violations.push(
+        `${file}: disallowed ${kind} "${spec}" — Zhiyun has zero external dependencies; use Node.js 22.5+ built-in "node:*" or local "./" imports only`
+      )
+    }
+  }
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i]
+    const prev = tokens[i - 1]
+    const next = tokens[i + 1]
+    if (tok.type !== 'id' || prev?.value === '.') continue
+    if (tok.value === 'import' && next?.value !== ':' && prev?.value !== 'function') {
+      if (next?.type === 'str') {
+        checkSpec(next.value, 'import')
+      } else if (next?.type === 'punct' && next.value === '(') {
+        const arg = tokens[i + 2]
+        const spec = (arg?.type === 'str' || arg?.type === 'tpl') ? arg.value : '<dynamic>'
+        checkSpec(spec, 'dynamic import')
+      } else if (next?.value !== '.') {
+        for (let j = i + 1; j < tokens.length; j++) {
+          const cur = tokens[j]
+          if (cur.type === 'punct' && cur.value === ';') break
+          if (cur.type === 'id' && cur.value === 'from' && tokens[j + 1]?.type === 'str') {
+            checkSpec(tokens[j + 1].value, 'import')
+            break
+          }
+        }
+      }
+    } else if (tok.value === 'export' && next?.value !== ':') {
+      if (next?.type === 'punct' && next.value === '{') {
+        let depth = 0
+        for (let j = i + 1; j < tokens.length; j++) {
+          const cur = tokens[j]
+          if (cur.type === 'punct' && cur.value === '{') depth++
+          else if (cur.type === 'punct' && cur.value === '}') {
+            depth--
+            if (depth === 0) {
+              if (tokens[j + 1]?.type === 'id' && tokens[j + 1].value === 'from' && tokens[j + 2]?.type === 'str') {
+                checkSpec(tokens[j + 2].value, 're-export')
+              }
+              break
+            }
+          }
+        }
+      } else if (next?.type === 'punct' && next.value === '*') {
+        for (let j = i + 2; j < Math.min(i + 6, tokens.length); j++) {
+          if (tokens[j].type === 'id' && tokens[j].value === 'from' && tokens[j + 1]?.type === 'str') {
+            checkSpec(tokens[j + 1].value, 're-export')
+            break
+          }
+        }
+      }
+    } else if (tok.value === 'require' && next?.type === 'punct' && next.value === '(' && prev?.value !== 'function') {
+      const arg = tokens[i + 2]
+      const spec = (arg?.type === 'str' || arg?.type === 'tpl') ? arg.value : '<dynamic>'
+      violations.push(`${file}: disallowed require("${spec}") — use ESM "node:*" or local "./" imports only`)
+    } else if (tok.value === 'createRequire') {
+      violations.push(`${file}: disallowed createRequire — use ESM "node:*" or local "./" imports only`)
+    }
+  }
+  return violations
+}
+
+const FORBIDDEN_PACKAGE_ENTRIES = [
+  'package.json', 'package-lock.json', 'npm-shrinkwrap.json',
+  'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb', 'node_modules'
+]
+
+function findPackageManifestViolations(repoDir) {
+  return FORBIDDEN_PACKAGE_ENTRIES
+    .filter(name => Boolean(statSync(join(repoDir, name), { throwIfNoEntry: false })))
+    .map(name => `${name}: forbidden in zero-dependency repo — remove external package manifest/dependencies`)
+}
+
+function listRepoMjsFiles(repoDir, dir = repoDir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === '.git' || entry.name === 'node_modules') continue
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) listRepoMjsFiles(repoDir, full, out)
+    else if (entry.isFile() && entry.name.endsWith('.mjs')) out.push(relative(repoDir, full).replace(/\\/g, '/'))
+  }
+  return out.sort()
+}
+
+function findDashboardCspViolations(html, { allowedRepoUrl, allowedAssetThemes }) {
+  const violations = []
+  const allowedAssets = new Set(allowedAssetThemes.map(t => `assets/${t}.webp`))
+  const allowedExternalUrls = new Set(['http://www.w3.org/2000/svg', allowedRepoUrl].filter(Boolean))
+
+  const scriptTags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  if (scriptTags.length !== 1) {
+    violations.push(`dashboard.html: expected exactly 1 inline <script> block, found ${scriptTags.length}`)
+  }
+  for (const [, attrs] of scriptTags) {
+    if (/\bsrc\s*=/i.test(attrs)) {
+      violations.push('dashboard.html: external <script src> violates CSP — inline all JS')
+    }
+  }
+  const styleBlocks = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1])
+  const markup = html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+
+  for (const tag of ['link', 'iframe', 'object', 'embed', 'base', 'frame']) {
+    if (new RegExp(`<${tag}\\b`, 'i').test(markup)) {
+      violations.push(`dashboard.html: forbidden <${tag}> tag — keep dashboard self-contained and CSP-compliant`)
+    }
+  }
+  if (/<meta\b[^>]*http-equiv\s*=\s*['"]?refresh/i.test(markup)) {
+    violations.push('dashboard.html: forbidden <meta http-equiv="refresh"> tag')
+  }
+  const inlineHandler = markup.match(/<[a-z][^>]*\s(on[a-z]+)\s*=/i)
+  if (inlineHandler) {
+    violations.push(`dashboard.html: inline event attribute "${inlineHandler[1]}" violates strict CSP — bind listeners in <script>`)
+  }
+  for (const [, src] of markup.matchAll(/\bsrc\s*=\s*["']([^"']*)["']/gi)) {
+    const val = src.trim()
+    if (!val || val.startsWith('data:') || allowedAssets.has(val)) continue
+    violations.push(`dashboard.html: disallowed src="${val}" — only data: URIs or inlined theme assets/*.webp are permitted`)
+  }
+  for (const m of markup.matchAll(/<([a-z][a-z0-9-]*)\b[^>]*\bhref\s*=\s*["']([^"']*)["']/gi)) {
+    const tag = m[1].toLowerCase()
+    const val = m[2].trim()
+    if (val.startsWith('#')) continue
+    if (tag === 'a' && val === allowedRepoUrl) continue
+    violations.push(`dashboard.html: disallowed href="${val}" on <${tag}>`)
+  }
+
+  for (const css of styleBlocks) {
+    const cleanCss = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    if (/@import\b/i.test(cleanCss)) {
+      violations.push('dashboard.html: CSS @import loads external resources — inline all styles')
+    }
+    for (const m of cleanCss.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s'"]+))\s*\)/gi)) {
+      const val = (m[1] ?? m[2] ?? m[3] ?? '').trim()
+      if (!val.startsWith('data:') && !val.startsWith('#')) {
+        violations.push(`dashboard.html: external CSS url(${val}) violates self-contained CSP`)
+      }
+    }
+  }
+
+  const forbiddenCalls = new Set(['eval', 'Function', 'fetch', 'importScripts', 'sendBeacon'])
+  const forbiddenGlobals = new Set(['XMLHttpRequest', 'WebSocket', 'EventSource'])
+  const globalReceivers = new Set(['window', 'globalThis', 'self', 'navigator'])
+  for (const [, , js] of scriptTags) {
+    const tokens = tokenizeJs(js)
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i]
+      const prev = tokens[i - 1]
+      const prev2 = tokens[i - 2]
+      const next = tokens[i + 1]
+      const isDirectOrGlobal = prev?.value !== '.' || (prev2?.type === 'id' && globalReceivers.has(prev2.value))
+      if (tok.type === 'id' && isDirectOrGlobal) {
+        if (forbiddenCalls.has(tok.value) && next?.type === 'punct' && next.value === '(') {
+          violations.push(`dashboard.html: disallowed ${tok.value}() in inline script — violates offline/CSP policy`)
+        } else if (forbiddenGlobals.has(tok.value)) {
+          violations.push(`dashboard.html: disallowed ${tok.value} in inline script — violates offline/CSP policy`)
+        } else if ((tok.value === 'setTimeout' || tok.value === 'setInterval') && next?.type === 'punct' && next.value === '(') {
+          const arg = tokens[i + 2]
+          if (arg && (arg.type === 'str' || arg.type === 'tpl' || arg.type === 'tpl_head')) {
+            violations.push(`dashboard.html: string-based ${tok.value}() violates CSP unsafe-eval — pass a function`)
+          }
+        }
+      }
+      if (tok.type === 'str' || tok.type === 'tpl' || tok.type === 'tpl_head' || tok.type === 'tpl_mid' || tok.type === 'tpl_tail') {
+        for (const [url] of tok.value.matchAll(/https?:\/\/[^\s'"`<>)]+/gi)) {
+          if (!allowedExternalUrls.has(url)) {
+            violations.push(`dashboard.html: unexpected external URL "${url}" in inline script`)
+          }
+        }
+      }
+    }
+  }
+
+  let scrubbed = html
+  for (const okUrl of allowedExternalUrls) scrubbed = scrubbed.split(okUrl).join('')
+  for (const [url] of scrubbed.matchAll(/https?:\/\/[^\s'"`<>)]+/gi)) {
+    violations.push(`dashboard.html: unexpected external URL "${url}"`)
+  }
+  return violations
+}
+
+test('zero external dependencies: no package manifests, Node built-ins/local imports only, and CI checks every .mjs file', () => {
+  const repoDir = fileURLToPath(new URL('.', import.meta.url))
+  assert.deepEqual(findPackageManifestViolations(repoDir), [])
+
+  const mjsFiles = listRepoMjsFiles(repoDir)
+  assert.ok(mjsFiles.length >= 7)
+  const violations = []
+  for (const file of mjsFiles) {
+    violations.push(...findExternalDependencyViolations(file, readFileSync(join(repoDir, file), 'utf8')))
+  }
+  assert.deepEqual(violations, [])
+
+  const ci = readFileSync(join(repoDir, '.github/workflows/test.yml'), 'utf8')
+  const checkCmd = ci.match(/node --check\s+([^\n]+)/)?.[1] || ''
+  const checkedFiles = new Set(checkCmd.trim().split(/\s+/))
+  for (const file of mjsFiles) {
+    assert.equal(checkedFiles.has(file), true, `.github/workflows/test.yml node --check must include ${file}`)
+  }
+
+  // Verify the guard actually fails on every class of dependency violation and ignores comments/strings/regexes
+  assert.equal(findExternalDependencyViolations('ok.mjs', `
+    // import nope from 'lodash'
+    const s = "require('chalk'); import('axios')"
+    const re = /'import x from "zod"'/
+    import { readFileSync } from 'node:fs'
+    import { helper } from './local.mjs'
+    export { helper } from '../up.mjs'
+  `).length, 0)
+  for (const bad of [
+    `import _ from 'lodash'`,
+    `export { z } from 'zod'`,
+    `import 'dotenv/config'`,
+    `const m = await import('axios')`,
+    `const fs = require('node:fs')`,
+    `import { createRequire } from 'node:module'; const r = createRequire(import.meta.url)`,
+    `import fs from 'fs'`
+  ]) {
+    assert.ok(findExternalDependencyViolations('bad.mjs', bad).length > 0, `expected violation for: ${bad}`)
+  }
+
+  const tmp = mkdtempSync(join(tmpdir(), 'zhiyun-nodep-'))
+  try {
+    writeFileSync(join(tmp, 'package.json'), '{"dependencies":{"lodash":"^4"}}\n')
+    assert.ok(findPackageManifestViolations(tmp).length > 0)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('dashboard.html stays self-contained and CSP-compliant', () => {
+  const html = readFileSync(new URL('dashboard.html', import.meta.url), 'utf8')
+  const manifest = JSON.parse(readFileSync(new URL('plugin.json', import.meta.url), 'utf8'))
+  const opts = { allowedRepoUrl: manifest.repository, allowedAssetThemes: Object.keys(themes) }
+  assert.deepEqual(findDashboardCspViolations(html, opts), [])
+
+  // Verify the guard catches real CSP and external-asset violations
+  const base = '<!doctype html><html><head><style>body{color:#000}</style></head><body><script>const x=1</script></body></html>'
+  assert.deepEqual(findDashboardCspViolations(base, opts), [])
+  for (const bad of [
+    '<html><head></head><body><script src="https://cdn.example/a.js"></script></body></html>',
+    '<html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter"></head><body><script></script></body></html>',
+    '<html><head><style>@import url("https://cdn.example/a.css");</style></head><body><script></script></body></html>',
+    '<html><head><style>body{background:url(https://cdn.example/bg.png)}</style></head><body><script></script></body></html>',
+    '<html><body><button onclick="doThing()">x</button><script></script></body></html>',
+    '<html><body><img src="https://evil.example/a.png"><script></script></body></html>',
+    '<html><body><img src="assets/unlisted.webp"><script></script></body></html>',
+    '<html><body><script>eval("1+1")</script></body></html>',
+    '<html><body><script>new Function("return 1")</script></body></html>',
+    '<html><body><script>setTimeout("x()", 10)</script></body></html>',
+    '<html><body><script>fetch("https://api.example/x")</script></body></html>',
+    '<html><body><script>new WebSocket("wss://evil.example")</script></body></html>'
+  ]) {
+    assert.ok(findDashboardCspViolations(bad, opts).length > 0, `expected CSP violation for: ${bad}`)
+  }
+})
+
+test('MCP/UI boundaries scrub credentials, remote URLs with tokens, and absolute paths', async () => {
+  const { paths, cleanup } = tempPaths()
+  const gitDir = mkdtempSync(join(tmpdir(), 'zhiyun-privacy-git-'))
+  try {
+    // 1. viewSettings (returned by configure/set_appearance) never exposes bridge/remote tokens or absolute paths
+    const bridgeCfg = initBridge(19401, paths)
+    const remoteTok = 'f'.repeat(64)
+    addRemote(19402, remoteTok, paths)
+    const settingsView = configure({ action: 'language', value: 'en' }, paths)
+    const settingsJson = JSON.stringify(settingsView)
+    for (const secret of [bridgeCfg.token, remoteTok, paths.dataDir, paths.prefsPath, paths.configPath]) {
+      assert.equal(settingsJson.includes(secret), false, `viewSettings leaked secret: ${secret}`)
+    }
+
+    // 2. usage() in flat & tree views never exposes absolute paths in entries, sessions, or insights
+    const now = Date.now()
+    const rows = [
+      {
+        session: 'cccccccc-1111-1111-1111-111111111111', turn: 1, step: 1, at: now - 5000,
+        model: 'Gemini 4 Neon (High)', input: 1000, cache: 9000, output: 200, cost: 0.01, source: 'estimate',
+        events: [{ tool: 'read_file', service: '', status: 'DONE', action: 'read', paths: ['/Users/alice/private-repo/secret.mjs'] }]
+      },
+      {
+        session: 'cccccccc-1111-1111-1111-111111111111', turn: 1, step: 2, at: now - 2000,
+        model: 'Gemini 4 Neon (High)', input: 1000, cache: 9000, output: 200, cost: 0.01, source: 'estimate',
+        events: [{ tool: 'edit_file', service: '', status: 'DONE', action: 'edit', paths: ['/Users/alice/other-repo/secret.mjs'] }]
+      }
+    ]
+    for (const view of ['flat', 'tree']) {
+      const payload = JSON.stringify(usage({ days: 1, view }, { hasSource: true, partial: false, rows }))
+      assert.equal(payload.includes('/Users/alice'), false, `usage(${view}) leaked absolute path`)
+      assert.equal(payload.includes('alice'), false, `usage(${view}) leaked username`)
+    }
+
+    // 3. diagnoseDesktop never leaks CDP target URLs, query tokens, or credentials
+    const deskDiag = await diagnoseDesktop({
+      readPort: () => ({ status: 'ok', port: '9222' }),
+      discoverPorts: () => new Set(['5387']),
+      fetchFn: async () => ({
+        ok: true,
+        json: async () => [
+          { type: 'page', id: 'aa01', url: 'http://127.0.0.1:5387/c/1?token=cdp_secret_123' },
+          { type: 'page', id: 'bb02', url: 'https://alice:ghp_SecretTok@private.example/app' }
+        ]
+      })
+    })
+    const deskJson = JSON.stringify(deskDiag)
+    for (const secret of ['cdp_secret_123', 'ghp_SecretTok', 'alice', 'private.example']) {
+      assert.equal(deskJson.includes(secret), false, `diagnoseDesktop leaked: ${secret}`)
+    }
+
+    // 4. updater checkForUpdate never leaks remote URLs with embedded credentials/tokens or absolute repo path
+    const git = (...args) => execFileSync('git', args, { cwd: gitDir, stdio: 'pipe', encoding: 'utf8' })
+    git('init', '-b', 'main')
+    git('config', 'user.email', 'alice@private.example')
+    git('config', 'user.name', 'Alice Secret')
+    writeFileSync(join(gitDir, 'plugin.json'), JSON.stringify({ name: 'agy-tools', version: '1.17.2' }) + '\n')
+    git('add', 'plugin.json')
+    git('commit', '-m', 'init')
+    git('remote', 'add', 'origin', 'https://alice:ghp_SuperSecretToken999@127.0.0.1:1/org/repo.git')
+    const upd = await checkForUpdate({ dir: gitDir })
+    const updJson = JSON.stringify(upd)
+    for (const secret of ['ghp_SuperSecretToken999', 'alice', '127.0.0.1:1', gitDir]) {
+      assert.equal(updJson.includes(secret), false, `checkForUpdate leaked: ${secret}`)
+    }
+  } finally {
+    cleanup()
+    rmSync(gitDir, { recursive: true, force: true })
   }
 })

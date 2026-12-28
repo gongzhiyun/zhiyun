@@ -1,4 +1,6 @@
 <!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-MITNC-1.1 -->
+<!-- Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE -->
 <html lang="zh-CN" translate="no">
 <head>
 <meta charset="utf-8">
@@ -4950,7 +4952,7 @@ async function refresh({ manual = false } = {}) {
   try {
     if (!ready) {
       const init = await rpc('ui/initialize', {
-        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.17.2' }, appCapabilities:{}
+        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.17.3' }, appCapabilities:{}
       })
       hostCapabilities = init?.hostCapabilities || null
       ready = true

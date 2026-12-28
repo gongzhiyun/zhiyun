@@ -12,7 +12,7 @@
 ![Node.js](https://img.shields.io/badge/Node.js-22.5%2B-1c6459?style=flat-square)
 ![Antigravity](https://img.shields.io/badge/Antigravity-2.34%2B-48647c?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/Dependencies-0-826938?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-556d69?style=flat-square)
+[![License](https://img.shields.io/badge/License-MITNC--1.1-556d69?style=flat-square)](LICENSE)
 
 </div>
 
@@ -122,7 +122,7 @@
 在 Antigravity 新建一个对话，直接发送下面这段提示词，让智能体自动完成克隆安装（以及可选的 macOS 启动器创建）：
 
 ```text
-帮我安装开源插件「知韫 (Zhiyun)」：
+帮我安装插件「知韫 (Zhiyun)」：
 1. 将 https://github.com/gongzhiyun/zhiyun.git 克隆到 ~/.gemini/config/plugins/agy-tools（确保 plugin.json 在目录第一层）。
 2. 检查节点环境是否为 Node.js 22.5+，并运行 node --test usage.test.mjs 验证。
 3. 如果当前是 macOS，运行 `node ~/.gemini/config/plugins/agy-tools/server.mjs --install-launcher` 在 ~/Applications/ 创建「Antigravity (知韫).app」启动器（自动实体拷贝应用图标、签名并刷新图标缓存，且已打开未带调试参数时会自动优雅重启）。
@@ -265,7 +265,7 @@ node --test usage.test.mjs
 
 - 会话统计参考 [ccusage](https://ccusage.com/guide/session-reports)，费用来源设计参考 [Langfuse](https://langfuse.com/docs/observability/features/token-and-cost-tracking)，上下文容量环参考 [Antigravity Usage Monitor](https://github.com/yuhuan-dev/antigravity-usage-monitor)。本机运行不依赖上述项目。
 - 官方文档：[Antigravity 插件安装说明](https://antigravity.google/docs/plugins/) · [MCP Apps 运行环境](https://antigravity.google/docs/mcp-apps/)
-- 开源协议：[MIT License](LICENSE)
+- 许可协议：[MITNC-1.1 (MIT + No Capture License)](LICENSE)（源码可用，非 OSI 开源协议）
 
 <details>
 <summary>七套宋式主题壁纸的视觉构思与来源</summary>

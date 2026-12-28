@@ -12,7 +12,7 @@
 ![Node.js](https://img.shields.io/badge/Node.js-22.5%2B-1c6459?style=flat-square)
 ![Antigravity](https://img.shields.io/badge/Antigravity-2.34%2B-48647c?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/Dependencies-0-826938?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-556d69?style=flat-square)
+[![License](https://img.shields.io/badge/License-MITNC--1.1-556d69?style=flat-square)](LICENSE)
 
 </div>
 
@@ -122,7 +122,7 @@
 Open a new conversation in Antigravity and paste this prompt—the agent will install the plugin (and optionally create the macOS launcher) for you:
 
 ```text
-Install the open-source Zhiyun plugin for me:
+Install the Zhiyun plugin for me:
 1. Clone https://github.com/gongzhiyun/zhiyun.git into ~/.gemini/config/plugins/agy-tools (with plugin.json at the top level).
 2. Verify Node.js is 22.5+ and run `node --test usage.test.mjs`.
 3. If I'm on macOS, run `node ~/.gemini/config/plugins/agy-tools/server.mjs --install-launcher --en` to create `~/Applications/Antigravity (Zhiyun).app` (copies real app icons, ad-hoc signs, refreshes LaunchServices cache, and gracefully relaunches if running without debug flags).
@@ -265,7 +265,7 @@ See the [GitHub Wiki](https://github.com/gongzhiyun/zhiyun/wiki) (macOS launcher
 
 - Inspired by [ccusage](https://ccusage.com/guide/session-reports) (session reporting), [Langfuse](https://langfuse.com/docs/observability/features/token-and-cost-tracking) (cost provenance), and [Antigravity Usage Monitor](https://github.com/yuhuan-dev/antigravity-usage-monitor) (context capacity ring). None of these are runtime dependencies.
 - Docs: [Antigravity Plugins](https://antigravity.google/docs/plugins/) · [MCP Apps](https://antigravity.google/docs/mcp-apps/)
-- License: [MIT License](LICENSE)
+- License: [MITNC-1.1 (MIT + No Capture License)](LICENSE) (Source-Available, Not OSI Open Source)
 
 <details>
 <summary>Visual direction &amp; sources for the seven Song-aesthetic wallpapers</summary>

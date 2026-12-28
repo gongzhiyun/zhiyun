@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 // Run inside the same isolated top-level world as the theme. No credentials enter the page.
 export function installMeter(initialLang = 'zh') {
   window.zhiyunMeter?.dispose()

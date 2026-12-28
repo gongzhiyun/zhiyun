@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -185,11 +187,13 @@ function printFailure(res) {
   } else if (res.reason === 'version_not_bumped') {
     const patchNext = nextSemver(res.fromVersion, 'patch')
     const minorNext = nextSemver(res.fromVersion, 'minor')
+    const majorNext = nextSemver(res.fromVersion, 'major')
     console.error(
       `[zhiyun] 检测到代码变更（${res.codeFiles.join(', ')}），但版本号未递增（当前仍为 ${res.version}，基线为 ${res.fromVersion}）。\n` +
       '提交代码前请先升级版本号：\n' +
       `  node scripts/version.mjs bump patch --stage   # ${res.fromVersion} -> ${patchNext}（修复/微调）\n` +
-      `  node scripts/version.mjs bump minor --stage   # ${res.fromVersion} -> ${minorNext}（新功能）`
+      `  node scripts/version.mjs bump minor --stage   # ${res.fromVersion} -> ${minorNext}（新功能）\n` +
+      `  node scripts/version.mjs bump major --stage   # ${res.fromVersion} -> ${majorNext}（破坏性变更）`
     )
   }
 }
