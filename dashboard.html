@@ -437,7 +437,7 @@ dialog::backdrop { background:color-mix(in srgb,#071016 58%,transparent); backdr
 }
 .pv-qm-track {
   display:flex; height:100%; width:max-content; will-change:transform;
-  animation:zyQmTrack 34s -26s linear infinite;
+  animation:zyQmTrack 34s -26s linear infinite paused;
 }
 #preview[data-pv-view="chat"] .pv-qm-track { animation-duration:48s; animation-delay:-36.7s }
 .pv-qm-track img {
@@ -455,7 +455,7 @@ dialog::backdrop { background:color-mix(in srgb,#071016 58%,transparent); backdr
   background-position:var(--qm-mist, 0px) 52%, var(--qm-boat, 108%) 92%, var(--qm-bird, 106%) 20%;
   -webkit-mask-image:linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(0,0,0,.55) 42%, rgba(0,0,0,1) 74%);
   mask-image:linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(0,0,0,.55) 42%, rgba(0,0,0,1) 74%);
-  animation:zyPvMist 24s linear infinite, zyPvBoat 22s linear infinite, zyPvBird 19s linear infinite;
+  animation:zyPvMist 24s linear infinite paused, zyPvBoat 22s linear infinite paused, zyPvBird 19s linear infinite paused;
 }
 #preview[data-pv-view="chat"] .pv-qm-atmo {
   opacity:calc(var(--pv-qm-op, .76) * .40);
@@ -473,7 +473,7 @@ dialog::backdrop { background:color-mix(in srgb,#071016 58%,transparent); backdr
   --zy-base:var(--pv-base); --zy-text-end:84%;
   position:absolute; inset:0; z-index:-2; pointer-events:none; transition:background .22s var(--ease)
 }
-/* Live atmospheric micro-scene preview for all 6 curated Song scenes */
+/* Static overlays for the six Song scenes */
 .pv-scene-atmo {
   position:absolute; inset:0; z-index:-1; pointer-events:none;
   opacity:calc(var(--pv-qm-op, .76) * .66);
@@ -488,7 +488,6 @@ dialog::backdrop { background:color-mix(in srgb,#071016 58%,transparent); backdr
   background-repeat:no-repeat, no-repeat;
   background-position:100% 0%, center;
   background-size:170px 144px, 100% 100%;
-  animation:pvSceneBreath 8s ease-in-out infinite alternate;
 }
 #preview[data-theme="sunbeam"] .pv-scene-atmo {
   background-image:
@@ -496,8 +495,7 @@ dialog::backdrop { background:color-mix(in srgb,#071016 58%,transparent); backdr
     linear-gradient(128deg, transparent 34%, rgba(255,244,208,.26) 54%, transparent 74%);
   background-repeat:repeat, no-repeat;
   background-size:220px 160px, 100% 100%;
-  background-position:var(--qm-mist, 0px) 0px, center;
-  animation:zyPvMist 22s linear infinite reverse, pvSceneBreath 7s ease-in-out infinite alternate;
+  background-position:0 0, center;
 }
 #preview[data-theme="inkwash"] .pv-scene-atmo {
   background-image:
@@ -505,8 +503,7 @@ dialog::backdrop { background:color-mix(in srgb,#071016 58%,transparent); backdr
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 50' width='120' height='50'%3E%3Cg fill='none' stroke='%23395672' stroke-linecap='round'%3E%3Cpath d='M18 22 Q24 17 30 21 Q36 16 42 20' stroke-opacity='.42' stroke-width='1.2'/%3E%3Cpath d='M62 32 Q67 28 72 31 Q77 27 82 30' stroke-opacity='.30' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat:repeat-x, no-repeat;
   background-size:280px 120px, 76px 32px;
-  background-position:var(--qm-mist, 0px) 60%, var(--qm-bird, 108%) 22%;
-  animation:zyPvMist 26s linear infinite, zyPvBird 21s linear infinite;
+  background-position:0 60%, 82% 22%;
 }
 #preview[data-theme="tenmoku"] .pv-scene-atmo {
   background-image:
@@ -514,8 +511,7 @@ dialog::backdrop { background:color-mix(in srgb,#071016 58%,transparent); backdr
     linear-gradient(132deg, transparent 38%, rgba(124,212,226,.09) 54%, rgba(212,172,110,.06) 66%, transparent 80%);
   background-repeat:repeat, no-repeat;
   background-size:240px 180px, 100% 100%;
-  background-position:var(--qm-mist, 0px) 0px, center;
-  animation:zyPvMist 28s linear infinite reverse, pvSceneBreath 7s ease-in-out infinite alternate;
+  background-position:0 0, center;
 }
 #preview[data-theme="kintsugi"] .pv-scene-atmo {
   background-image:
@@ -523,8 +519,7 @@ dialog::backdrop { background:color-mix(in srgb,#071016 58%,transparent); backdr
     linear-gradient(124deg, transparent 38%, rgba(242,210,138,.13) 54%, transparent 72%);
   background-repeat:repeat, no-repeat;
   background-size:220px 160px, 100% 100%;
-  background-position:var(--qm-mist, 0px) 0px, center;
-  animation:zyPvMist 26s linear infinite reverse, pvSceneBreath 7s ease-in-out infinite alternate;
+  background-position:0 0, center;
 }
 #preview[data-theme="dusk"] .pv-scene-atmo {
   background-image:
@@ -532,40 +527,30 @@ dialog::backdrop { background:color-mix(in srgb,#071016 58%,transparent); backdr
     linear-gradient(136deg, transparent 36%, rgba(236,184,198,.10) 56%, transparent 76%);
   background-repeat:repeat-x, no-repeat;
   background-size:260px 120px, 100% 100%;
-  background-position:var(--qm-mist, 0px) 92%, center;
-  animation:zyPvMist 20s linear infinite reverse, pvSceneBreath 8s ease-in-out infinite alternate;
+  background-position:0 92%, center;
 }
-@keyframes pvSceneBreath { from { opacity:calc(var(--pv-qm-op, .76) * .68) } to { opacity:calc(var(--pv-qm-op, .76) * 1.0) } }
 .pv-glass-stage {
   display:none; position:absolute; inset:0; z-index:-1; pointer-events:none; overflow:hidden;
 }
 .pv-orb {
-  position:absolute; border-radius:50%; filter:blur(28px); will-change:transform;
+  position:absolute; border-radius:50%; filter:blur(28px);
 }
 .pv-orb-1 {
   width:68%; height:96%; left:-14%; top:-24%;
   background:radial-gradient(circle,var(--pv-orb-1,transparent) 0%,transparent 72%);
-  animation:pvOrb1 14s ease-in-out infinite alternate;
 }
 .pv-orb-2 {
   width:64%; height:92%; right:-12%; bottom:-26%;
   background:radial-gradient(circle,var(--pv-orb-2,transparent) 0%,transparent 72%);
-  animation:pvOrb2 19s ease-in-out infinite alternate;
 }
 .pv-orb-3 {
   width:52%; height:82%; left:30%; top:12%;
   background:radial-gradient(circle,var(--pv-orb-3,transparent) 0%,transparent 74%);
-  animation:pvOrb3 23s ease-in-out infinite alternate;
 }
 .pv-caustic {
   position:absolute; inset:-30%;
   background:linear-gradient(124deg,transparent 30%,var(--pv-caustic,transparent) 50%,transparent 70%);
-  animation:pvCaustic 18s ease-in-out infinite alternate;
 }
-@keyframes pvOrb1 { from { transform:translate3d(0,0,0) scale(1) } to { transform:translate3d(26%,22%,0) scale(1.14) } }
-@keyframes pvOrb2 { from { transform:translate3d(0,0,0) scale(1) } to { transform:translate3d(-28%,-20%,0) scale(1.16) } }
-@keyframes pvOrb3 { from { transform:translate3d(0,0,0) scale(.96) } to { transform:translate3d(-16%,18%,0) scale(1.12) } }
-@keyframes pvCaustic { from { transform:translate3d(-10%,-6%,0) rotate(-6deg) } to { transform:translate3d(10%,6%,0) rotate(8deg) } }
 #preview[data-material="glass"] {
   border-color:color-mix(in srgb,var(--pv-rim-a,rgba(255,255,255,.6)) 46%,var(--line-strong));
   box-shadow:0 16px 38px -14px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.08),inset 0 1px 0 var(--pv-rim-a,var(--spec));
@@ -797,7 +782,7 @@ dialog::backdrop { background:color-mix(in srgb,#071016 58%,transparent); backdr
 }
 .choice-panoramic .thumb-track {
   position:absolute; top:-108%; left:0; display:flex; height:222%; width:max-content; will-change:transform;
-  animation:zyQmTrack 48s -10s linear infinite;
+  animation:zyQmTrack 48s -10s linear infinite paused;
 }
 .choice-panoramic:hover .thumb-track { animation-duration:28s }
 .choice-panoramic .thumb-track img {
@@ -820,16 +805,9 @@ dialog::backdrop { background:color-mix(in srgb,#071016 58%,transparent); backdr
 .choice-live i {
   width:5px; height:5px; border-radius:50%; background:#b84333; flex:none;
   box-shadow:0 0 0 2px rgba(184,67,51,.18);
-  animation:qmPulse 2.4s ease-in-out infinite;
+  animation:qmPulse 2.4s ease-in-out infinite paused;
 }
 @keyframes qmPulse { 0%,100% { opacity:1; transform:scale(1) } 50% { opacity:.48; transform:scale(.82) } }
-dialog:not([open]) .pv-qm-track,
-dialog:not([open]) .pv-qm-atmo,
-dialog:not([open]) .pv-scene-atmo,
-dialog:not([open]) .choice-panoramic .thumb-track,
-dialog:not([open]) .choice-live i,
-dialog:not([open]) .pv-orb,
-dialog:not([open]) .pv-caustic { animation-play-state:paused }
 .choice[aria-pressed=true] {
   border-color:var(--c-ring);
   box-shadow:
@@ -1822,7 +1800,7 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
 }
 .qm-scroll-track {
   display:flex; height:100%; width:max-content; will-change:transform;
-  animation:zyQmTrack 124s linear infinite;
+  animation:zyQmTrack 124s linear infinite paused;
 }
 .qm-scroll-track img { height:100%; width:auto; max-width:none; flex:none; display:block }
 .qm-atmo {
@@ -1834,7 +1812,7 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   background-repeat:repeat-x, no-repeat;
   background-size:640px 180px, 132px 52px;
   background-position:var(--qm-mist, 0px) 36%, var(--qm-boat, 108%) 92%;
-  animation:zyDashQmMist 53s linear infinite, zyPvBoat 67s linear infinite;
+  animation:zyDashQmMist 53s linear infinite paused, zyPvBoat 67s linear infinite paused;
 }
 @keyframes zyDashQmMist { from { --qm-mist:0px } to { --qm-mist:640px } }
 :root[data-skin="qingming"] .qm-stage { display:block }
@@ -1847,48 +1825,24 @@ dialog[open] .popover { animation:rise .2s var(--ease) both }
   overflow:hidden; contain:strict;
 }
 .glass-orb {
-  position:absolute; border-radius:50%; filter:blur(58px); will-change:transform;
+  position:absolute; border-radius:50%; filter:blur(58px);
 }
 .glass-orb-1 {
   width:62vmax; height:62vmax; left:-14vmax; top:-16vmax;
   background:radial-gradient(circle,var(--orb-1) 0%,transparent 68%);
-  animation:zyDashOrb1 27s ease-in-out infinite alternate;
 }
 .glass-orb-2 {
   width:58vmax; height:58vmax; right:-12vmax; bottom:-18vmax;
   background:radial-gradient(circle,var(--orb-2) 0%,transparent 68%);
-  animation:zyDashOrb2 37s ease-in-out infinite alternate;
 }
 .glass-orb-3 {
   width:52vmax; height:52vmax; left:30vw; top:12vh;
   background:radial-gradient(circle,var(--orb-3) 0%,transparent 70%);
-  animation:zyDashOrb3 47s ease-in-out infinite alternate;
 }
 .glass-caustic {
   position:absolute; inset:-24%;
   background:linear-gradient(126deg,transparent 28%,var(--caustic) 50%,transparent 72%);
-  animation:zyDashCaustic 41s ease-in-out infinite alternate;
 }
-@keyframes zyDashOrb1 {
-  0%   { transform:translate3d(0,0,0) scale(1) }
-  50%  { transform:translate3d(18vw,20vh,0) scale(1.12) }
-  100% { transform:translate3d(34vw,6vh,0) scale(.96) }
-}
-@keyframes zyDashOrb2 {
-  0%   { transform:translate3d(0,0,0) scale(1) }
-  50%  { transform:translate3d(-16vw,-24vh,0) scale(1.14) }
-  100% { transform:translate3d(-32vw,-8vh,0) scale(.98) }
-}
-@keyframes zyDashOrb3 {
-  0%   { transform:translate3d(0,0,0) scale(.94) }
-  50%  { transform:translate3d(-18vw,16vh,0) scale(1.10) }
-  100% { transform:translate3d(14vw,-12vh,0) scale(1.04) }
-}
-@keyframes zyDashCaustic {
-  0%   { transform:translate3d(-8%,-6%,0) rotate(-6deg) }
-  100% { transform:translate3d(8%,6%,0) rotate(7deg) }
-}
-
 :root[data-material="glass"] .glass-stage { display:block }
 :root[data-material="glass"] body { background:transparent }
 :root[data-material="glass"] main { position:relative; z-index:1 }
@@ -3067,6 +3021,7 @@ function applySkin(settings) {
   root.dataset.skin = name
   root.dataset.tone = tone
   if (switching) {
+    syncQingming()
     void root.offsetWidth
     root.classList.remove('is-switching')
   }
@@ -4952,7 +4907,7 @@ async function refresh({ manual = false } = {}) {
   try {
     if (!ready) {
       const init = await rpc('ui/initialize', {
-        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.17.3' }, appCapabilities:{}
+        protocolVersion:'2026-01-26', appInfo:{ name:'Zhiyun', version:'1.17.4' }, appCapabilities:{}
       })
       hostCapabilities = init?.hostCapabilities || null
       ready = true
@@ -4980,6 +4935,32 @@ async function refresh({ manual = false } = {}) {
 }
 
 const settingsDialog = $('settings')
+const qmMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+const qmLayers = [...all('.qm-scroll-track, .qm-atmo, .pv-qm-track, .pv-qm-atmo, .choice-panoramic .thumb-track, .choice-live i')]
+let qmTimer = 0, qmElapsed = 0
+let qmAnimations = []
+function pauseQingming() {
+  clearInterval(qmTimer)
+  qmTimer = 0
+  qmAnimations = []
+}
+function syncQingming() {
+  if (qmMotion.matches || document.hidden || !document.hasFocus()) return pauseQingming()
+  qmAnimations = qmLayers.flatMap(layer => layer.getAnimations())
+  if (!qmAnimations.length) return pauseQingming()
+  if (qmTimer) return
+  const start = performance.now() - qmElapsed
+  // The panel, preview and thumbnail share one 8 fps clock.
+  qmTimer = setInterval(() => {
+    qmElapsed = performance.now() - start
+    for (const animation of qmAnimations) animation.currentTime = qmElapsed
+  }, 1000 / 8)
+}
+window.addEventListener('focus', syncQingming)
+window.addEventListener('blur', pauseQingming)
+document.addEventListener('visibilitychange', syncQingming)
+qmMotion.addEventListener('change', syncQingming)
+
 const palettes = {
   ruyao: {
     base:'#eef3f0', ink:'#1c2d2c', accent:'#2e6059', onAccent:'#f7fcfa', gold:'#825e2c',
@@ -5155,10 +5136,12 @@ function previewTheme() {
   const hasPhoto = draft.background !== 'none' && !!src
   const preset = draft.background === 'preset'
   const isLiveScroll = Boolean(p.dynamic && preset && hasPhoto)
+  const scrollChanged = preview.dataset.dynamic !== String(isLiveScroll)
   preview.dataset.dynamic = isLiveScroll ? 'true' : 'false'
   preview.style.setProperty('--pv-qm-op', (draft.opacity / 100).toFixed(3))
   $('pv-qm-stage').hidden = !isLiveScroll
   $('pv-qm-atmo').hidden = !isLiveScroll
+  if (scrollChanged && settingsDialog.open) syncQingming()
   $('pv-scene-atmo').hidden = !(preset && hasPhoto && !isLiveScroll)
   $('photo').style.objectPosition = preset ? p.position : 'center'
   $('photo').hidden = !hasPhoto || isLiveScroll
@@ -5201,6 +5184,7 @@ async function openTheme() {
   $('feedback').hidden = true
   previewTheme()
   settingsDialog.showModal()
+  syncQingming()
   settingsDialog.querySelector('.popover').focus({ preventScroll:true })
   $('appearance').setAttribute('aria-expanded','true')
   if (background === 'custom') {
@@ -5217,6 +5201,7 @@ async function openTheme() {
 $('appearance').onclick = openTheme
 $('close-settings').onclick = () => settingsDialog.close()
 settingsDialog.onclose = () => {
+  syncQingming()
   $('appearance').setAttribute('aria-expanded','false')
   $('photo').removeAttribute('src')
   draft = null

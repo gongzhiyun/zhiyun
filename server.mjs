@@ -430,13 +430,13 @@ function windowQingmingCss({ strength }) {
       background-size: cover, 300vh 100vh;
       background-repeat: no-repeat, repeat-x;
       background-position: center, 0vh 100%;
-      animation: zyQmScrollHome 128s linear infinite;
+      animation: zyQmScrollHome 128s linear infinite paused;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"] {
       background-size: cover, cover, 300vh 100vh;
       background-repeat: no-repeat, no-repeat, repeat-x;
       background-position: center, center, 0vh 100%;
-      animation: zyQmScrollChat 172s linear infinite;
+      animation: zyQmScrollChat 172s linear infinite paused;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home::after,
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::after {
@@ -467,12 +467,12 @@ function windowQingmingCss({ strength }) {
       -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(0,0,0,.48) 38%, rgba(0,0,0,1) 70%);
       mask-image: linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(0,0,0,.48) 38%, rgba(0,0,0,1) 70%);
       animation:
-        zyQmMist 47s linear infinite,
-        zyQmBoat 61s linear infinite,
-        zyQmBob 5.4s ease-in-out infinite alternate,
-        zyQmSkiff 79s linear infinite,
-        zyQmSwallow 43s linear infinite,
-        zyQmShimmer 37s linear infinite;
+        zyQmMist 47s linear infinite paused,
+        zyQmBoat 61s linear infinite paused,
+        zyQmBob 5.4s ease-in-out infinite alternate paused,
+        zyQmSkiff 79s linear infinite paused,
+        zyQmSwallow 43s linear infinite paused,
+        zyQmShimmer 37s linear infinite paused;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::after {
       opacity: ${chatAtmoOpacity};
@@ -498,61 +498,42 @@ function windowSceneCss({ key, strength }) {
       images: `url("${ruCrackleUrl}"), url("${ruMistUrl}")`,
       repeat: 'no-repeat, repeat-x',
       size: '360px 360px, 640px 220px',
-      pos: '100% 0%, var(--zy-sc-x) 48%',
-      xTo: '640px', yTo: '0px',
-      anim: 'zyScDriftX 59s linear infinite, zyScBreath 13s ease-in-out infinite alternate'
+      pos: '100% 0%, 0px 48%'
     },
     sunbeam: {
       images: `url("${sbMotesUrl}"), linear-gradient(128deg, transparent 34%, rgba(255,244,210,.22) 52%, transparent 72%)`,
       repeat: 'repeat, no-repeat',
       size: '460px 360px, 120% 120%',
-      pos: 'var(--zy-sc-x) var(--zy-sc-y), 80% 40%',
-      xTo: '-460px', yTo: '-360px',
-      anim: 'zyScDriftX 53s linear infinite, zyScDriftY 67s linear infinite, zyScBreath 11s ease-in-out infinite alternate'
+      pos: '0px 0px, 80% 40%'
     },
     inkwash: {
       images: `url("${iwCloudUrl}"), url("${iwBirdsUrl}")`,
       repeat: 'repeat-x, no-repeat',
       size: '640px 200px, 168px 70px',
-      pos: 'var(--zy-sc-x) 58%, var(--zy-sc-p) 22%',
-      xTo: '640px', yTo: '0px',
-      anim: 'zyScDriftX 61s linear infinite, zyScGlide 47s linear infinite'
+      pos: '0px 58%, 82% 22%'
     },
     tenmoku: {
       images: `url("${tmHalosUrl}"), linear-gradient(132deg, transparent 38%, rgba(120,210,224,.09) 54%, rgba(212,172,110,.07) 64%, transparent 78%)`,
       repeat: 'repeat, no-repeat',
       size: '420px 420px, 120% 120%',
-      pos: 'var(--zy-sc-x) var(--zy-sc-y), 78% 50%',
-      xTo: '-420px', yTo: '-420px',
-      anim: 'zyScDriftX 71s linear infinite, zyScDriftY 83s linear infinite, zyScBreath 9s ease-in-out infinite alternate'
+      pos: '0px 0px, 78% 50%'
     },
     kintsugi: {
       images: `url("${ksDustUrl}"), linear-gradient(124deg, transparent 40%, rgba(240,208,136,.10) 54%, transparent 70%)`,
       repeat: 'repeat, no-repeat',
       size: '420px 420px, 120% 120%',
-      pos: 'var(--zy-sc-x) var(--zy-sc-y), 76% 48%',
-      xTo: '-420px', yTo: '-420px',
-      anim: 'zyScDriftX 67s linear infinite, zyScDriftY 79s linear infinite, zyScBreath 10s ease-in-out infinite alternate'
+      pos: '0px 0px, 76% 48%'
     },
     dusk: {
       images: `url("${dkRippleUrl}"), linear-gradient(136deg, transparent 38%, rgba(236,184,198,.08) 56%, transparent 76%)`,
       repeat: 'repeat-x, no-repeat',
       size: '520px 180px, 120% 120%',
-      pos: 'var(--zy-sc-x) 92%, 82% 46%',
-      xTo: '-520px', yTo: '0px',
-      anim: 'zyScDriftX 43s linear infinite, zyScBreath 12s ease-in-out infinite alternate'
+      pos: '0px 92%, 82% 46%'
     }
   }
   const spec = specs[key]
   if (!spec) return ''
   return `
-    @property --zy-sc-x { syntax: '<length>';     inherits: false; initial-value: 0px; }
-    @property --zy-sc-y { syntax: '<length>';     inherits: false; initial-value: 0px; }
-    @property --zy-sc-p { syntax: '<percentage>'; inherits: false; initial-value: 108%; }
-    @keyframes zyScDriftX { from { --zy-sc-x: 0px; } to { --zy-sc-x: ${spec.xTo}; } }
-    @keyframes zyScDriftY { from { --zy-sc-y: 0px; } to { --zy-sc-y: ${spec.yTo}; } }
-    @keyframes zyScGlide  { from { --zy-sc-p: 108%; } to { --zy-sc-p: -18%; } }
-    @keyframes zyScBreath { from { filter: brightness(.96); } to { filter: brightness(1.08); } }
     body:is([data-agy-theme],[data-zhiyun-theme]) {
       --zy-scene: ${key};
     }
@@ -575,18 +556,11 @@ function windowSceneCss({ key, strength }) {
       background-position: ${spec.pos};
       -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.18) 42%, rgba(0,0,0,1) 76%);
       mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.18) 42%, rgba(0,0,0,1) 76%);
-      animation: ${spec.anim};
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::after {
       opacity: ${chatOp};
       -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.10) var(--zy-text-end), rgba(0,0,0,.90) min(100%, var(--zy-text-end) + 9%));
       mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.10) var(--zy-text-end), rgba(0,0,0,.90) min(100%, var(--zy-text-end) + 9%));
-    }
-    @media (prefers-reduced-motion: reduce) {
-      body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home::after,
-      body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::after {
-        animation: none !important;
-      }
     }`
 }
 function wallpaper({ theme, background = 'preset' }, paths = defaultPaths) {
@@ -674,28 +648,6 @@ function windowGlassCss({ key, hasTheme, hasPhoto }) {
     ? (isDark ? `color-mix(in srgb, ${rimA} 44%, ${lineVar})` : `color-mix(in srgb, #ffffff 74%, ${lineVar})`)
     : `color-mix(in srgb, rgba(255,255,255,.46) 40%, ${lineVar})`
   return `
-    @property --zy-gx1 { syntax: '<percentage>'; inherits: false; initial-value: 16%; }
-    @property --zy-gy1 { syntax: '<percentage>'; inherits: false; initial-value: 18%; }
-    @property --zy-gx2 { syntax: '<percentage>'; inherits: false; initial-value: 82%; }
-    @property --zy-gy2 { syntax: '<percentage>'; inherits: false; initial-value: 74%; }
-    @property --zy-gx3 { syntax: '<percentage>'; inherits: false; initial-value: 58%; }
-    @property --zy-gy3 { syntax: '<percentage>'; inherits: false; initial-value: 28%; }
-    @property --zy-ga  { syntax: '<angle>';      inherits: false; initial-value: 126deg; }
-    @keyframes zyOrbA {
-      0%   { --zy-gx1: 12%; --zy-gy1: 16%; }
-      50%  { --zy-gx1: 36%; --zy-gy1: 72%; }
-      100% { --zy-gx1: 78%; --zy-gy1: 24%; }
-    }
-    @keyframes zyOrbB {
-      0%   { --zy-gx2: 86%; --zy-gy2: 76%; }
-      50%  { --zy-gx2: 64%; --zy-gy2: 20%; }
-      100% { --zy-gx2: 22%; --zy-gy2: 68%; }
-    }
-    @keyframes zyOrbC {
-      0%   { --zy-gx3: 56%; --zy-gy3: 24%; --zy-ga: 122deg; }
-      50%  { --zy-gx3: 32%; --zy-gy3: 64%; --zy-ga: 152deg; }
-      100% { --zy-gx3: 74%; --zy-gy3: 48%; --zy-ga: 136deg; }
-    }
     body:is([data-agy-theme],[data-zhiyun-theme]) {
       --zy-glass: 1;
       --zy-orb-1: ${orb1};
@@ -723,15 +675,11 @@ function windowGlassCss({ key, hasTheme, hasPhoto }) {
       pointer-events: none;
       z-index: -1;
       background:
-        radial-gradient(ellipse 56% 52% at var(--zy-gx1) var(--zy-gy1), var(--zy-orb-1), transparent 72%),
-        radial-gradient(ellipse 52% 48% at var(--zy-gx2) var(--zy-gy2), var(--zy-orb-2), transparent 72%),
-        radial-gradient(ellipse 46% 52% at var(--zy-gx3) var(--zy-gy3), var(--zy-orb-3), transparent 74%),
-        linear-gradient(var(--zy-ga), transparent 24%, var(--zy-caustic) 50%, transparent 76%);
+        radial-gradient(ellipse 56% 52% at 16% 18%, var(--zy-orb-1), transparent 72%),
+        radial-gradient(ellipse 52% 48% at 82% 74%, var(--zy-orb-2), transparent 72%),
+        radial-gradient(ellipse 46% 52% at 58% 28%, var(--zy-orb-3), transparent 74%),
+        linear-gradient(126deg, transparent 24%, var(--zy-caustic) 50%, transparent 76%);
       opacity: ${ambientOpacity};
-      animation:
-        zyOrbA 29s ease-in-out infinite alternate,
-        zyOrbB 37s ease-in-out infinite alternate,
-        zyOrbC 47s ease-in-out infinite alternate;
     }
     body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::before {
       opacity: ${chatAmbientOpacity};
@@ -805,12 +753,6 @@ function windowGlassCss({ key, hasTheme, hasPhoto }) {
         0 6px 20px -10px ${glow},
         inset 0 1px 0 ${topSpec},
         inset 0 0 0 1px ${rimOutline};
-    }
-    @media (prefers-reduced-motion: reduce) {
-      body:is([data-agy-theme],[data-zhiyun-theme]) .agy-home::before,
-      body:is([data-agy-theme],[data-zhiyun-theme]) [data-testid="conversation-view"]::before {
-        animation: none !important;
-      }
     }`
 }
 

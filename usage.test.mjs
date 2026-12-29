@@ -292,6 +292,7 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
   assert.ok(qmLiveCss.includes('zyQmBoat'))
   assert.ok(qmLiveCss.includes('zyQmMist'))
   assert.ok(qmLiveCss.includes('zyQmSwallow'))
+  assert.equal((qmLiveCss.match(/infinite(?: alternate)? paused/g) || []).length, 8)
   assert.ok(qmLiveCss.includes('300vh 100vh'))
   assert.ok(qmLiveCss.includes('repeat-x'))
   assert.ok(qmLiveCss.includes('prefers-reduced-motion: reduce'))
@@ -308,25 +309,27 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
   assert.ok(qmGlassCss.includes('.agy-home::before'))
   assert.ok(qmGlassCss.includes('.agy-home::after'))
 
-  // All 6 curated Song scenes emit bespoke living atmospheric overlays on preset, stay clean on solid/custom, and sync pigments + preview stage.
+  // The six static scenes keep their overlays and pigments without idle animation.
   assert.ok(html.includes('id="pv-scene-atmo"'))
   assert.ok(html.includes('id="pv-pigments"'))
+  assert.doesNotMatch(html, /pvSceneBreath|pvOrb\d|pvCaustic|zyDashOrb|zyDashCaustic/)
   for (const key of ['ruyao', 'sunbeam', 'inkwash', 'tenmoku', 'kintsugi', 'dusk']) {
     assert.ok(Array.isArray(palettes[key].pigments) && palettes[key].pigments.length === 2)
-    const liveScene = windowTheme({ theme: key, background: 'preset', opacity: 76, previous: { themeMode: null } })
-    assert.ok(liveScene.includes('--zy-scene: ' + key))
-    assert.ok(liveScene.includes('.agy-home::after'))
-    assert.ok(liveScene.includes('prefers-reduced-motion: reduce'))
+    const scene = windowTheme({ theme: key, background: 'preset', opacity: 76, previous: { themeMode: null } })
+    assert.ok(scene.includes('--zy-scene: ' + key))
+    assert.ok(scene.includes('.agy-home::after'))
+    assert.doesNotMatch(scene, /animation:|@keyframes/)
     const solidScene = windowTheme({ theme: key, background: 'none', previous: { themeMode: null } })
-    assert.doesNotMatch(solidScene, /--zy-scene:|zyScDriftX/)
+    assert.doesNotMatch(solidScene, /--zy-scene:|animation:/)
     const customScene = windowTheme(
       { theme: key, background: 'custom', opacity: 80, previous: { themeMode: null } },
       { customPath: new URL('assets/' + key + '.webp', import.meta.url) }
     )
-    assert.doesNotMatch(customScene, /--zy-scene:|zyScDriftX/)
+    assert.doesNotMatch(customScene, /--zy-scene:|animation:/)
     const glassScene = windowTheme({ theme: key, material: 'glass', background: 'preset', opacity: 76, previous: { themeMode: null } })
     assert.ok(glassScene.includes('--zy-glass: 1'))
     assert.ok(glassScene.includes('--zy-scene: ' + key))
+    assert.doesNotMatch(glassScene, /animation:|@keyframes/)
   }
 
   // Typography presets stay synced between server.mjs, dashboard.html, and main-window CSS.
@@ -355,15 +358,15 @@ test('dashboard preview veils, theme colors, and version stay synced', () => {
 
   const standaloneGlass = windowTheme({ theme: 'ruyao', material: 'glass' })
   assert.ok(standaloneGlass.includes('--zy-glass: 1'))
-  assert.ok(standaloneGlass.includes('@property --zy-gx1'))
+  assert.ok(standaloneGlass.includes('var(--zy-orb-1)'))
   assert.ok(standaloneGlass.includes('backdrop-filter:'))
-  assert.ok(standaloneGlass.includes('prefers-reduced-motion: reduce'))
+  assert.doesNotMatch(standaloneGlass, /animation:|@keyframes/)
   for (const key of Object.keys(themes)) {
     const themedGlass = windowTheme({ theme: key, material: 'glass', background: 'none', previous: { themeMode: null } })
     assert.ok(themedGlass.includes('--zy-glass: 1'))
     assert.ok(themedGlass.includes(accents[key].glass.orb1))
     assert.ok(themedGlass.includes(accents[key].glass.rimA))
-    assert.ok(themedGlass.includes('zyOrbA'))
+    assert.doesNotMatch(themedGlass, /animation:|@keyframes/)
     assert.ok(themedGlass.includes('backdrop-filter:'))
   }
 
@@ -616,14 +619,56 @@ test('desktop SSH discovery parses loopback origins, verifies Hub DOM read-only,
   assert.equal(composerProps.get('--zy-mx'), '140px')
   assert.equal(composerProps.get('--zy-my'), '35px')
   assert.equal(composerProps.get('--zy-mo'), '1')
-  assert.equal(runInNewContext(themeCall + '("body{--zy-scene: qingming;}")', glassEnv.ctx), true)
-  assert.equal(glassEnv.attrs.get('data-zhiyun-scene'), 'qingming')
+  assert.equal(runInNewContext(themeCall + '("body{--zy-scene: ruyao;}")', glassEnv.ctx), true)
+  assert.equal(glassEnv.attrs.get('data-zhiyun-scene'), 'ruyao')
   assert.equal(glassEnv.attrs.get('data-zhiyun-material'), undefined)
   assert.equal(runInNewContext(themeCall + '("body{color:red}")', glassEnv.ctx), true)
   assert.equal(glassEnv.attrs.has('data-zhiyun-material'), false)
   assert.equal(glassEnv.attrs.has('data-zhiyun-scene'), false)
   assert.equal(listeners.size, 0)
   assert.equal(composerProps.has('--zy-mo'), false)
+
+  // Only the handscroll advances, and it resumes without counting time spent paused.
+  const scroll = { animationName: 'zyQmScrollHome', effect: { target: { isConnected: true } } }
+  const other = { animationName: 'host', currentTime: 42 }
+  const motion = Object.assign(new EventTarget(), { matches: false })
+  const win = Object.assign(new EventTarget(), { matchMedia: () => motion })
+  const doc = Object.assign(new EventTarget(), sshB.ctx.document, {
+    hasFocus: () => true, getAnimations: () => [scroll, other]
+  })
+  let now = 0, tick
+  const ctx = {
+    window: win, document: doc, AbortController, performance: { now: () => now },
+    setInterval(fn, ms) { assert.equal(ms, 125); assert.equal(tick, undefined); tick = fn; return 1 },
+    clearInterval() { tick = undefined }
+  }
+  const installScroll = themeCall + '("body{--zy-scene: qingming;}")'
+  runInNewContext(installScroll, ctx)
+  runInNewContext(installScroll, ctx)
+  now = 125
+  tick()
+  assert.equal(scroll.currentTime, 125)
+  assert.equal(other.currentTime, 42)
+  win.dispatchEvent(new Event('blur'))
+  assert.equal(tick, undefined)
+  now = 5000
+  win.dispatchEvent(new Event('focus'))
+  now += 125
+  tick()
+  assert.equal(scroll.currentTime, 250)
+  doc.hidden = true
+  doc.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(tick, undefined)
+  motion.matches = true
+  doc.hidden = false
+  doc.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(tick, undefined)
+  motion.matches = false
+  motion.dispatchEvent(new Event('change'))
+  assert.equal(typeof tick, 'function')
+  runInNewContext(themeCall + '("")', ctx)
+  win.dispatchEvent(new Event('focus'))
+  assert.equal(tick, undefined)
 })
 
 test('configure initializes missing config.json on fresh remote hosts and restores cleanly', () => {

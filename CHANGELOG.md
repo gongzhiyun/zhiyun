@@ -3,6 +3,11 @@
 All notable changes to **Zhiyun (知韫)** are documented in this file.  
 本项目采用 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 风格记录主要版本变更。
 
+## [1.17.4] - 2026-12-29
+
+### Fixed / 修复
+- **降低主题空闲时的渲染开销**。主窗口、知韫面板和主题预览保留六套静态背景与琉璃光斑，移除持续漂移和呼吸效果。《清明上河图》每秒最多更新 8 次，窗口失焦或页面隐藏时暂停。
+
 ## [1.10.0] - 2026-12-16
 
 ### Added / 新增

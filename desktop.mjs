@@ -62,6 +62,7 @@ export const verifyHub = `(() => {
 export function installTheme(css) {
   const id = 'zhiyun-window-theme'
   const current = document.getElementById(id)
+  let scene
   const disposeGlass = () => {
     if (typeof window !== 'undefined' && window.__zyGlassSpecular) {
       try { window.__zyGlassSpecular.dispose() } catch {}
@@ -82,8 +83,8 @@ export function installTheme(css) {
     if (!current) document.head.append(style)
     if (!style.sheet) return false
     document.body.setAttribute('data-zhiyun-theme', '')
-    const sceneMatch = css.match(/--zy-scene:\s*([a-z0-9_-]+)/i)
-    if (sceneMatch) document.body.setAttribute?.('data-zhiyun-scene', sceneMatch[1])
+    scene = css.match(/--zy-scene:\s*([a-z0-9_-]+)/i)?.[1]
+    if (scene) document.body.setAttribute?.('data-zhiyun-scene', scene)
     else document.body.removeAttribute?.('data-zhiyun-scene')
     const isGlass = css.includes('--zy-glass: 1')
     if (isGlass) {
@@ -140,6 +141,48 @@ export function installTheme(css) {
     } else {
       disposeGlass()
     }
+  }
+  if (scene !== 'qingming') {
+    window.__zyStopQingming?.()
+  } else if (!window.__zyStopQingming) {
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let timer = 0, elapsed = 0
+    let layers = []
+    const pause = () => {
+      clearInterval(timer)
+      timer = 0
+      layers = []
+    }
+    const sync = () => {
+      if (motion.matches || document.hidden || !document.hasFocus()) return pause()
+      layers = document.getAnimations().filter(a => a.animationName?.startsWith('zyQm'))
+      if (!layers.length) return pause()
+      if (timer) return
+      const start = performance.now() - elapsed
+      // Advance the paused CSS layers together without forcing a style flush each frame.
+      timer = setInterval(() => {
+        if (layers.some(a => !a.effect.target.isConnected)) return sync()
+        elapsed = performance.now() - start
+        for (const animation of layers) animation.currentTime = elapsed
+      }, 1000 / 8)
+    }
+    const onViewChange = event => {
+      if (event.animationName.startsWith('zyQmScroll')) sync()
+    }
+    const events = new AbortController()
+    const { signal } = events
+    window.addEventListener('focus', sync, { signal })
+    window.addEventListener('blur', pause, { signal })
+    document.addEventListener('visibilitychange', sync, { signal })
+    document.addEventListener('animationstart', onViewChange, { signal, capture: true })
+    document.addEventListener('animationcancel', onViewChange, { signal, capture: true })
+    motion.addEventListener('change', sync, { signal })
+    window.__zyStopQingming = () => {
+      pause()
+      events.abort()
+      delete window.__zyStopQingming
+    }
+    sync()
   }
   return true
 }
